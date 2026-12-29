@@ -47,6 +47,7 @@ const cats = [catPool[0], catPool[1]]; let catNext = 0; // cats[n] = ตัว�
 // แมวเดินข้ามแผง หันหน้าไปทางที่เดิน
 function walk(cat, from, to, z, done) { cat.walk = { t: 0, from, to, done }; cat.position.set(from, 0.43, z); cat.rotation.set(0, to > from ? Math.PI : 0, 0); cat.legs.forEach(l => { l.visible = true; }); }
 const sit = cat => { cat.walk = null; cat.rotation.set(0, 0, 0); cat.legs.forEach(l => { l.visible = false; }); };
+let quipAt = -9; const quip = kind => { if (clock - quipAt < 3.5) return; quipAt = clock; A.say(pick(L.VOICE[kind]), 1.2, 1.3); }; // เว้นช่วง ไม่พูดตัดกันเอง
 const DOGAT = new THREE.Vector3(), dogs = [0, 1, 2].map(n => { const d = makeDog(n); d.visible = false; d.k = 0; scene.add(d); return d; }); let pointing = 0;
 const padMat = new THREE.MeshBasicMaterial({ color: '#ffd60a' });
 const slots = Array.from({ length: 9 }, (_, i) => {
@@ -215,7 +216,7 @@ const ON = {
   stick({ slot, tag, fooled, at, thieves, miss, clutch, far, points, combo }) {
     const s = slots[slot], t = yellowTag(tag); t.position.set(0.1, 0.72, 0.2); t.rotation.set(0.3, -0.15, 0); s.item?.add(t); tween(0.14, k => t.scale.setScalar(2 - k)); A.sfx.stick(); loadTag(); recoil = 1; if (g.tag.off >= 70) setTimeout(() => talk(pick(g.greedy).id, pick(L.HYPE[g.tag.off] ?? L.HYPE[70])), 500);
     if (!calm) navigator.vibrate?.(18);
-    const n = fooled.length; if (miss) { big(pick(L.BIG[miss]), true); if (!taught || !store.get('metZone', false)) { store.set('metZone', true); coach('รอวงแหวนเข้าช่วงสีเขียวก่อน ค่อยลากหนีแล้วปล่อย', 4); } } if (!n) return;
+    const n = fooled.length; if (miss) { big(pick(L.BIG[miss]), true); quip('miss'); if (!taught || !store.get('metZone', false)) { store.set('metZone', true); coach('รอวงแหวนเข้าช่วงสีเขียวก่อน ค่อยลากหนีแล้วปล่อย', 4); } } if (!n) return;
     for (const [id, o] of saying) { o.el.remove(); pops.delete(o); saying.delete(id); }
     freeze = n >= 3 && !calm ? 0.09 : 0; shake = Math.max(shake, n * 0.05); A.sfx.bonk(n);
     const streak = combo >= 3 && combo % 3 === 0, cheer = pick(streak ? L.BIG.combo : clutch ? L.BIG.clutch : L.BIG.fool[n]); big(cheer);
@@ -223,6 +224,7 @@ const ON = {
     if (at !== null) for (let i = 0; i < n; i++) pop('star', pick(['💥', '💫', '⭐']), slotTop(at, 1), { life: 0.8, rise: 70, dx: (i - (n - 1) / 2) * 42 });
     setTimeout(() => talk(pick(fooled), pick(L.FOOLED), true), 260);
     if (n >= 5 || streak) A.say(cheer.replace(/!.*/, ''), 1.2); // พูดคำเดียวกับที่ขึ้นจอ
+    else if (n >= 3 || clutch) quip('fool');
     snap('fool', n, 0.28, at);
     if (!taught) { taught = true; store.set('taught', true); $('ghost').hidden = true; coach(thieves.length ? 'หลอกได้แล้ว! ล่อให้ครบทุกคน จะได้ไม่มีใครเหลือมาฉก' : 'เก่ง! ตอนเขามึน รีบแปะชิ้นอื่นรัวๆ เลย', 4); }
   },
@@ -232,14 +234,14 @@ const ON = {
   },
   tug({ slot }) { A.sfx.tug(); if (!store.get('metTug', false)) { store.set('metTug', true); coach('มีคนฉก! แตะที่ของ ตีมือเลย', 3); } if (!calm) navigator.vibrate?.(25); const it = slots[slot].item; if (it) tween(0.65, k => { if (g.slots[slot].state === 'tug') { it.position.x = Math.sin(k * 70) * 0.09; it.position.z = -k * 0.35; } else it.position.set(0, 0, 0); }); },
   slap({ slot, by, time, points, promo }) { if (promo) { snap('promo', 4 + g.stats.promoSlaps / 10, 0.1, slot); A.sfx.slap(); shake = 0.15; pop('pop', `+${points}`, slotTop(slot, 1), { life: 0.7 }); putFood(slot, g.slots[slot].food); by.forEach(id => { people[id].hurt = 1.4; talk(id, pick(L.SLAPPED), true); }); slapFx(slot); return; }
-    snap('slap', 3.4, 0.1, slot); A.sfx.slap(); shake = 0.22; recoil = 1; big(pick(L.BIG.slap)); pop(time ? 'pop two' : 'pop', time ? `+${points}\n+${time} วินาที` : `+${points}`, slotTop(slot, 1), { life: time ? 1.1 : 0.8 }); putFood(slot, g.slots[slot].food); by.forEach(id => { people[id].hurt = 2.2; talk(id, pick(L.SLAPPED), true); }); slapFx(slot); point.set(slotPos(slot).x, 0.35, slotPos(slot).z); },
-  needy({ id }) { const p = guests[id], side = g.needy.side; guest = { p, id, side, mode: 'in', t: 0 }; Object.values(guests).forEach(o => { o.root.visible = o === p; }); p.root.position.x = side * 6; A.sfx.needy(); setTimeout(() => { if (g.needy?.id === id) talk(id, L.NEED[id]); }, 600); if (id === 'fake' && !store.get('metFake', false)) { store.set('metFake', true); coach('ดูหัวดีๆ มีโรลม้วนผม = ตัวปลอม อย่าแปะแถวนั้น', 4.5); } else if (!store.get('metNeedy', false)) { store.set('metNeedy', true); coach('ล่อป้าไปทางอื่น แล้วแปะในกรอบชมพู +1,000', 4.5); } },
+    snap('slap', 3.4, 0.1, slot); quip('slap'); A.sfx.slap(); shake = 0.22; recoil = 1; big(pick(L.BIG.slap)); pop(time ? 'pop two' : 'pop', time ? `+${points}\n+${time} วินาที` : `+${points}`, slotTop(slot, 1), { life: time ? 1.1 : 0.8 }); putFood(slot, g.slots[slot].food); by.forEach(id => { people[id].hurt = 2.2; talk(id, pick(L.SLAPPED), true); }); slapFx(slot); point.set(slotPos(slot).x, 0.35, slotPos(slot).z); },
+  needy({ id }) { if (id !== 'fake') quip('needy'); const p = guests[id], side = g.needy.side; guest = { p, id, side, mode: 'in', t: 0 }; Object.values(guests).forEach(o => { o.root.visible = o === p; }); p.root.position.x = side * 6; A.sfx.needy(); setTimeout(() => { if (g.needy?.id === id) talk(id, L.NEED[id]); }, 600); if (id === 'fake' && !store.get('metFake', false)) { store.set('metFake', true); coach('ดูหัวดีๆ มีโรลม้วนผม = ตัวปลอม อย่าแปะแถวนั้น', 4.5); } else if (!store.get('metNeedy', false)) { store.set('metNeedy', true); coach('ล่อป้าไปทางอื่น แล้วแปะในกรอบชมพู +1,000', 4.5); } },
   needyLeft({ id }) { talk(id, L.SAD[id]); if (guest) { guest.mode = 'sad'; guest.t = 1.9; } },
   ding() { doorOpen = 1; A.sfx.ding(); big(L.BIG.ding); for (const [i, d] of [...g.greedy].sort(() => Math.random() - 0.5).slice(0, 2).entries()) setTimeout(() => talk(d.id, pick(L.DOOR)), 350 + i * 500); setTimeout(() => { doorOpen = 0; }, BELL.time * 1000); snap('ding', 3.2, 0.7); },
   dark() { bright = 0; A.sfx.dark(); big(L.BIG.dark, true); setTimeout(() => talk(pick(g.greedy).id, pick(L.DARKTALK)), 900); },
   light() { bright = 1; A.sfx.light(); big(L.BIG.light); },
   stolen({ slot, id, cut, promo }) { if (promo) { flyTo(slot, people[id].root.position.clone().add(new THREE.Vector3(0, 0.7, 0.4)), 2); A.sfx.stolen(); pop('pop minus', `-${cut}`, slotTop(slot, 0.9), { life: 0.9 }); return; }
-    snap('stolen', 2, 0.3); flyTo(slot, people[id].root.position.clone().add(new THREE.Vector3(0, 0.7, 0.4)), 2); A.sfx.stolen(); talk(id, pick(L.STOLE)); pop('pop minus two', `-${cut.toLocaleString('en-US')}\n-1 วินาที`, slotTop(slot, 0.9), { life: 1.2 }); },
+    snap('stolen', 2, 0.3); quip('stolen'); flyTo(slot, people[id].root.position.clone().add(new THREE.Vector3(0, 0.7, 0.4)), 2); A.sfx.stolen(); talk(id, pick(L.STOLE)); pop('pop minus two', `-${cut.toLocaleString('en-US')}\n-1 วินาที`, slotTop(slot, 0.9), { life: 1.2 }); },
   // เจ้าของร้านแปะเองทั้งแผง ป้ารุมทีละมือ เราตบอย่างเดียว
   promo({ slots: on }) {
     document.body.classList.add('promo'); big(L.BIG.promo); A.say(L.SAY.promo, 1.35, 1.4); A.sfx.promo(); A.playMusic(true, true); shake = 0.2; pid = null; if (!calm) navigator.vibrate?.([40, 30, 40, 30, 90]);
@@ -272,7 +274,7 @@ const ON = {
     cat.visible = true; A.sfx.cat(); walk(cat, p.x < 0 || (!p.x && n) ? -5 : 5, p.x, p.z, () => { sit(cat); cat.position.y = 0.25; });
   },
   catLeft({ n }) { catOut(n); },
-  bully({ slot }) { const p = slotPos(slot), side = slot % 3 === 0 ? -1 : slot % 3 === 2 ? 1 : Math.random() < 0.5 ? -1 : 1; thug = { slot, side, mode: 'walk', t: 0, from: side * 5.8, to: p.x + side * (W < H ? 0.15 : 1.15), z: p.z - (W < H ? 0.7 : 0.25) }; bully.root.position.set(thug.from, -0.2, thug.z); bully.root.rotation.z = 0; bully.root.visible = true; tug.id = null; big(night.bully.hits ? L.BIG.lung : L.BIG.bully, true); A.sfx.tug(); if (!calm) navigator.vibrate?.([50, 40, 80]); talk(bully.id, pick(lines().come), true); if (night.bully.hits) { if (!store.get('metLung', false)) { store.set('metLung', true); coach('แตะปุ่มแดงรัวๆ ตีลุง 3 ที ก่อนลุงถึงของ', 4); } } else if (!store.get('metBully', false)) { store.set('metBully', true); coach('กดจุดเหลืองค้าง แล้วลากออก เตะป้าก่อนป้าถึงของ', 4); } },
+  bully({ slot }) { quip('bully'); const p = slotPos(slot), side = slot % 3 === 0 ? -1 : slot % 3 === 2 ? 1 : Math.random() < 0.5 ? -1 : 1; thug = { slot, side, mode: 'walk', t: 0, from: side * 5.8, to: p.x + side * (W < H ? 0.15 : 1.15), z: p.z - (W < H ? 0.7 : 0.25) }; bully.root.position.set(thug.from, -0.2, thug.z); bully.root.rotation.z = 0; bully.root.visible = true; tug.id = null; big(night.bully.hits ? L.BIG.lung : L.BIG.bully, true); A.sfx.tug(); if (!calm) navigator.vibrate?.([50, 40, 80]); talk(bully.id, pick(lines().come), true); if (night.bully.hits) { if (!store.get('metLung', false)) { store.set('metLung', true); coach('แตะปุ่มแดงรัวๆ ตีลุง 3 ที ก่อนลุงถึงของ', 4); } } else if (!store.get('metBully', false)) { store.set('metBully', true); coach('กดจุดเหลืองค้าง แล้วลากออก เตะป้าก่อนป้าถึงของ', 4); } },
   whack() { A.sfx.slap(); shake = 0.15; bully.hurt = 0.35; pop('pop', 'เพี้ยะ!', over(bully, 0.2), { life: 0.6 }); talk(bully.id, pick(L.LUNG.ouch), true); },
   pricey({ slot }) { pop('pop', 'ของแพง +' + PRICEY_STOCK.bonus, slotTop(slot, 1.3), { life: 1 }); },
   guard() { A.sfx.ready(); coach('รปภ. พร้อมช่วย! ป้ามหาภัยมาเมื่อไหร่ เดี๋ยวไล่ให้', 3); },

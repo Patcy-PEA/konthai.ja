@@ -7,7 +7,7 @@ import * as L from './lines.js';
 
 const $ = id => document.getElementById(id), pick = a => a[Math.floor(Math.random() * a.length)];
 const store = { get: (k, d) => { try { return JSON.parse(localStorage.getItem('yellowtag2:' + k)) ?? d; } catch { return d; } }, set: (k, v) => { try { localStorage.setItem('yellowtag2:' + k, JSON.stringify(v)); } catch { /* โหมดส่วนตัวบางเครื่องเขียนไม่ได้ */ } } };
-const PULL = 60; // ต้องลากไกลกี่พิกเซลถึงนับว่าดึงออก
+const PULL = 60; // ต้องลากไกลกี่พิกเซลถึงนับว่าเตะออก
 const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
 await Promise.all(['500', '800'].map(w => document.fonts.load(`${w} 40px Kanit`, 'กA1')));
 
@@ -27,7 +27,7 @@ const DRAWX = { auntie: -1.68, uncle: 0, boss: 1.68, creator: -0.86, gossip: 0.8
 const people = Object.fromEntries(GREEDY.map(d => { const p = new Person(d.id, DRAWX[d.id], d.back ? -2.75 : -1.6, d.back ? 0.62 : 0); scene.add(p.root); return [d.id, p]; }));
 const guests = Object.fromEntries([...NEEDY, 'fake'].map(id => { const p = new Person(id, 9, -1.2, -0.1); p.root.scale.setScalar(0.85); p.root.visible = false; scene.add(p.root); return [id, p]; }));
 // ป้ามหาภัย: เดินมาจากข้างแผง โดนดึงแล้วกระเด็นออกไป
-const bully = new Person('bully', 9, 0, -0.4); bully.root.scale.setScalar(0.9); bully.root.visible = false; scene.add(bully.root);
+const bully = new Person('bully', 9, 0, -0.4); bully.root.scale.setScalar(1.02); bully.root.visible = false; scene.add(bully.root);
 const helper = new Person('guard', 9, 0, -0.4); helper.root.scale.setScalar(0.9); helper.root.visible = false; scene.add(helper.root);
 let thug = null, cop = null; const thugAt = new THREE.Vector3(), tug = { id: null, x: 0, y: 0, dx: 0, dy: 0 };
 // กรอบชมพูบนโต๊ะ บอกแถวที่ถ้าของรอด คนจำเป็นจะได้
@@ -197,7 +197,7 @@ const ON = {
   harder({ level }) { big(L.BIG.harder[level], true); A.sfx.tug(); coach('ป้าหันไวขึ้น คว้ามือไวขึ้น ระวัง!', 2.6); },
   cat({ n, slot }) { const cat = cats[n], p = slotPos(slot); cat.visible = true; A.sfx.cat(); tween(0.4, k => { cat.position.set(p.x, 0.25 + (1 - k) * 2.6, p.z); cat.scale.set(1, 1 + Math.sin(k * 3.14) * 0.3, 1); }); },
   catLeft({ n }) { catOut(n); },
-  bully({ slot }) { const p = slotPos(slot), side = slot % 3 === 0 ? -1 : slot % 3 === 2 ? 1 : Math.random() < 0.5 ? -1 : 1; thug = { slot, side, mode: 'walk', t: 0, from: side * 5.8, to: p.x + side * (W < H ? 0.15 : 1.15), z: p.z - (W < H ? 0.7 : 0.25) }; bully.root.position.set(thug.from, -0.2, thug.z); bully.root.rotation.z = 0; bully.root.visible = true; tug.id = null; big(L.BIG.bully, true); A.sfx.tug(); if (!calm) navigator.vibrate?.([50, 40, 80]); talk('bully', pick(L.BULLY.come), true); if (!store.get('metBully', false)) { store.set('metBully', true); coach('กดค้างที่ปุ่ม “ดึงป้า!” แล้วลากออกให้ทันก่อนป้าถึงของ', 4); } },
+  bully({ slot }) { const p = slotPos(slot), side = slot % 3 === 0 ? -1 : slot % 3 === 2 ? 1 : Math.random() < 0.5 ? -1 : 1; thug = { slot, side, mode: 'walk', t: 0, from: side * 5.8, to: p.x + side * (W < H ? 0.15 : 1.15), z: p.z - (W < H ? 0.7 : 0.25) }; bully.root.position.set(thug.from, -0.2, thug.z); bully.root.rotation.z = 0; bully.root.visible = true; $('bully').classList.toggle('left', side < 0); tug.id = null; big(L.BIG.bully, true); A.sfx.tug(); if (!calm) navigator.vibrate?.([50, 40, 80]); talk('bully', pick(L.BULLY.come), true); if (!store.get('metBully', false)) { store.set('metBully', true); coach('ลากนิ้วตามเส้น เตะป้าออกไปให้ทันก่อนป้าถึงของ', 4); } },
   pricey({ slot }) { pop('pop', 'ของแพง +' + PRICEY_STOCK.bonus, slotTop(slot, 1.3), { life: 1 }); },
   guard() { A.sfx.ready(); coach('รปภ. พร้อมช่วย! ป้ามหาภัยมาเมื่อไหร่ เดี๋ยวไล่ให้', 3); },
   pulled({ slot, by }) { if (thug) { thug.mode = 'out'; thug.t = 0; } tug.id = null; A.sfx.slap(); shake = 0.3; big(by === 'guard' ? L.BIG.guard : L.BIG.pulled); talk('bully', pick(L.BULLY.out), true); if (by === 'guard') { const q = bully.root.position, side = thug?.side ?? 1; cop = { side, t: 0, x: q.x, z: q.z }; helper.root.position.set(-side * 5, -0.2, q.z + 0.35); helper.root.visible = true; pop('say mad', L.GUARD, over(helper, 0.5), { life: 1.4, rise: 8 }); A.babble('guard', 5); } pop('pop', '+' + BULLY.gain, slotTop(slot, 1), { life: 1 }); },
@@ -239,6 +239,7 @@ function drawThug(dt, t) {
   else if (thug.t > 0.6) p.x += thug.side * dt * 6;
   const punch = thug.mode === 'walk' && k > 0.55; if (punch) reachTo.set(q.x + thug.side * (1 - k) * 2, 0.6 + Math.sin(t * 20) * 0.15, q.z); else reachTo.set(p.x - thug.side * 0.7, 0.9 + Math.sin(t * 9) * 0.35, p.z + 0.7);
   bully.update(dt, t, { look: look.set(glove.position.x, 1, 4), reach: thug.mode === 'out' ? null : { to: reachTo, side: -thug.side }, lean: punch ? 0.3 : 0.08, mood: 1, open: thug.mode === 'out' ? 1 : 0.2, speed: 14, dizzy: thug.mode === 'out' ? 1 : 0 }); bully.head.rotation.x = -0.42; // เงยหน้าให้เห็นแว่นดำจากกล้องที่มองลง
+  for (const a of bully.arms) { a.hand.scale.multiplyScalar(2.1); a.hand.fingers.forEach(f => { f.rotation.x = 1.6; }); } // กำปั้นยักษ์
   if (thug.mode !== 'walk' && thug.t > 1.3) { thug = null; bully.root.visible = false; }
 }
 // รปภ. วิ่งมาจากฝั่งตรงข้าม (ฝั่งเดียวกับป้าจะตกขอบจอมือถือ) แล้วดันป้าออกไป
@@ -295,7 +296,7 @@ function drawOverlay(dt, t) {
   const n = g.needy, zoneOn = playing && n && !n.busy; zone.visible = !!zoneOn; pin.hidden = !(zoneOn && guest?.mode === 'in');
   if (zoneOn) { zone.position.x = n.side * COL; zoneMat.color.set(Math.sin(t * 9) > 0 ? '#ff4f93' : '#ff9cc3'); }
   if (!pin.hidden) { guest.p.headPos(headTop); headTop.y += 0.7; const [x, y] = project(headTop), w = pin.offsetWidth; pin.style.transform = `translate(${THREE.MathUtils.clamp(x - w / 2, W >= H ? 200 : 6, W - w - 6)}px,${Math.max(100, y - pin.offsetHeight + Math.sin(t * 6) * 4)}px)`; pin.querySelector('i').style.transform = `scaleX(${n.t / n.max})`; }
-  const come = playing && !paused && !!g.bully && thug?.mode === 'walk'; $('bully').hidden = !come; if (come) { bully.headPos(thugAt); thugAt.y -= 0.9; const [x, y] = project(thugAt), w = $('bully').offsetWidth / 2; $('bully').style.transform = `translate(${THREE.MathUtils.clamp(x + tug.dx, w + 6, W - w - 6) - w}px,${THREE.MathUtils.clamp(y + tug.dy, 190, H - 150)}px)`; $('bully').querySelector('i').style.transform = `scaleX(${g.bully.t / g.bully.max})`; }
+  const come = playing && !paused && !!g.bully && thug?.mode === 'walk'; $('bully').hidden = !come; if (come) { bully.headPos(thugAt); thugAt.y -= 0.9; const [x, y] = project(thugAt), w = $('bully').offsetWidth / 2; $('bully').style.transform = `translate(${THREE.MathUtils.clamp(x, w + 6, W - w - 6) - w}px,${THREE.MathUtils.clamp(y, 190, H - 150)}px)`; $('bully').querySelector('i').style.transform = `scaleX(${g.bully.t / g.bully.max})`; }
   const call = playing && g.dog?.up && !g.dog.seen && !g.greedy.some(p => p.phase === 'door'); $('dog').hidden = !call; if (call) { DOGAT.copy(dogs[g.dog.n].position); const [x, y] = project(v.copy(DOGAT).setY(DOGAT.y + (W < H ? 2.6 : 2.5)).clone()); const tall = W < H, n = g.dog.n; $('dog').style.transform = `translate(${tall ? (n ? W - 66 : 66) : x + (n ? 120 : 0)}px,${tall ? (W < 360 ? 222 : 132) : Math.max(40, y)}px) translate(-50%,-50%)`; }
   alarms.forEach((e, i) => { const on = playing && g.slots[i].state === 'tug'; e.hidden = !on; if (on) { const [x, y] = project(slotTop(i, 0.5)); e.style.transform = `translate(${x}px,${y}px) translate(-50%,-62%) rotate(${-14 + Math.abs(Math.sin(t * 13)) * 34}deg)`; } });
   const stuck = g.greedy.filter(p => p.phase === 'hooked').length; count.hidden = !g.holding; if (g.holding) { const [x, y] = project(glove.position); const w = g.timing(), now = stuck && w >= 0 && w < 2; count.textContent = !stuck ? 'ล่ออยู่' : now ? `ชิ่งเลย! ${stuck}/5` : w === 2 ? 'เลยแล้ว!' : `ติดกับ ${stuck}/5`; count.classList.toggle('full', now); count.classList.toggle('late', !!stuck && w === 2); count.style.transform = `translate(${THREE.MathUtils.clamp(x, 60, W - 60)}px,${y - 86}px) translate(-50%,-50%)`; }
@@ -358,9 +359,9 @@ $('hold').onclick = () => pause(true); $('resume').onclick = () => pause(false);
 
 /* ---------- ปุ่ม ---------- */
 $('bell').onpointerdown = e => { e.preventDefault(); A.unlock(); if (playing) g.ding(); };
-// ดึงป้า: กดค้างแล้วลากออกไปทางไหนก็ได้ (คีย์บอร์ดกดปุ่มได้เลย)
+// เตะป้า: ลากผ่านเส้นไปทางไหนก็ได้ ป้าปลิวไปทางนั้น (คีย์บอร์ดกดปุ่มได้เลย)
 $('bully').onpointerdown = e => { e.preventDefault(); A.unlock(); if (!g.bully) return; Object.assign(tug, { id: e.pointerId, x: e.clientX, y: e.clientY, dx: 0, dy: 0 }); try { $('bully').setPointerCapture(e.pointerId); } catch {} };
-$('bully').onpointermove = e => { if (e.pointerId !== tug.id) return; tug.dx = e.clientX - tug.x; tug.dy = e.clientY - tug.y; if (Math.hypot(tug.dx, tug.dy) > PULL) { tug.id = null; tug.dx = tug.dy = 0; if (playing) g.pull(); } };
+$('bully').onpointermove = e => { if (e.pointerId !== tug.id) return; tug.dx = e.clientX - tug.x; tug.dy = e.clientY - tug.y; if (Math.hypot(tug.dx, tug.dy) > PULL) { if (thug && Math.abs(tug.dx) > 20) thug.side = Math.sign(tug.dx); tug.id = null; tug.dx = tug.dy = 0; if (playing) g.pull(); } };
 $('bully').onpointerup = $('bully').onpointercancel = () => { tug.id = null; tug.dx = tug.dy = 0; };
 $('bully').onclick = e => { if (!e.detail && playing) g.pull(); };
 $('dog').onpointerdown = $('dog').onclick = e => { e.preventDefault(); A.unlock(); if (playing) g.point(); };

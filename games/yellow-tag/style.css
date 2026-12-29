@@ -195,10 +195,14 @@ body.rush::after{content:'';position:fixed;inset:0;z-index:3;pointer-events:none
 #dog{padding:3px 6px}#dog b{font-size:.98rem}#dog small{font-size:.7rem}.need-pin{padding:2px 7px 4px}.need-pin b{font-size:.9rem}.need-pin small{font-size:.7rem}
 #end{gap:8px;padding-inline:8px}#end .acts{gap:8px}#end .plain{padding:.4em .7em}}
 /* ป้ามหาภัย: ปุ่มจับดึง แถบล่างคือเวลาก่อนป้าถึงของ */
-#bully{position:fixed;left:0;top:0;z-index:7;background:var(--red);color:#fff;border:4px solid #fff;border-radius:40px;padding:8px 16px 12px;line-height:1.2;touch-action:none;white-space:nowrap;cursor:grab;box-shadow:0 5px 0 #0007}
+#bully{position:fixed;left:0;top:0;z-index:7;width:min(250px,68vw);background:none;border:0;padding:6px 0 12px;color:#fff;touch-action:none;cursor:grab}
 #bully[hidden]{display:none}
-#bully b{display:block;font-size:1.3rem;font-weight:800}
-#bully small{font-size:.8rem}
-#bully i{position:absolute;left:18px;right:18px;bottom:5px;height:4px;background:var(--tag);transform-origin:left}
+#bully b{display:block;font-size:1.3rem;font-weight:800;text-shadow:0 0 6px var(--red),0 2px 0 var(--red),0 0 2px #000}
+#bully svg{display:block;width:100%;height:auto;fill:none;stroke:#fff;stroke-width:8;stroke-linecap:round;stroke-linejoin:round;filter:drop-shadow(0 0 3px var(--red)) drop-shadow(0 3px 0 var(--red))}
+#bully path:first-child{stroke-dasharray:14 14;animation:kick .5s linear infinite}
+@keyframes kick{to{stroke-dashoffset:-28}}
+@media (prefers-reduced-motion:reduce){#bully path{animation:none}}
+#bully.left svg{transform:scaleX(-1)}
+#bully i{position:absolute;left:18px;right:18px;bottom:2px;height:4px;background:var(--tag);transform-origin:left}
 #guard{display:block;font-size:.72rem;font-weight:800;background:var(--tag);color:var(--ink);padding:0 4px;white-space:nowrap}
 #guard[hidden]{display:none}

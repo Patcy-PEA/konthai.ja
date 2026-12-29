@@ -40,7 +40,7 @@ export const sfx = {
   scratch() { hiss(5200, 0.5, { vol: 0.9, q: 0.6 }); tone(700, 1500, 0.16, { type: 'sawtooth', vol: 0.22 }); tone(1500, 500, 0.4, { type: 'sawtooth', vol: 0.2, at: 0.15 }); [0.34, 0.42, 0.5].forEach(at => hiss(3200, 0.09, { vol: 1, q: 2, at })); },
   bark() { [0, 0.24].forEach(at => { tone(420, 170, 0.12, { type: 'sawtooth', vol: 0.3, at }); hiss(900, 0.08, { vol: 0.4, at }); }); },
   // หมาเซเว่น เห่าดังชัด 3 ที
-  woof() { [0, 0.2, 0.52].forEach(at => { tone(330, 120, 0.16, { type: 'sawtooth', vol: 0.5, at }); tone(660, 240, 0.1, { type: 'square', vol: 0.16, at }); hiss(750, 0.12, { vol: 0.7, at }); }); },
+  woof() { [0, 0.2, 0.52].forEach(at => { tone(520, 190, 0.15, { type: 'sawtooth', vol: 0.8, at }); tone(1040, 380, 0.11, { type: 'square', vol: 0.3, at }); hiss(1300, 0.11, { vol: 1, q: 0.8, at }); }); },
   promo() { [523, 659, 784, 1047, 784, 1047].forEach((f, i) => tone(f, f, 0.13, { type: 'square', vol: 0.16, at: i * 0.08 })); hiss(5000, 0.4, { vol: 0.3, at: 0.4 }); },
   slap() { [0, 0.13, 0.25, 0.36].forEach((at, i) => { hiss(2600 - i * 150, 0.08, { vol: 1 - i * 0.18, q: 0.7, at }); tone(700, 120, 0.07, { type: 'square', vol: 0.2 - i * 0.04, at }); }); },
   tug() { [0, 0.12, 0.24].forEach(at => tone(340, 520, 0.09, { type: 'square', vol: 0.12, at })); },

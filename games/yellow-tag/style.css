@@ -70,16 +70,18 @@ main{position:fixed;inset:0;display:flex;flex-direction:column;align-items:cente
 .plain{background:var(--paper);color:var(--ink);padding:.6em 1.1em;font-weight:800}
 @media (orientation:landscape) and (max-height:560px){#start{gap:7px;padding-bottom:16px}#start ol{display:flex;gap:16px;font-size:.92rem}#start li+li{margin:0}#coach{bottom:12px}#end{flex-direction:row;padding-bottom:16px}#card{max-height:100%}#end .acts{flex-direction:column}}
 @media (prefers-reduced-motion:reduce){#big.on{animation-timing-function:linear}}
-#bell{position:fixed;left:var(--bx,50%);top:calc(max(10px,env(safe-area-inset-top)) + 88px);transform:translateX(-50%);z-index:3;width:170px;padding:0;background:none;color:var(--paper);text-align:center;touch-action:none;line-height:1.25}
+#bell{position:fixed;left:var(--bx,50%);top:calc(max(10px,env(safe-area-inset-top)) + 124px);transform:translateX(-50%);transform-origin:50% -50px;animation:sway 1.6s ease-in-out infinite;z-index:3;width:190px;padding:0;background:none;color:var(--paper);text-align:center;touch-action:none;line-height:1.25}
 /* เชือกแขวนกระดิ่งจากวงกบประตู */
 #bell::before{content:'';position:absolute;left:50%;bottom:50%;width:4px;height:120px;margin-left:-2px;background:var(--ink);z-index:-1}
 #bell.on{visibility:hidden}
-#bell i{display:grid;place-items:center;width:70px;height:70px;margin:0 auto;border-radius:50%;border:5px solid var(--paper);background:linear-gradient(0deg,#2a9d8f calc(var(--v,0)*100%),#241a2e 0);box-shadow:0 5px 0 #0007}
-#bell svg{width:42px;height:42px;fill:#fffaf0aa}
+#bell i{display:grid;place-items:center;width:88px;height:88px;margin:0 auto;border-radius:50%;border:5px solid var(--paper);background:linear-gradient(0deg,#2a9d8f calc(var(--v,0)*100%),#241a2e 0);box-shadow:0 5px 0 #0007}
+#bell svg{width:54px;height:54px;fill:#fffaf0cc}
 #bell span{display:inline-block;margin-top:5px;padding:1px 10px;background:#1b1424;font-size:.88rem;white-space:nowrap}
-#bell:not(:disabled) i{width:84px;height:84px;background:var(--red);border-color:var(--tag);animation:glow .8s infinite}
-#bell:not(:disabled) svg{width:54px;height:54px;fill:var(--tag);animation:swing .45s infinite;transform-origin:50% 8%}
+#bell:not(:disabled){animation-duration:.55s}
+#bell:not(:disabled) i{width:106px;height:106px;background:var(--red);border-color:var(--tag);animation:glow .8s infinite}
+#bell:not(:disabled) svg{width:70px;height:70px;fill:var(--tag);animation:swing .45s infinite;transform-origin:50% 8%}
 #bell:not(:disabled) span{background:var(--tag);color:var(--ink);font-weight:800;font-size:1rem}
+@keyframes sway{0%,100%{rotate:-7deg}50%{rotate:7deg}}
 @keyframes swing{0%,100%{transform:rotate(-17deg)}50%{transform:rotate(17deg)}}
 @keyframes glow{0%,100%{box-shadow:0 5px 0 #0007,0 0 0 0 #ffd60a}60%{box-shadow:0 5px 0 #0007,0 0 0 16px #ffd60a00}}
 #now{position:fixed;left:50%;top:calc(max(10px,env(safe-area-inset-top)) + 84px);transform:translateX(-50%);width:min(350px,calc(100% - 20px));background:#12805c;border:3px solid var(--tag);text-align:center;padding:5px 10px 9px;pointer-events:none;line-height:1.3;z-index:4}
@@ -88,8 +90,8 @@ main{position:fixed;inset:0;display:flex;flex-direction:column;align-items:cente
 #now span{display:block;font-size:1.4rem;font-weight:800;color:var(--tag)}
 #now i{position:absolute;left:0;bottom:0;height:6px;width:100%;background:var(--tag);transform-origin:left}
 @media (min-aspect-ratio:1/1) and (max-width:900px){body #coach{max-width:calc(100% - 340px)}}
-@media (min-aspect-ratio:1/1){#hud{left:16px;right:auto;top:16px;flex-direction:column;width:176px;text-align:left}#hud .right{text-align:left}#bell{top:12px}#coach{bottom:14px}.playing nav{left:auto;gap:8px}#now{top:14px}}
-@media (prefers-reduced-motion:reduce){#bell *{animation:none!important}}
+@media (min-aspect-ratio:1/1){#hud{left:16px;right:auto;top:16px;flex-direction:column;width:176px;text-align:left}#hud .right{text-align:left}#bell{top:44px}#coach{bottom:14px}.playing nav{left:auto;gap:8px}#now{top:14px}}
+@media (prefers-reduced-motion:reduce){#bell,#bell *{animation:none!important}}
 .need-pin{background:#c2185b;color:#fff;border:3px solid #fff;border-radius:14px;padding:3px 12px 6px;text-align:center;line-height:1.2;box-shadow:0 4px 0 #0005}
 .need-pin b{display:block;font-weight:800;font-size:1.05rem}
 .need-pin small{font-size:.8rem}
@@ -153,7 +155,7 @@ h1 span{display:block;white-space:nowrap}
 @media (orientation:landscape) and (max-height:560px){#start{padding:10px 0 12px 24px}#go{font-size:1.15rem}#start ol{flex-direction:column;gap:2px}#start .acts{flex-direction:row}#start .plain{padding:.3em .9em}}
 @media (prefers-reduced-motion:reduce){.t2 *{animation:none}}
 #score.minus{color:#ff8d84}
-@media (orientation:landscape) and (max-height:560px){#bell i{width:52px;height:52px;border-width:4px}#bell:not(:disabled) i{width:60px;height:60px}#bell svg,#bell:not(:disabled) svg{width:34px;height:34px}#bell{top:8px;width:150px}}
+@media (orientation:landscape) and (max-height:560px){#bell i{width:66px;height:66px;border-width:4px}#bell:not(:disabled) i{width:78px;height:78px}#bell svg,#bell:not(:disabled) svg{width:46px;height:46px}#bell{top:30px;width:160px}}
 .pop.two{white-space:pre;text-align:center;line-height:1.25;font-size:1.7rem}
 /* ปุ่มเข้ากะเป็นป้ายแดง */
 #go{background:var(--red);color:#fff;border-color:#fff;outline-color:var(--red)}
@@ -268,7 +270,7 @@ body.rush::after{content:'';position:fixed;inset:0;z-index:3;pointer-events:none
 /* จอแคบ (กว้าง 320) */
 @media (max-width:360px) and (max-aspect-ratio:1/1){
 #hud{left:4px;right:4px;gap:3px}#hud>div{padding:5px 6px}.clock{min-width:66px}.clock b{font-size:1.55rem}.goals{min-width:0}.goals p{font-size:.74rem}.goals b{font-size:1rem}.tags b{font-size:.85rem}.right{min-width:66px}.right b{font-size:1.05rem}.clock span,#hands{font-size:.72rem}
-#bell{width:130px}#bell:not(:disabled) i{width:66px;height:66px}#bell:not(:disabled) svg{width:42px;height:42px}#bell:not(:disabled) span{font-size:.82rem}
+#bell{width:150px}#bell i{width:74px;height:74px}#bell:not(:disabled) i{width:88px;height:88px}#bell:not(:disabled) svg{width:58px;height:58px}#bell:not(:disabled) span{font-size:.82rem}
 #dog i{font-size:5rem}#dog b{font-size:1.05rem}.need-pin{padding:2px 7px 4px}.need-pin b{font-size:.9rem}.need-pin small{font-size:.7rem}
 #end{gap:8px;padding-inline:8px}#end .acts{gap:8px}#end .plain{padding:.4em .7em}}
 /* ป้ามหาภัย: ปุ่มจับดึง แถบล่างคือเวลาก่อนป้าถึงของ */

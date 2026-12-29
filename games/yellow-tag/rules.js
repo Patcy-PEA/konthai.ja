@@ -37,6 +37,7 @@ export const LOSE = { bare: 2000, stolen: 100, grabbed: 500, cat: 1000 };
 export const CAT = { visits: 3, gap: 18, stay: 7 };
 // จุดเป๊ะบนวงแหวน: ต้องลากหนีตอนเกจอยู่ในช่วงนี้ถึงหลอกติด core = สัดส่วนตรงกลางที่ได้โบนัส bonus เท่า
 export const PERFECT = { from: 0.3, spread: 0.3, width: [0.28, 0.2], core: 0.4, bonus: 1.2 };
+export const FAR = 0.4; // ลากห่างจากชิ้นที่ล่อ ได้คะแนนเพิ่มช่องละ 40% (ติดกัน ×1, มุมตรงข้าม ×1.7)
 export const MAX_POINTS = 10000; // เพดานคะแนนต่อการแปะหนึ่งครั้ง
 // ยิ่งนานยิ่งยาก: ตัวคูณ [ต้นกะ, ท้ายกะ] ของเวลาที่ป้าหันทัน ความไวคว้ามือ และเวลามึน
 export const RAMP = { full: 75, react: [1.12, 0.88], rage: [0.9, 1.5], stun: [1.12, 0.88], steps: [28, 52] };
@@ -184,14 +185,15 @@ export function createGame({ night = NIGHT, rng = Math.random } = {}) {
     fooled.forEach(p => Object.assign(p, { phase: 'stunned', t: (1.05 + 0.2 * n) * ramp('stun'), interest: 0 }));
     const clutch = n > 0 && timing === 1;
     let points = 0;
+    const far = 1 + FAR * Math.max(0, Math.max(0, ...fooled.map(p => Math.hypot(j % 3 - p.target % 3, Math.floor(j / 3) - Math.floor(p.target / 3)))) - 1);
     if (n) {
       g.combo++; g.stats.maxCombo = Math.max(g.stats.maxCombo, g.combo); g.stats.fooled += n; g.bell = Math.min(BELL.need, g.bell + n); g.stats.maxFool = Math.max(g.stats.maxFool, n);
       if (clutch) g.stats.clutch++;
-      points = Math.min(MAX_POINTS, Math.round(n * n * 100 * tag.mult * (clutch ? PERFECT.bonus : 1) * (1 + 0.1 * (g.combo - 1))));
+      points = Math.min(MAX_POINTS, Math.round(n * n * 100 * tag.mult * (clutch ? PERFECT.bonus : 1) * (1 + 0.1 * (g.combo - 1)) * far));
       g.score += points; g.stats.best = Math.max(g.stats.best, points);
     }
     checkWin();
-    emit('stick', { slot: j, tag, fooled: fooled.map(p => p.id), at: fooled[0]?.target ?? null, thieves: thieves.map(p => p.id), miss, clutch, points, combo: g.combo });
+    emit('stick', { slot: j, tag, fooled: fooled.map(p => p.id), at: fooled[0]?.target ?? null, thieves: thieves.map(p => p.id), miss, clutch, far, points, combo: g.combo });
     g.holding = false; g.hover = null; g.danger = 0;
     g.greedy.forEach(p => { if (p.phase === 'idle') p.interest = 0; });
   };

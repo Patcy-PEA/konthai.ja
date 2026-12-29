@@ -22,7 +22,11 @@ test('แปะเฉยๆ โดยไม่หลอก โดนฉกแล
 test('กดค้างแล้วลากไปแปะอีกอัน คนที่ติดกับโดนหลอก', () => {
   const g = fresh(); lure(g, 3); const n = g.greedy.filter(p => p.phase === 'hooked').length;
   g.move(5); run(g, 0.1); g.release(); const e = g.drain().find(e => e.type === 'stick');
-  assert.ok(n >= 3); assert.equal(e.fooled.length, n); assert.equal(e.points, Math.min(10000, n * n * 100 * e.tag.mult * (e.clutch ? 1.2 : 1)));
+  assert.ok(n >= 3); assert.equal(e.fooled.length, n); assert.equal(e.points, Math.round(Math.min(10000, n * n * 100 * e.tag.mult * (e.clutch ? 1.2 : 1) * 1.4))); // 3→5 ห่าง 2 ช่อง
+});
+test('ลากห่างจากชิ้นที่ล่อยิ่งได้คะแนนเยอะ', () => {
+  const go = to => { const g = fresh(); lure(g, 0); g.move(to); g.release(); return g.drain().find(e => e.type === 'stick').far; };
+  assert.equal(go(1), 1); assert.ok(go(2) > go(4) && go(8) > go(2));
 });
 test('ป้ายลดเยอะ หลอกได้คะแนนเบิ้ล แต่เกจมือสั่นไวกว่า', () => {
   const go = tag => { const g = fresh(); g.tag = tag; g.press(3); run(g, 0.9); const d = g.danger; g.peak = (g.zone.lo + g.zone.hi) / 2; g.greedy.forEach(p => Object.assign(p, { phase: 'hooked', target: 3, lag: 0 })); g.greedy.slice(3).forEach(p => Object.assign(p, { phase: 'stunned', t: 9 })); g.move(5); g.release(); const e = g.drain().find(x => x.type === 'stick'); return { points: e.points, d }; };

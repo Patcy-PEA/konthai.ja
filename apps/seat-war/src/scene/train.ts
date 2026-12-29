@@ -132,7 +132,7 @@ export class TrainScene {
   }
 
   private fit(W = this.w, H = this.free.height, photo = false) {
-    const n = this.mode.name, away = n === 'platform' || n === 'board', wide = !away && n !== 'start' && n !== 'result', half = seatX(SEATS - 1) + 0.6, pts: THREE.Vector3[] = [];
+    const n = this.mode.name, away = n === 'platform' || n === 'board', wide = !away && n !== 'start' && n !== 'result', half = seatX(SEATS - 1) + (this.portrait ? 0.25 : 0.6), pts: THREE.Vector3[] = [];
     if (n === 'platform') for (const s of [-1.9, 1.9]) pts.push(V(PLATFORM_X + s, 0.7, 2.4), V(PLATFORM_X + s, 4.3, 2.4));
     else if (away) for (const s of [-1, 1]) pts.push(V(PLATFORM_X + s * (this.portrait ? 3 : 5), 0, 2.6), V(PLATFORM_X + s * (this.portrait ? 3 : 5), 8.6, 0.5));
     else if (photo) for (const s of [-2.6, 2.6]) pts.push(V(seatX(2) + s, 0, 1.4), V(seatX(2) + s, 4.7, 0));
@@ -144,7 +144,7 @@ export class TrainScene {
     let cy = 2.6; for (let d = 9; d < 80; d += 0.4) {
       let lo = 0, hi = 0, side = 0;
       for (let k = 0; k < 4; k++) { cam.position.set(cx, cy, 0.8).addScaledVector(dir, d); cam.lookAt(cx, cy, 0.8); cam.updateMatrixWorld(); lo = 9; hi = -9; side = 0; for (const p of pts) { const q = p.clone().project(cam); lo = Math.min(lo, q.y); hi = Math.max(hi, q.y); side = Math.max(side, Math.abs(q.x)); } cy += (lo + hi) / 2 * d * Math.tan(cam.fov * Math.PI / 360); }
-      if (side < 0.98 && hi - lo < 1.96) break;
+      if (side < (wide && this.portrait ? 1.06 : 0.98) && hi - lo < 1.96) break;
     }
     if (!photo) cam.setViewOffset(this.w, H, 0, -this.free.top, this.w, this.h);
   }

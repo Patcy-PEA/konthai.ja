@@ -1,6 +1,6 @@
 // ข้อความและตัวเลขทั้งหมดของเกม แก้มุก ชื่อสถานี ฉายา คะแนน และรูปตัวละครได้ที่ไฟล์นี้ไฟล์เดียว
 
-export const BRAND = { logo: 'thai.only', tagline: 'No subtitles needed.', title: ['ศึกชิงเบาะ', 'รถไฟฟ้า'] as const };
+export const BRAND = { logo: 'konthai.ja', tagline: 'No subtitles needed.', title: ['ศึกชิงเบาะ', 'รถไฟฟ้า'] as const };
 
 /** กติกาย่อหน้าแรก */
 /** กติกาหน้าแรก: 4 ขั้นตามลำดับที่เล่นจริง */

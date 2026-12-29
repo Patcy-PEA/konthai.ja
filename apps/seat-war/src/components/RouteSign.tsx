@@ -11,7 +11,7 @@ export function RouteSign({ station, into, asleep }: { station: number; into: nu
           return (
             <li key={s.name} className="relative flex flex-1 flex-col items-center">
               {i < STATIONS.length - 1 && <span className={`absolute top-[9px] left-1/2 h-3 w-full ${past ? 'bg-[#5fb848]' : 'bg-[#c9ced8]'}`} style={{ backgroundImage: 'repeating-linear-gradient(115deg,#ffffff80 0 4px,#0000 4px 10px)' }} />}
-              <b className={`z-10 grid size-[30px] place-content-center rounded-full border-3 text-xs leading-none font-extrabold ${at ? 'scale-110 border-ink bg-[#ff9a1f] text-ink' : past ? 'border-[#5fb848] bg-[#3f9a2b] text-white' : 'border-[#c9ced8] bg-white text-[#5d6675]'}`}>{s.code}</b>
+              <b className={`z-10 grid size-[30px] place-content-center rounded-full border-3 text-[13px] leading-none font-extrabold ${at ? 'scale-110 border-ink bg-[#ff9a1f] text-ink' : past ? 'border-[#5fb848] bg-[#3f9a2b] text-white' : 'border-[#c9ced8] bg-white text-[#5d6675]'}`}>{s.code}</b>
               <span className={`hidden h-5 text-sm leading-tight whitespace-nowrap sm:block [@media(max-height:520px)]:hidden ${at ? 'font-extrabold text-[#b85600]' : ''}`}>{past ? s.name : at ? s.name : ''}</span>
             </li>
           );

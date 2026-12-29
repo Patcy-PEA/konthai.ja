@@ -24,13 +24,13 @@ export function Ticket({ story, from, dest, arrive, target }: { story: Story; fr
           </div>
         </div>
       </div>
-      <div className="ticket-stub max-h-[46dvh] overflow-y-auto bg-paper">
+      <div className="ticket-stub max-h-[33dvh] overflow-y-auto bg-paper">
       {back ? (
         <div className="grid grid-cols-2 gap-x-4 px-4 py-2.5 text-[0.95rem] leading-tight">
           {[GAIN, LOSE].map((keys, i) => (
             <dl key={i} className="m-0">
               <dt className={`mb-1 text-lg font-extrabold ${i ? 'text-red' : 'text-violet'}`}>{i ? 'เสียแต้ม' : 'ได้แต้ม'}</dt>
-              {keys.map(k => <dd key={k} className="m-0 border-t-2 border-ink/10 py-1"><span className="flex justify-between gap-1">{REASONS[k]}<b className={`font-extrabold ${i ? 'text-red' : ''}`}>{i ? '−' : '+'}{Math.abs(POINTS[k].score)}</b></span>{POINTS[k].karma !== 0 && <small className="text-xs">Karma {POINTS[k].karma > 0 ? '+' : '−'}{Math.abs(POINTS[k].karma)}</small>}</dd>)}
+              {keys.map(k => <dd key={k} className="m-0 border-t-2 border-ink/10 py-1"><span className="flex justify-between gap-1">{REASONS[k]}<b className={`font-extrabold ${i ? 'text-red' : ''}`}>{i ? '−' : '+'}{Math.abs(POINTS[k].score)}</b></span>{POINTS[k].karma !== 0 && <small className="text-[13px]">Karma {POINTS[k].karma > 0 ? '+' : '−'}{Math.abs(POINTS[k].karma)}</small>}</dd>)}
             </dl>
           ))}
         </div>
@@ -40,7 +40,7 @@ export function Ticket({ story, from, dest, arrive, target }: { story: Story; fr
       <p className="px-4 pt-1 pb-2 text-center text-sm leading-snug text-balance">{SLEEP_TIP}</p>
         </>
       )}
-      <button type="button" onClick={() => setBack(!back)} className="min-h-11 w-full border-t-4 border-ink bg-gold font-extrabold">{back ? 'กลับไปดูตั๋ว' : 'พลิกดูตารางแต้ม'}</button>
+      <button type="button" onClick={() => setBack(!back)} className="sticky bottom-0 min-h-11 w-full border-t-4 border-ink bg-gold font-extrabold">{back ? 'กลับไปดูตั๋ว' : 'พลิกดูตารางแต้ม'}</button>
       </div>
     </section>
   );

@@ -25,10 +25,10 @@ export async function drawCard(o: CardInfo) {
   // คะแนน
   c.fillStyle = GOLD; c.beginPath(); c.roundRect(60, 940, W - 120, 140, 22); c.fill(); c.lineWidth = 6; c.stroke(); c.fillStyle = INK;
   c.textAlign = 'left'; f(500, 40); c.fillText('คะแนน', 92, 1024); c.textAlign = 'center'; f(800, 112); c.fillText(o.score.toLocaleString('en-US'), W / 2, 1050); c.textAlign = 'right'; f(o.record ? 800 : 500, 38); c.fillText(o.record ? 'สถิติใหม่!' : `เป้า ${o.target.toLocaleString('en-US')}`, W - 92, 1000); f(500, 32); c.fillText(`สูงสุด ${o.high.toLocaleString('en-US')}`, W - 92, 1048);
-  o.rows.forEach(([a, b], i) => { const x = i % 2 ? 560 : 60, y = 1148 + (i >> 1) * 72; f(500, 34); c.textAlign = 'left'; c.fillStyle = INK; c.fillText(a, x, y); const left = c.measureText(a).width; c.textAlign = 'right'; fit(b, 800, 38, 440 - left); c.fillText(b, x + 460, y); c.fillStyle = '#17323b33'; c.fillRect(x, y + 20, 460, 3); });
+  o.rows.forEach(([a, b], i) => { const x = i % 2 ? 560 : 60, y = 1148 + (i >> 1) * 72; f(500, 40); c.textAlign = 'left'; c.fillStyle = INK; c.fillText(a, x, y); const left = c.measureText(a).width; c.textAlign = 'right'; fit(b, 800, 44, 444 - left); c.fillText(b, x + 460, y); c.fillStyle = '#17323b33'; c.fillRect(x, y + 20, 460, 3); });
   // ภารกิจ: ป้ายผลสีเขียว/แดง ชื่อเรื่อง แล้วบอกว่าจบยังไง
   c.textAlign = 'left'; f(800, 36); const chip = c.measureText(o.status).width + 40; c.fillStyle = o.passed ? GREEN : RED; c.beginPath(); c.roundRect(60, 1334, chip, 56, 14); c.fill(); c.fillStyle = '#fff'; c.fillText(o.status, 80, 1375);
-  c.fillStyle = INK; f(500, 34); c.fillText('ภารกิจ', 80 + chip, 1375); fit(o.mission, 800, 40, W - chip - 260); c.fillText(o.mission, 186 + chip, 1375); fit(o.ending, 800, 42, W - 120); c.fillText(o.ending, 60, 1442);
+  c.fillStyle = INK; f(500, 40); c.fillText('ภารกิจ', 80 + chip, 1375); fit(o.mission, 800, 44, W - chip - 270); c.fillText(o.mission, 204 + chip, 1375); fit(o.ending, 800, 42, W - 120); c.fillText(o.ending, 60, 1442);
   // กล่องความเห็นนายสถานี: ตัดบรรทัดตามคำไทย
   c.fillStyle = '#fffaf0'; c.beginPath(); c.roundRect(60, 1504, W - 120, 244, 22); c.fill(); c.lineWidth = 5; c.stroke();
   c.fillStyle = o.color; c.beginPath(); c.roundRect(92, 1476, 330, 58, 14); c.fill(); c.fillStyle = '#fff'; f(800, 34); c.fillText('ความเห็นนายสถานี', 116, 1517);

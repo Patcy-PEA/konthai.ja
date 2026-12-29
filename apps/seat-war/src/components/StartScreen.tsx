@@ -2,6 +2,7 @@ import { useEffect } from 'react';
 import { BRAND, HOW_TO, KARMA_NOTE } from '../data/gameData.ts';
 import type { TrainScene } from '../scene/train.ts';
 import { DoorIcon, ExitIcon, SeatIcon, SignGlyph } from './SignIcon.tsx';
+import { HubLink, MuteButton } from './Corner.tsx';
 import { PlayButton } from './PlayButton.tsx';
 
 const ICONS = { door: <DoorIcon />, seat: <SeatIcon />, heart: <SignGlyph help />, exit: <ExitIcon /> };
@@ -22,6 +23,8 @@ export function StartScreen({ scene, onPlay }: { scene: TrainScene; onPlay: () =
         </ol>
         <p>{KARMA_NOTE}</p>
       </section>
+      <HubLink compact />
+      <MuteButton className="float-mute right" />
       <PlayButton onClick={onPlay}>เริ่มเลย</PlayButton>
     </>
   );

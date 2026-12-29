@@ -1,8 +1,9 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { MASTER, SHARE, STATIONS, TITLES } from '../data/gameData.ts';
 import type { TrainScene } from '../scene/train.ts';
 import { drawCard, PHOTO, saveCard, shareCard } from '../utils/card.ts';
 import type { Result } from './GameBoard.tsx';
+import { HubLink } from './Corner.tsx';
 import { PlayButton } from './PlayButton.tsx';
 
 async function copy(text: string) {
@@ -17,6 +18,7 @@ const STAMP: Partial<Record<Result['title'], string>> = { kicked: 'โดนไ�
 export function ResultScreen({ scene, result, high, record, onPlay }: { scene: TrainScene; result: Result; high: number; record: boolean; onPlay: () => void }) {
   const [card, setCard] = useState<{ blob: Blob; url: string } | null>(null), [note, setNote] = useState<{ at: number; text: string }>({ at: -1, text: '' }), title = TITLES[result.title];
   const passed = !STAMP[result.title] && result.score >= result.target, stamp = STAMP[result.title] ?? (passed ? 'ผ่านด่าน' : 'แต้มไม่ถึง');
+  const big = useRef<HTMLDialogElement>(null);
   useEffect(() => {
     let url = '', gone = false; scene.setMode({ name: 'result', title: result.title });
     void drawCard({ name: title.name, line: title.line, stamp, passed, score: result.score, target: result.target, record, high, route: 'ศึกชิงเบาะรถไฟฟ้า', color: result.color, mission: result.mission, status: passed ? 'สำเร็จ!' : STAMP[result.title] ? 'พัง!' : 'เกือบรอด', ending: result.ending, comment: MASTER[result.title][Math.floor(Math.random() * MASTER[result.title].length)], photo: scene.shoot(PHOTO.w, PHOTO.h),
@@ -30,15 +32,16 @@ export function ResultScreen({ scene, result, high, record, onPlay }: { scene: T
   return (
     <div className="absolute inset-0 bg-[#3a1761b3]">
       <section className="result absolute">
-        {card && <img src={card.url} width={1080} height={1800} className="result-card" alt={`ใบเตือนผู้โดยสาร ฉายา ${title.name} คะแนน ${result.score} ${stamp}`} />}
+        {card && <button type="button" className="result-zoom" aria-label="ขยายใบสรุป" onClick={() => big.current?.showModal()}><img src={card.url} width={1080} height={1800} className="result-card" alt={`ใบเตือนผู้โดยสาร ฉายา ${title.name} คะแนน ${result.score} ${stamp}`} /><span aria-hidden="true">แตะดูใบใหญ่</span></button>}
         <div className="flex w-full gap-2">
           {acts.map(([name, fn], i) => <button key={name} type="button" disabled={!card} onClick={async () => { const t = await fn(); setNote({ at: i, text: t }); setTimeout(() => setNote(n => (n.at === i ? { at: -1, text: '' } : n)), 2200); }} className="min-h-12 flex-1 rounded-xl border-3 border-ink bg-paper px-1 leading-tight font-extrabold whitespace-nowrap active:translate-y-0.5">{note.at === i ? note.text : name}</button>)}
         </div>
       </section>
-      {/* หน้าตาเดียวกับปุ่มเกมอื่นของเกมป้ายเหลือง */}
-      <a href="../../" aria-label="กลับหน้ารวมเกม" className="hub">
-        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z" /></svg>เกมอื่น
-      </a>
+      <HubLink />
+      <dialog ref={big} className="big-card" aria-label="ใบสรุปขนาดใหญ่" onClick={() => big.current?.close()}>
+        {card && <img src={card.url} width={1080} height={1800} alt={`ใบเตือนผู้โดยสาร ฉายา ${title.name} คะแนน ${result.score} ${stamp}`} />}
+        <button type="button" autoFocus>ปิด</button>
+      </dialog>
       <PlayButton onClick={onPlay}>แก้มืออีกที</PlayButton>
     </div>
   );

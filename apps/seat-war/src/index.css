@@ -84,7 +84,7 @@ html, body, #root { height: 100%; overflow: hidden; overscroll-behavior: none; u
 .thermo-bulb { position: absolute; left: 50%; bottom: -52px; display: grid; place-content: center; width: 68px; height: 68px; border: 4px solid var(--color-ink); border-radius: 50%; background: var(--color-red); color: #fff; font-size: 1.9rem; font-weight: 800; line-height: 1; translate: -50% 0; font-variant-numeric: tabular-nums; }
 .thermo[data-pass="true"] .thermo-tube i, .thermo[data-pass="true"] .thermo-bulb { background: #2f8a1d; }
 .thermo-scale { position: absolute; inset: 0 auto 0 100%; }
-.thermo-scale > * { position: absolute; left: 5px; padding: 0 6px; border: 2px solid var(--color-ink); border-radius: 7px; background: var(--color-paper); font-size: 0.75rem; font-style: normal; line-height: 1.35; white-space: nowrap; translate: 0 50%; }
+.thermo-scale > * { position: absolute; left: 5px; padding: 0 6px; border: 2px solid var(--color-ink); border-radius: 7px; background: var(--color-paper); font-size: 0.82rem; font-style: normal; line-height: 1.35; white-space: nowrap; translate: 0 50%; }
 .thermo-scale [data-on="true"] { background: #2f8a1d; color: #fff; }
 .thermo-scale em { background: var(--color-red); color: #fff; font-weight: 800; transition: bottom 0.07s linear; }
 .rush-goal { position: absolute; left: 50%; top: max(12px, env(safe-area-inset-top)); width: min(92vw, 420px); padding: 6px 14px 10px; border: 4px solid var(--color-ink); border-radius: 18px; background: var(--color-paper); font-size: 1.3rem; font-weight: 700; line-height: 1.3; translate: -50% 0; }
@@ -105,20 +105,33 @@ html, body, #root { height: 100%; overflow: hidden; overscroll-behavior: none; u
 .how .how-heart { background: #ff9d94; }
 .how .how-exit { background: #2f8a1d; color: #fff; }
 .how b { display: block; font-size: 1.05rem; font-weight: 800; white-space: nowrap; }
-.how small { display: block; font-size: 0.8rem; white-space: nowrap; }
+.how small { display: block; font-size: 0.82rem; white-space: nowrap; }
 .how p { padding: 5px 10px; background: var(--color-violet); color: #fff; font-size: 0.95rem; }
-@media (max-width: 380px) { .how b { font-size: 0.92rem; } .how small { font-size: 0.75rem; } }
+@media (max-width: 380px) { .how b { font-size: 0.92rem; } .how small { font-size: 0.8rem; } }
 @media (max-height: 520px) { .how { left: 12px; bottom: 16px; width: 390px; translate: none; } .how ol { padding: 8px 4px 6px; } .how i { width: 42px; height: 42px; margin-bottom: 2px; } .how i svg { width: 24px; } .how li + li::before { top: 16px; } }
 
 .hub { position: absolute; z-index: 10; left: 10px; top: max(10px, env(safe-area-inset-top)); display: inline-flex; align-items: center; gap: 8px; height: 52px; padding: 0 20px 0 16px; border: 4px solid var(--color-paper); border-radius: 999px; background: var(--color-ink); box-shadow: 0 4px 0 #0007; color: var(--color-paper); font-weight: 800; text-decoration: none; }
 .hub svg { width: 20px; height: 20px; fill: var(--color-gold); }
 .hub:active { transform: translateY(3px); box-shadow: none; }
 
+.hub-compact { width: 48px; height: 48px; padding: 0; justify-content: center; }
+.float-mute { position: absolute; z-index: 40; left: 10px; top: max(10px, env(safe-area-inset-top)); display: grid; place-content: center; width: 48px; height: 48px; border: 4px solid var(--color-ink); border-radius: 14px; background: var(--color-paper); }
+.float-mute.right { left: auto; right: 10px; }
+.float-mute.under-goal { top: calc(max(12px, env(safe-area-inset-top)) + 108px); }
+@media (max-height: 520px) { .float-mute.on-ticket { top: auto; bottom: 14px; } }
+/* ใบสรุป: แตะเพื่อขยายเต็มจอ เลื่อนอ่านได้ */
+.result > .result-zoom { position: relative; display: flex; justify-content: center; min-height: 0; flex: 0 1 auto; max-width: min(100%, 560px); }
+.result-zoom .result-card { max-height: 100%; }
+.result-zoom span { position: absolute; bottom: -9px; right: -6px; padding: 2px 10px; border: 3px solid var(--color-ink); border-radius: 999px; background: var(--color-gold); font-size: 0.82rem; font-weight: 800; white-space: nowrap; }
+.big-card { width: 100%; max-width: 100%; height: 100%; max-height: 100%; margin: 0; padding: 12px 8px 80px; overflow-y: auto; border: 0; background: #2a1148f2; }
+.big-card img { display: block; width: min(100%, 620px); height: auto; margin: auto; }
+.big-card button { position: fixed; left: 50%; bottom: max(14px, env(safe-area-inset-bottom)); min-width: 160px; min-height: 52px; translate: -50% 0; border: 4px solid var(--color-ink); border-radius: 16px; background: var(--color-gold); font-size: 1.2rem; font-weight: 800; }
+
 /* หน้าสรุป: ใบเตือนกับแถวปุ่ม อยู่เหนือปุ่มแก้มือ */
 .result { inset: calc(max(10px, env(safe-area-inset-top)) + 54px) 12px calc(max(26px, env(safe-area-inset-bottom)) + 80px); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px; }
 .result > div { max-width: 480px; flex: none; }
 .result-card { min-height: 0; flex: 0 1 auto; width: auto; height: auto; max-width: min(100%, 560px); filter: drop-shadow(0 6px 0 #17323b66); animation: var(--animate-stamp); -webkit-touch-callout: default; }
-@media (max-height: 520px) { .result { inset: 10px auto 10px 104px; flex-direction: row; gap: 14px; } .result-card { height: 100%; } .result > div { flex-direction: column; width: 150px; margin-bottom: 84px; } }
+@media (max-height: 520px) { .result { inset: 10px auto 10px 104px; flex-direction: row; gap: 14px; } .result > .result-zoom, .result-card { height: 100%; } .result > div { flex-direction: column; width: 150px; margin-bottom: 84px; } }
 
 @keyframes hot { from { opacity: 0.25; transform: scale(0.98); } }
 @keyframes door-l { 0% { transform: translateX(-100%); } 25%, 45% { transform: none; } 100% { transform: translateX(-100%); } }
@@ -127,4 +140,4 @@ html, body, #root { height: 100%; overflow: hidden; overscroll-behavior: none; u
 @keyframes pop { 0% { opacity: 0; transform: translate(-50%, 0) scale(0.5); } 20% { opacity: 1; transform: translate(-50%, -18px) scale(1.15); } 70% { opacity: 1; } 100% { opacity: 0; transform: translate(-50%, -64px); } }
 @keyframes delta { 0% { opacity: 0; transform: scale(0.4); } 15% { opacity: 1; transform: scale(1.25); } 30%, 75% { opacity: 1; transform: none; } 100% { opacity: 0; } }
 @keyframes stamp { from { opacity: 0; transform: scale(1.8) rotate(-8deg); } }
-@media (prefers-reduced-motion: reduce) { * { animation-duration: 0.01ms !important; } }
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; } }

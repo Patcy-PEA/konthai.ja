@@ -8,8 +8,9 @@ import { BOARD, createRush, gotSeat, rankFor, RUSH_PASS } from '../game/rush.ts'
 import { Controls } from './Controls.tsx';
 import { SignBadge } from './SignIcon.tsx';
 import { Thermometer } from './Thermometer.tsx';
+import { MuteButton } from './Corner.tsx';
 import { Ticket } from './Ticket.tsx';
-import { announce, hush, isMuted, sfx, stopTrain, toggleMute, trainSound } from '../utils/sound.ts';
+import { announce, hush, sfx, stopTrain, trainSound } from '../utils/sound.ts';
 
 export interface Result { title: TitleId; score: number; dest: string; at: string; target: number; mission: string; color: string; ending: string; yields: number; scolded: number; warns: number }
 interface Props { scene: TrainScene; high: number; story: Story; onEnd: (r: Result) => void }
@@ -33,7 +34,6 @@ export function GameBoard({ scene, high, story, onEnd }: Props) {
   const [quip, setQuip] = useState({ id: 0, text: '', bad: false });
   const [pops, setPops] = useState<{ id: number; text: string; bad: boolean; x: number; y: number }[]>([]);
   const [karmaPop, setKarmaPop] = useState({ id: 0, by: 0 });
-  const [muted, setMuted] = useState(isMuted);
   const [ending, setEnding] = useState(''), [notice, setNotice] = useState('');
   // ticket = อ่านตั๋วบนชานชาลา, board = รถเข้าแล้วแย่งกันขึ้น, play = ในโบกี้
   const [phase, setPhase] = useState<'ticket' | 'board' | 'play'>('ticket'), started = phase === 'play', begun = useRef(false), [rush] = useState(() => createRush(seenClip ? BOARD.short : BOARD.clip)), [rushHud, setRushHud] = useState({ go: false, rank: 0, clip: 0, taps: 0, left: RUSH_TIME }), tapRush = useRef(() => {}), boardingRef = useRef(false);
@@ -162,15 +162,13 @@ export function GameBoard({ scene, high, story, onEnd }: Props) {
         <RouteSign station={hud.station} into={hud.into} asleep={hud.asleep} />
         <div className="mt-2 flex items-stretch gap-2 [@media(max-height:520px)]:mt-0 [@media(max-height:520px)]:flex-1">
           <div className="flex min-w-0 flex-1 flex-col justify-center rounded-xl border-4 border-ink bg-paper px-2.5 py-1 leading-tight">
-            <span className="flex items-center justify-between gap-1"><b className="text-2xl font-extrabold tabular-nums">{hud.score.toLocaleString()}</b><span className="flex flex-col items-end leading-tight"><small className={`rounded px-1.5 text-xs whitespace-nowrap ${hud.score >= target ? 'bg-violet text-white' : ''}`}>{hud.score >= target ? 'ถึงเป้าแล้ว' : `เป้า ${target.toLocaleString()}`}</small><small className="px-1.5 text-xs whitespace-nowrap">สูงสุด {Math.max(high, hud.score).toLocaleString()}</small></span></span>
-            <span className="mt-0.5 flex items-center gap-2 text-xs"><b className="font-extrabold">Karma</b>
+            <span className="flex items-center justify-between gap-1"><b className="text-2xl font-extrabold tabular-nums">{hud.score.toLocaleString()}</b><span className="flex flex-col items-end leading-tight"><small className={`rounded px-1.5 text-[13px] whitespace-nowrap ${hud.score >= target ? 'bg-violet text-white' : ''}`}>{hud.score >= target ? 'ถึงเป้าแล้ว' : `เป้า ${target.toLocaleString()}`}</small><small className="px-1.5 text-[13px] whitespace-nowrap">สูงสุด {Math.max(high, hud.score).toLocaleString()}</small></span></span>
+            <span className="mt-0.5 flex items-center gap-2 text-[13px]"><b className="font-extrabold">Karma</b>
               <span role="meter" aria-label="Karma" aria-valuenow={hud.karma} aria-valuemin={0} aria-valuemax={100} className="h-3.5 flex-1 overflow-hidden rounded-full border-2 border-ink bg-white"><i className={`block h-full origin-left transition-transform duration-200 ${low ? 'bg-red' : 'bg-violet'}`} style={{ transform: `scaleX(${hud.karma / 100})` }} /></span>
               {karmaPop.by !== 0 && <b key={karmaPop.id} className={`animate-delta rounded px-1 text-sm leading-none font-extrabold ${karmaPop.by > 0 ? 'bg-[#2f8a1d] text-white' : 'bg-red text-white'}`}>{signed(karmaPop.by)}</b>}<b className={`w-6 text-right font-extrabold tabular-nums ${low ? 'text-red' : ''}`}>{hud.karma}</b></span>
           </div>
-          <div className={`grid w-[78px] place-content-center rounded-xl border-4 border-ink text-center leading-none bg-gold`}><b className="text-2xl font-extrabold tabular-nums">{clockAt(story.clock, hud.time)}</b><small className="text-xs">เวลา</small></div>
-          <button type="button" aria-label={muted ? 'เปิดเสียง' : 'ปิดเสียง'} aria-pressed={muted} onClick={() => setMuted(toggleMute())} className="grid w-12 place-content-center rounded-xl border-4 border-ink bg-paper">
-            <svg viewBox="0 0 24 24" className="size-6 fill-ink" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9z" /><path className="fill-none stroke-ink stroke-2" d={muted ? 'M16 9l5 6M21 9l-5 6' : 'M16 8.5q3 3.5 0 7M18.5 6q5 6 0 12'} /></svg>
-          </button>
+          <div className={`grid w-[78px] place-content-center rounded-xl border-4 border-ink text-center leading-none bg-gold`}><b className="text-2xl font-extrabold tabular-nums">{clockAt(story.clock, hud.time)}</b><small className="text-[13px]">เวลา</small></div>
+          <MuteButton className="grid w-12 place-content-center rounded-xl border-4 border-ink bg-paper" />
         </div>
         <p className="mx-auto mt-2 w-max max-w-full rounded-full border-3 border-ink bg-gold px-3 leading-snug [@media(max-height:520px)]:absolute [@media(max-height:520px)]:top-[106px] [@media(max-height:520px)]:left-2">ลงที่ <b className="font-extrabold">{STATIONS[game.dest].name}</b></p>
         {notice && !ending && <p key={notice} className="notice animate-quip"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9v6h4l9 5V4L8 9z" /></svg>{notice}</p>}
@@ -179,6 +177,7 @@ export function GameBoard({ scene, high, story, onEnd }: Props) {
       <footer hidden={!started} data-inset="bottom" className="absolute inset-x-0 bottom-0 z-20 text-center">
         <Controls seated={hud.seated} asleep={hud.asleep} offer={hud.offer} visitor={!!hud.bubble} doors={hud.doors} prank={hud.prank} warn={() => game.warn()} dash={() => game.dash()} yieldSeat={() => game.yieldSeat()} getOff={() => game.getOff()} sleepDown={sleepDown} sleepUp={sleepUp} sleepToggle={sleepToggle} />
       </footer>
+      {!started && <MuteButton className={`float-mute ${phase === 'board' ? 'under-goal' : 'on-ticket'}`} />}
       {phase === 'board' && (
         <button type="button" aria-label={rushHud.clip ? 'ข้ามคลิป' : 'พุ่งเข้าประตู'} onPointerDown={e => { e.preventDefault(); tapRush.current(); }} onClick={e => { if (e.detail === 0) tapRush.current(); }} className="group absolute inset-0 z-30 touch-none text-center">
           {rushHud.clip ? <><i className="absolute inset-x-0 top-0 h-[9%] bg-[#15101c]" /><span className="absolute inset-x-0 bottom-0 flex h-[15%] min-h-[74px] items-center justify-center bg-[#15101c] px-4"><b key={rushHud.clip} className="animate-quip text-xl leading-snug font-extrabold text-balance text-gold">{CLIP[rushHud.clip - 1][1]}</b></span><span className="absolute top-[calc(9%+12px)] right-3 rounded-full border-3 border-ink bg-paper px-4 py-2 font-extrabold">ข้าม</span></>

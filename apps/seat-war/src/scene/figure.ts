@@ -11,6 +11,7 @@ export const part = (parent: THREE.Object3D, geo: THREE.BufferGeometry, color: s
 };
 export const G = { cube, ball, cyl };
 
+const GOLD_PIN = '#ffc929';
 // ---------- ตัวละครใหม่ของเกมนี้ ----------
 LOOK.grandma = { skin: '#d2a07c', cloth: () => mat('#b9a3d6'), fat: 1.08, extra(h, b) {
   for (let i = 0; i < 20; i++) { const a = i * 2.4, y = 0.14 + (i / 20) * 0.46, r = 0.54 * Math.sqrt(1 - ((y - 0.1) / 0.72) ** 2); part(h, ball, i % 3 ? '#f1eef0' : '#dcd7de', [Math.cos(a) * r, y, Math.sin(a) * r * 0.85 - 0.12], 0.2); }
@@ -37,12 +38,62 @@ LOOK.runner = { skin: '#b57c54', cloth: () => mat('#22b3c7'), fat: 0.9, extra(h,
   [-1, 1].forEach(s => part(h, ball, '#fffdf6', [s * 0.55, -0.06, 0.05], 0.09));
 } };
 
-const PANTS: Record<string, string> = { student: '#1f2c52', creator: '#f0e6d8', gossip: '#7a4a7f', grandma: '#5c3f7d', kid: '#2f5fa8', mom: '#46608a', vendor: '#7a3b2a', bully: '#171215', boss: '#2b1a22', guard: '#24365e', lung: '#4a4a50', uncle: '#7c6a4d', runner: '#17191c' };
+LOOK.genz = { skin: '#f0c7a6', cloth: () => mat('#8fd14f'), fat: 1.06, extra(h, b) {   // ผมชมพู ฮู้ดเขียว หูฟังครอบ
+  part(h, ball, '#ff7ac8', [0, 0.18, -0.1], [0.58, 0.5, 0.52]); for (let i = 0; i < 5; i++) part(h, ball, i % 2 ? '#7fd8ff' : '#ff7ac8', [-0.34 + i * 0.17, 0.32, 0.35], [0.12, 0.18, 0.1]);
+  part(h, new THREE.TorusGeometry(0.6, 0.05, 8, 24, Math.PI), '#fffdf6', [0, 0.08, 0]); [-1, 1].forEach(s => part(h, ball, '#6d35a8', [s * 0.6, 0, 0], [0.12, 0.22, 0.2]));
+  part(b, new THREE.TorusGeometry(0.42, 0.17, 8, 20), '#79b83f', [0, 1.36, -0.05], 1, [1.35, 0, 0]); part(b, cube, '#17191c', [0, 0.75, 0.46], [0.6, 0.24, 0.04], [-0.05, 0, 0]);
+} };
+LOOK.office = { skin: '#dba67e', cloth: () => mat('#a9c4e8'), fat: 1, extra(h, b) {   // เชิ้ต บัตรพนักงาน ตาคล้ำ
+  part(h, ball, '#241a17', [0, 0.18, -0.1], [0.56, 0.47, 0.5]); part(h, ball, '#241a17', [0.12, 0.42, 0.26], [0.38, 0.14, 0.2]);
+  [-1, 1].forEach(s => { part(h, ball, '#a77fa0', [s * 0.2, -0.07, 0.45], [0.13, 0.05, 0.04]); part(b, cube, '#d4141c', [s * 0.13, 1.1, 0.48], [0.05, 0.6, 0.03], [-0.12, 0, s * 0.35]); });
+  part(b, cube, '#fffdf6', [0, 0.72, 0.52], [0.36, 0.46, 0.04]); part(b, ball, '#dba67e', [0, 0.78, 0.54], [0.09, 0.1, 0.02]); part(b, cube, '#1746a2', [0, 0.57, 0.545], [0.28, 0.07, 0.01]);
+} };
+LOOK.farang = { skin: '#f59a86', cloth: () => mat('#fffdf6'), fat: 1.24, extra(h, b) {   // ฝรั่งแดดเผา เครายาว กล้องห้อยคอ
+  part(h, ball, '#f2c94c', [0, 0.18, -0.12], [0.57, 0.47, 0.5]); part(h, ball, '#e0b23c', [0, -0.36, 0.26], [0.36, 0.26, 0.26]); part(h, ball, '#a83a3a', [0, -0.27, 0.51], [0.1, 0.03, 0.03]);
+  [-1, 1].forEach(s => { part(h, cube, '#17191c', [s * 0.21, 0.44, 0.4], [0.34, 0.16, 0.05], [-0.5, 0, 0]); part(b, cube, '#17191c', [s * 0.24, 1.12, 0.47], [0.05, 0.62, 0.03], [-0.12, 0, s * 0.35]); });
+  part(b, cube, '#2a2d33', [0, 0.76, 0.58], [0.5, 0.36, 0.22]); part(b, cyl, '#6f7783', [0, 0.76, 0.72], [0.14, 0.12, 0.14], [Math.PI / 2, 0, 0]);
+} };
+LOOK.nurse = { skin: '#ecc0a0', cloth: () => mat('#7fd3d0'), fat: 0.96, extra(h, b) {   // พยาบาลเพิ่งออกเวร
+  part(h, ball, '#2b1d18', [0, 0.17, -0.12], [0.57, 0.49, 0.5]); part(h, ball, '#2b1d18', [0, 0.34, -0.55], 0.24); part(h, cube, '#fffdf6', [0, 0.62, 0.08], [0.5, 0.2, 0.3], [-0.2, 0, 0]); part(h, cube, '#d4141c', [0, 0.63, 0.24], [0.14, 0.05, 0.03], [-0.2, 0, 0]);
+  part(b, new THREE.TorusGeometry(0.33, 0.035, 8, 24), '#2a2d33', [0, 1.18, 0.38], 1, [-0.5, 0, 0]); part(b, cyl, '#c9ced2', [0, 0.84, 0.54], [0.09, 0.05, 0.09], [Math.PI / 2, 0, 0]);
+} };
+LOOK.chef = { skin: '#d69a72', cloth: () => mat('#fffdf6'), fat: 1.2, extra(h, b) {   // เชฟเพิ่งปิดร้าน
+  part(h, ball, '#2b1d18', [0, 0.12, -0.12], [0.55, 0.45, 0.48]); part(h, cyl, '#fffdf6', [0, 0.52, -0.02], [0.46, 0.34, 0.46]); [0, 1, 2, 3, 4].forEach(i => part(h, ball, '#fffdf6', [Math.cos(i * 1.257) * 0.26, 0.86, Math.sin(i * 1.257) * 0.26], 0.3));
+  [-1, 1].forEach(s => part(h, cube, '#2b1d18', [s * 0.13, -0.18, 0.54], [0.26, 0.07, 0.05], [0, 0, s * 0.35])); part(b, new THREE.TorusGeometry(0.36, 0.1, 8, 20), '#d4141c', [0, 1.38, 0.05], 1, [1.4, 0, 0]);
+  [0.4, 0.7, 1].forEach(y => [-1, 1].forEach(s => part(b, ball, '#2a2d33', [s * 0.16, y, 0.52], 0.045)));
+} };
+LOOK.engineer = { skin: '#a9714b', cloth: () => mat('#f47b20'), fat: 1.1, extra(h, b) {   // พี่วิศวะหมวกเหลือง
+  part(h, new THREE.SphereGeometry(0.62, 22, 12, 0, 6.3, 0, 1.5), '#ffd12e', [0, 0.14, -0.03]); part(h, cyl, '#ffd12e', [0, 0.18, 0.06], [0.72, 0.05, 0.74]); part(h, cube, '#17100c', [0, -0.18, 0.54], [0.32, 0.08, 0.05]);
+  [0.5, 0.95].forEach(y => part(b, cube, mat('#f4f7c8', { emissive: '#777755' }), [0, y, 0.02], [1.24, 0.13, 0.98])); part(b, cyl, '#8fc6e0', [-0.3, 1.28, 0.42], [0.06, 0.4, 0.06]);
+} };
+
+LOOK.pregnant = { skin: '#e8b691', cloth: () => mat('#f08fb0'), fat: 1, extra(h, b) {   // คนท้อง เข็มกลัด
+  part(h, ball, '#3a221a', [0, 0.16, -0.12], [0.58, 0.5, 0.5]); [-1, 1].forEach(s => part(h, ball, '#3a221a', [s * 0.5, -0.35, -0.05], [0.16, 0.42, 0.18])); part(h, ball, '#d4141c', [0.36, 0.5, 0.2], 0.13);
+  part(b, ball, '#f08fb0', [0, 0.45, 0.42], [0.62, 0.6, 0.62]); part(b, cyl, '#fffdf6', [-0.3, 1.05, 0.46], [0.15, 0.04, 0.15], [Math.PI / 2, 0, 0]); part(b, ball, '#d4141c', [-0.3, 1.05, 0.49], 0.07);
+} };
+LOOK.uni = { skin: '#dca27c', cloth: () => mat('#fffdf6'), fat: 0.94, extra(h, b) {   // เด็กมหาลัย เชิ้ตหลุดเนกไทเบี้ยว ผมตั้ง
+  part(h, ball, '#4a2416', [0, 0.18, -0.1], [0.57, 0.48, 0.5]); for (let i = 0; i < 6; i++) part(h, new THREE.ConeGeometry(0.15, 0.4, 5), '#4a2416', [-0.38 + i * 0.15, 0.64, 0.12 - (i % 2) * 0.15], 1, [0.25, 0, 0.45 - i * 0.18]);
+  part(b, cube, '#7a1f2b', [0.06, 0.82, 0.5], [0.17, 0.8, 0.05], [-0.08, 0, 0.22]); part(b, ball, GOLD_PIN, [-0.3, 1.02, 0.46], 0.07); part(b, cube, '#26324a', [0, 0.75, -0.6], [0.85, 0.95, 0.35]);
+} };
+LOOK.streamer = { skin: '#6f4530', cloth: () => mat('#ff5f3d'), fat: 1.02, extra(h, b) {   // ฝรั่งสายไลฟ์ หมวกกลับหลัง แว่นเหลือง ลำโพงห้อยคอ
+  part(h, ball, '#17100c', [0, 0.14, -0.12], [0.56, 0.46, 0.5]); part(h, ball, '#22b3c7', [0, 0.27, -0.06], [0.58, 0.42, 0.54]); part(h, cube, '#1a8fa0', [0, 0.26, -0.62], [0.6, 0.06, 0.34]);
+  [-1, 1].forEach(s => { part(h, new THREE.TorusGeometry(0.18, 0.04, 8, 22), GOLD_PIN, [s * 0.21, 0.04, 0.53]); part(b, cyl, '#17191c', [s * 0.2, 0.72, 0.6], [0.15, 0.06, 0.15], [Math.PI / 2, 0, 0]); part(b, cube, '#fff3b0', [s * 0.32, 1.1, 0.42], [0.14, 0.14, 0.05], [0, 0, 0.6]); }); part(h, cyl, GOLD_PIN, [0, 0.04, 0.55], [0.03, 0.1, 0.03], [0, 0, Math.PI / 2]);
+  part(b, cube, '#3a3f4a', [0, 0.72, 0.52], [0.86, 0.44, 0.14]);
+} };
+
+// ชุดอื่นของคนเดิม ให้โบกี้ดูคนเยอะไม่ซ้ำหน้า
+LOOK.auntie2 = { ...LOOK.auntie, skin: '#b87c55', cloth: () => mat('#2f9e6b') };
+LOOK.lung2 = { ...LOOK.lung, skin: '#c48a61', cloth: () => mat('#2f6fb3'), fat: 1.15 };
+LOOK.gossip2 = { ...LOOK.gossip, skin: '#e3b48f', cloth: () => mat('#f2a7c3'), fat: 1.02 };
+
+/** ย่อทุกคนเท่ากัน เล็กลง = ใส่เบาะและคนได้มากขึ้น */
+const BODY = 0.8;
+const PANTS: Record<string, string> = { student: '#1f2c52', uni: '#22262e', streamer: '#5f7fae', genz: '#c9b48a', office: '#2b2f3a', farang: '#d0643c', nurse: '#5fb8b4', engineer: '#3f5f8f', creator: '#f0e6d8', gossip: '#7a4a7f', grandma: '#5c3f7d', kid: '#2f5fa8', mom: '#46608a', vendor: '#7a3b2a', bully: '#171215', boss: '#2b1a22', guard: '#24365e', lung: '#4a4a50', uncle: '#7c6a4d', runner: '#17191c' };
 
 export interface Pose {
   x: number; y?: number; z: number; turn?: number; sit?: boolean; speed?: number;
   look?: THREE.Vector3; hands?: [number, number, number]; pole?: boolean; wave?: boolean;
-  mood?: number; open?: number; lean?: number; shake?: number; dizzy?: number; asleep?: boolean; roll?: number; phone?: boolean;
+  mood?: number; open?: number; lean?: number; shake?: number; dizzy?: number; asleep?: boolean; roll?: number; phone?: boolean; ticket?: boolean;
 }
 const FRONT = new THREE.Vector3(0, 3, 9), damp = (r: number, dt: number) => 1 - Math.exp(-r * dt);
 
@@ -51,11 +102,11 @@ export class Figure {
   fresh = true;
   private person?: Person; private legs: { hip: THREE.Group; knee: THREE.Group; s: number }[] = [];
   private sheet?: { tex: THREE.Texture; frames: number; fps: number; mesh: THREE.Mesh; h: number };
-  private sit = 0; private size: number; private last = new THREE.Vector3(); private walk = 0; private crutch?: THREE.Object3D; shoe?: THREE.Mesh; private phone?: THREE.Object3D; private down = new THREE.Vector3();
+  private sit = 0; private size: number; private last = new THREE.Vector3(); private walk = 0; private crutch?: THREE.Object3D; shoe?: THREE.Mesh; private phone?: THREE.Object3D; private held?: THREE.Mesh; private down = new THREE.Vector3();
   private look = new THREE.Vector3(); private to = new THREE.Vector3();
 
   constructor(who: Character, seed: number) {
-    this.size = who.scale ?? 1;
+    this.size = (who.scale ?? 1) * BODY;
     if (who.sprite) {
       const { src, height, frames = 1, fps = 6 } = who.sprite, m = new THREE.MeshBasicMaterial({ transparent: true, alphaTest: 0.05, side: THREE.DoubleSide }), mesh = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), m);
       const tex = new THREE.TextureLoader().load(src, t => { const im = t.image as HTMLImageElement; mesh.scale.set(height * (im.width / frames) / im.height, height, 1); });
@@ -66,7 +117,7 @@ export class Figure {
       const hip = new THREE.Group(), knee = new THREE.Group(); hip.add(knee); knee.position.y = -0.78; this.root.add(hip); this.legs.push({ hip, knee, s });
       part(hip, cube, pants, [0, -0.36, 0], [0.42, 0.95, 0.44]); part(knee, cube, pants, [0, -0.32, 0], [0.36, 0.72, 0.38]); const shoe = part(knee, cube, who.doll === 'student' ? '#fffdf6' : '#2a2326', [0, -0.74, 0.1], [0.38, 0.18, 0.62]); if (s > 0) this.shoe = shoe;
     }
-    const ph = this.phone = new THREE.Group(); part(ph, cube, '#17191c', [0, 0, 0], [0.42, 0.72, 0.06]); this.root.add(ph); ph.rotation.x = -0.5;
+    const ph = this.phone = new THREE.Group(); this.held = part(ph, cube, '#17191c', [0, 0, 0], [0.42, 0.72, 0.06]); this.root.add(ph); ph.rotation.x = -0.5;
     if (who.doll === 'crutch' || who.doll === 'grandma') { const c = this.crutch = new THREE.Group(); part(c, cyl, who.doll === 'crutch' ? '#c9ced2' : '#8a5a2e', [0, 1.15, 0], [0.06, 2.3, 0.06]); part(c, cube, '#4a2f1c', [0, 2.3, 0], [0.12, 0.12, 0.42]); this.root.add(c); }
   }
 
@@ -85,6 +136,7 @@ export class Figure {
     const p = this.person!, hip = 1.62 - this.sit * 0.62; p.root.position.y = hip + 0.55 + bob;
     for (const { hip: h, knee, s } of this.legs) { const a = Math.sin(this.walk + (s > 0 ? Math.PI : 0)) * 0.7 * v * (1 - this.sit); h.position.set(s * 0.27, hip + bob, 0); h.rotation.x = a - this.sit * 1.5; knee.rotation.x = Math.max(0, -a) + this.sit * 1.5; }
     if (this.crutch) { this.crutch.position.set(0.95, 0, 0.35); this.crutch.rotation.z = -0.08; }
+    if (o.ticket) o = { ...o, phone: true }; if (this.held) { this.held.material = mat(o.ticket ? '#ffc929' : '#17191c'); this.held.scale.set(o.ticket ? 0.95 : 0.42, o.ticket ? 0.55 : 0.72, 0.06); }
     if (this.phone) { this.phone.visible = !!o.phone; this.phone.position.set(0, hip + 1.05, 1.02); }
     this.look.copy(o.phone ? this.down.set(r.position.x, 1, r.position.z + 2) : o.look ?? FRONT); r.updateMatrixWorld(); r.worldToLocal(this.look);
     let reach: Parameters<Person['update']>[2]['reach'];

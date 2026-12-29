@@ -6,7 +6,8 @@
 - `games/yellow-tag/` ป้ายเหลือง หลบป้า: `rules.js` กติกา, `lines.js` คำพูดและฉายาทั้งหมด, `models.js` โมเดล 3D (รวมแมวกับหมา), `main.js` ฉากและการควบคุม, `album.js` สมุดใบเตือนย้อนหลัง (เก็บในเครื่องผู้เล่น)
 - `apps/seat-war/` ซอร์สของ ศึกชิงเบาะรถไฟฟ้า (React + TypeScript + Vite + Tailwind) ส่วน `games/seat-war/` คือไฟล์ที่ build แล้ว ห้ามแก้ตรงๆ
   - `src/data/gameData.ts` ชื่อสถานี ความเร็ว คำแซว ฉายา คะแนน มุกบนจอทีวี และช่องใส่ sprite/PNG
-  - `src/game/engine.ts` กติกา, `src/scene/` ฉาก 3D, `src/utils/sound.ts` เสียง, `src/components/` 3 หน้าจอ
+    - `STATIONS` ชื่อสถานี, `LINES` คำแซว, `TITLES` ฉายา, `MASTER` ความเห็นนายสถานีบนใบสรุป, `ANNOUNCE` ประกาศกวนๆ, `STORIES` ภารกิจกับตอนจบ, `RUSH_TAPS` / `RUSH_STEP` / `RUSH_TIME` ความยากตอนเบียดขึ้นรถ
+  - `src/game/engine.ts` กติกา, `src/game/rush.ts` ช่วงเบียดขึ้นรถ, `src/utils/card.ts` วาดใบสรุปทรงตั๋ว, `src/scene/` ฉาก 3D, `src/utils/sound.ts` เสียง (ประกาศสถานีใช้เสียงอ่านไทยของเครื่องผู้เล่น ไม่มีก็เงียบ), `src/components/` หน้าจอ
   - รัน: `cd apps/seat-war && npm install && npm run dev` (http://localhost:5220) แก้เสร็จต้อง `npm run build` แล้ว commit `games/seat-war/` ด้วย
   - ลองให้บอตเล่น: เปิดเกมด้วย `?dev` กดเริ่ม แล้วโหลด `test/seat-drive.js`
 - `npm run dev` เปิดที่ http://localhost:5210 และ `npm test` ทดสอบกติกากับความยาก

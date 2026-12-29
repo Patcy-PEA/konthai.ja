@@ -2,15 +2,17 @@
 import * as THREE from 'three';
 import { mat } from '@dolls';
 import { RoundedBoxGeometry } from '@rounded';
-import { FAKES, PLAYER, TV_JOKES, WALL_STICKERS, PRIORITY, RIDERS, STATIONS, STATION_TIME, type Character, type DecoyId, type TitleId } from '../data/gameData.ts';
+import { RED_SEATS, RED_SIGN, PRANKS, EXTRAS, FAKES, PLAYER, TV_JOKES, WALL_STICKERS, PRIORITY, RIDERS, STATIONS, STATION_TIME, type Character, type DecoyId, type TitleId } from '../data/gameData.ts';
 import { SEATS, type Game } from '../game/engine.ts';
+import type { Rush } from '../game/rush.ts';
+import { boardPoses, buildPlatform, clipCamera, type Label, PLATFORM_X } from './platform.ts';
 import { Figure, G, part, type Pose } from './figure.ts';
 
 type Panel = { c: CanvasRenderingContext2D; t: THREE.CanvasTexture; i: number };
 export type Face = 'normal' | 'panic' | 'touched' | 'awkward';
-export type Mode = { name: 'start' } | { name: 'play'; game: Game } | { name: 'kicked'; game: Game } | { name: 'result'; title: TitleId };
+export type Mode = { name: 'start' } | { name: 'platform' } | { name: 'board'; rush: Rush } | { name: 'play'; game: Game } | { name: 'kicked' | 'exit'; game: Game } | { name: 'result'; title: TitleId };
 
-const PURPLE = '#6d35a8', DEEP = '#4a1f73', GOLD = '#e7b321', SEAT = '#ff86b3', SEAT_DARK = '#e8619a', STEEL = mat('#c3c8cf', { metalness: 0.55, roughness: 0.3 }), SEAT_GAP = 1.78, SEAT_Z = -0.35;
+const PURPLE = '#6d35a8', DEEP = '#4a1f73', GOLD = '#e7b321', SEAT = '#ff86b3', SEAT_DARK = '#e8619a', STEEL = mat('#c3c8cf', { metalness: 0.55, roughness: 0.3 }), SEAT_GAP = 1.42, SEAT_Z = -0.35;
 export const seatX = (i: number) => (i - (SEATS - 1) / 2) * SEAT_GAP;
 const V = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z);
 
@@ -23,6 +25,8 @@ const write = ({ c, t }: Panel, text: string, bg: string, fg: string) => {
 export class TrainScene {
   onFrame?: (dt: number) => void;
   face: Face = 'normal';
+  /** ความเร็วรถ 0-1 ใช้ขับเสียงด้วย */
+  speed = 0;
   /** พุ่งไวจนรองเท้าหลุดค้างกลางโบกี้ */
   lostShoe = false;
   private shoe: THREE.Group; private passing: THREE.Mesh; private pass = 1;
@@ -32,26 +36,28 @@ export class TrainScene {
   private pole: THREE.Mesh; private arrow: THREE.Mesh; private glow: THREE.Mesh; private decoys: Record<DecoyId, THREE.Group>; private straps: THREE.Group[] = [];
   private view: { tex: THREE.CanvasTexture; ctx: CanvasRenderingContext2D; station: number };
   private tvBox: THREE.Group[] = []; private tvs: Panel[] = []; private stickers: Panel[] = []; private tvJoke = -1;
-  private raf = 0; private last = 0; private t = 0; private since = 0; private w = 1; private h = 1; private free = { top: 0, height: 1 }; private portrait = true; private ro: ResizeObserver; private seated = false; private hop = 0;
-  private host: HTMLElement;
+  /** วินาทีที่เหลือของการรุมสาปส่ง */
+  cursed = 0; private inClip = false;
+  private raf = 0; private last = 0; private t = 0; private since = 0; private w = 1; private h = 1; free = { top: 0, height: 1 }; private portrait = true; private ro: ResizeObserver; private seated = false; private hop = 0;
+  private host: HTMLElement; private sun: THREE.DirectionalLight; private platform: (t: number, boarding: boolean) => void; private crown: THREE.Group;
 
   constructor(host: HTMLElement) {
     this.host = host;
     const r = this.r = new THREE.WebGLRenderer({ antialias: true }); r.setPixelRatio(Math.min(devicePixelRatio, 2)); r.shadowMap.enabled = true; r.toneMapping = THREE.ACESFilmicToneMapping; r.toneMappingExposure = 1.12; host.append(r.domElement); r.domElement.style.display = 'block';
     const S = this.s; S.background = new THREE.Color('#ece7f3');
-    S.add(new THREE.HemisphereLight('#fffaf0', '#a08cb8', 2)); const sun = new THREE.DirectionalLight('#fff6e0', 2.2); sun.position.set(-4, 11, 9); sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048); sun.shadow.normalBias = 0.03; Object.assign(sun.shadow.camera, { left: -10, right: 10, top: 10, bottom: -8, far: 40 }); S.add(sun);
+    S.add(new THREE.HemisphereLight('#fffaf0', '#a08cb8', 2)); const sun = this.sun = new THREE.DirectionalLight('#fff6e0', 2.2); sun.position.set(-4, 11, 9); sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048); sun.shadow.normalBias = 0.03; Object.assign(sun.shadow.camera, { left: -10, right: 10, top: 10, bottom: -8, far: 40 }); S.add(sun, sun.target);
 
     // ผนัง พื้น หน้าต่าง
     part(S, G.cube, '#f7f4fb', [0, 6, -1.7], [40, 16, 0.2]); part(S, G.cube, '#8d93ab', [0, -0.1, 6], [40, 0.2, 18]); part(S, G.cube, '#5f6fa5', [0, 0.005, 2.2], [40, 0.03, 2.2]);
     const c = document.createElement('canvas'); c.width = 2048; c.height = 384; const tex = new THREE.CanvasTexture(c); tex.colorSpace = THREE.SRGBColorSpace; tex.wrapS = THREE.RepeatWrapping; this.view = { tex, ctx: c.getContext('2d')!, station: -1 };
     const pane = part(S, new THREE.PlaneGeometry(16, 3), new THREE.MeshBasicMaterial({ map: tex }), [0, 5.05, -1.58]); pane.castShadow = pane.receiveShadow = false;
-    part(S, G.cube, '#d9d2e6', [0, 3.5, -1.5], [16.2, 0.16, 0.2]); part(S, G.cube, '#d9d2e6', [0, 6.6, -1.5], [16.2, 0.16, 0.2]); [-8, -3.75, 0, 3.75, 8].forEach(x => part(S, G.cube, '#f7f4fb', [x, 5.05, -1.52], [0.3, 3.1, 0.16]));
+    part(S, G.cube, '#d9d2e6', [0, 3.5, -1.5], [16.2, 0.16, 0.2]); part(S, G.cube, '#d9d2e6', [0, 6.6, -1.5], [16.2, 0.16, 0.2]); [-8, -4.45, 0, 4.45, 8].forEach(x => part(S, G.cube, '#f7f4fb', [x, 5.05, -1.52], [0.3, 3.1, 0.16]));
     part(S, G.cube, PURPLE, [0, 7.15, -1.58], [40, 0.32, 0.1]); part(S, G.cube, GOLD, [0, 6.92, -1.58], [40, 0.1, 0.1]);
     // ประตูสองฝั่ง
-    [-1, 1].forEach(s => { const d = new THREE.Group(); d.position.set(s * 5.7, 0, -1.4); S.add(d); part(d, G.cube, DEEP, [0, 3.5, -0.05], [3.3, 7, 0.1]); [-1, 1].forEach(k => { part(d, G.cube, '#e3dfea', [k * 0.77, 3.4, 0.05], [1.48, 6.7, 0.12]); const sh = new THREE.Shape([[0.5, 1.25], [-0.1, 1.25], [-0.5, 0.6], [-0.5, -0.6], [-0.1, -1.25], [0.5, -1.25]].map(([x, y]) => new THREE.Vector2(x * -k, y))); part(d, new THREE.ShapeGeometry(sh), mat('#79bfe0', { side: THREE.DoubleSide, roughness: 0.2 }), [k * 0.77, 4.6, 0.13]); part(d, G.cube, GOLD, [k * 0.77, 2.6, 0.12], [1.48, 0.14, 0.04]); }); part(S, G.cube, mat('#dff1f7', { transparent: true, opacity: 0.45 }), [s * 3.86, 1.9, -0.55], [0.08, 3.6, 1.7]); part(S, G.cyl, STEEL, [s * 3.86, 4, 0.35], [0.07, 8, 0.07]); });
+    [-1, 1].forEach(s => { const d = new THREE.Group(); d.position.set(s * 6.3, 0, -1.4); S.add(d); part(d, G.cube, DEEP, [0, 3.5, -0.05], [3.3, 7, 0.1]); [-1, 1].forEach(k => { part(d, G.cube, '#e3dfea', [k * 0.77, 3.4, 0.05], [1.48, 6.7, 0.12]); const sh = new THREE.Shape([[0.5, 1.25], [-0.1, 1.25], [-0.5, 0.6], [-0.5, -0.6], [-0.1, -1.25], [0.5, -1.25]].map(([x, y]) => new THREE.Vector2(x * -k, y))); part(d, new THREE.ShapeGeometry(sh), mat('#79bfe0', { side: THREE.DoubleSide, roughness: 0.2 }), [k * 0.77, 4.6, 0.13]); part(d, G.cube, GOLD, [k * 0.77, 2.6, 0.12], [1.48, 0.14, 0.04]); }); part(S, G.cube, mat('#dff1f7', { transparent: true, opacity: 0.45 }), [s * 4.42, 1.9, -0.55], [0.08, 3.6, 1.7]); part(S, G.cyl, STEEL, [s * 4.42, 4, 0.35], [0.07, 8, 0.07]); });
     // เบาะยาว
-    const L = SEATS * SEAT_GAP; part(S, G.cube, '#bdb4cd', [0, 0.25, -0.75], [L, 0.5, 1.2]);
-    for (let i = 0; i < SEATS; i++) { part(S, new RoundedBoxGeometry(SEAT_GAP - 0.06, 0.34, 1.7, 4, 0.15), SEAT, [seatX(i), 0.62, -0.58]); part(S, new RoundedBoxGeometry(SEAT_GAP - 0.06, 2.5, 0.36, 4, 0.16), SEAT, [seatX(i), 1.95, -1.36]); part(S, new RoundedBoxGeometry(SEAT_GAP - 0.5, 1.7, 0.1, 3, 0.05), SEAT_DARK, [seatX(i), 1.95, -1.2]); }
+    const L = SEATS * SEAT_GAP, red = (i: number) => RED_SEATS.includes(i); part(S, G.cube, '#bdb4cd', [0, 0.25, -0.75], [L, 0.5, 1.2]);
+    for (let i = 0; i < SEATS; i++) { part(S, new RoundedBoxGeometry(SEAT_GAP - 0.06, 0.34, 1.7, 4, 0.15), red(i) ? '#e3303c' : SEAT, [seatX(i), 0.62, -0.58]); part(S, new RoundedBoxGeometry(SEAT_GAP - 0.06, 2.5, 0.36, 4, 0.16), red(i) ? '#e3303c' : SEAT, [seatX(i), 1.95, -1.36]); part(S, new RoundedBoxGeometry(SEAT_GAP - 0.42, 1.5, 0.1, 3, 0.05), red(i) ? '#b51d2b' : SEAT_DARK, [seatX(i), 1.95, -1.2]); }
     this.glow = part(S, G.cube, new THREE.MeshBasicMaterial({ color: '#7b2fe0', transparent: true, opacity: 0.6 }), [0, 0.8, -0.55], [SEAT_GAP - 0.06, 0.06, 1.72]); this.glow.castShadow = false;
     // ราวกับห่วงจับ
     part(S, G.cyl, STEEL, [0, 7.6, 0.9], [0.07, 40, 0.07], [0, 0, Math.PI / 2]);
@@ -60,7 +66,7 @@ export class TrainScene {
 
     // จอทีวีกับสติกเกอร์เตือน แก้มุกได้ใน gameData
     [-1, 1].forEach((s, i) => { const g = new THREE.Group(); g.position.set(s * 2.05, 7.75, -1); g.rotation.x = 0.16; S.add(g); part(g, new RoundedBoxGeometry(2.7, 1.45, 0.3, 3, 0.1), '#e9e6ee', [0, 0, 0]); const c = document.createElement('canvas'); c.width = 512; c.height = 256; const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; part(g, new THREE.PlaneGeometry(2.4, 1.2), new THREE.MeshBasicMaterial({ map: t }), [0, 0, 0.16]).castShadow = false; this.tvBox.push(g); this.tvs.push({ c: c.getContext('2d')!, t, i }); });
-    [-3.75, 0, 3.75].forEach((x, i) => { const c = document.createElement('canvas'); c.width = c.height = 256; const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; const st = part(S, new THREE.PlaneGeometry(0.98, 0.98), new THREE.MeshBasicMaterial({ map: t }), [x, 5.1, -1.42]); st.castShadow = false; this.stickers.push({ c: c.getContext('2d')!, t, i }); });
+    [-4.3, 0, 4.3].forEach((x, i) => { const c = document.createElement('canvas'); c.width = c.height = 256; const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; const st = part(S, new THREE.PlaneGeometry(0.98, 0.98), new THREE.MeshBasicMaterial({ map: t }), [x, 5.1, -1.42]); st.castShadow = false; this.stickers.push({ c: c.getContext('2d')!, t, i }); });
 
     this.decoys = { bag: new THREE.Group(), umbrella: new THREE.Group(), shopping: new THREE.Group() }; const D = this.decoys;
     part(D.bag, G.cube, '#d4456b', [0, 0.55, 0], [1.05, 0.9, 0.5]); part(D.bag, G.cube, GOLD, [0, 0.7, 0.27], [0.24, 0.18, 0.05]); part(D.bag, new THREE.TorusGeometry(0.3, 0.05, 8, 20, Math.PI), '#8f2444', [0, 1, 0]);
@@ -73,7 +79,11 @@ export class TrainScene {
     x.fillStyle = '#f0c3a0'; for (let i = 0; i < 9; i++) { x.beginPath(); x.arc(108 + i * 102, 88, 17, 0, 7); x.fill(); }
     const tt = new THREE.CanvasTexture(tc); tt.colorSpace = THREE.SRGBColorSpace; tt.offset.x = -1; this.passing = part(S, new THREE.PlaneGeometry(16, 2.6), new THREE.MeshBasicMaterial({ map: tt, transparent: true }), [0, 4.95, -1.56]); this.passing.castShadow = this.passing.receiveShadow = false;
 
+    const label: Label = (parent, text, bg, fg, w, h, at) => { const c = document.createElement('canvas'); c.width = 512; c.height = Math.round(512 * h / w); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; part(parent, new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({ map: t }), at).castShadow = false; const p = { c: c.getContext('2d')!, t, i: 0 }; void document.fonts.load('800 40px Kanit', 'กA').then(() => write(p, text, bg, fg)); };
+    this.platform = buildPlatform(S, label); label(S, RED_SIGN, '#fffaf0', '#d4141c', 1.3, 0.8, [(seatX(RED_SEATS[0]) + seatX(RED_SEATS[RED_SEATS.length - 1])) / 2, 4.2, -1.38]);
+
     this.me = new Figure(PLAYER, 0.4); S.add(this.me.root); this.addFace();
+    this.crown = new THREE.Group(); part(this.crown, G.cyl, GOLD, [0, 0, 0], [0.42, 0.24, 0.42]); for (let i = 0; i < 6; i++) { const a = i / 6 * Math.PI * 2 + 0.52; part(this.crown, new THREE.ConeGeometry(0.15, 0.36, 4), GOLD, [Math.sin(a) * 0.33, 0.27, Math.cos(a) * 0.33]); } part(this.crown, G.ball, '#d4141c', [0, 0, 0.42], 0.09); this.crown.position.y = 0.66; this.me.head?.add(this.crown);
     this.arrow = part(S, new THREE.ConeGeometry(0.26, 0.42, 4), new THREE.MeshBasicMaterial({ color: '#7b2fe0' }), [0, 6, 0], 1, [Math.PI, 0, 0]); this.arrow.castShadow = false;
 
     this.ro = new ResizeObserver(() => this.measure()); this.ro.observe(host); this.measure();
@@ -92,9 +102,13 @@ export class TrainScene {
 
   setMode(mode: Mode) {
     this.mode = mode; this.since = 0; this.face = 'normal'; this.lostShoe = false; this.pass = 1;
-    if (mode.name === 'start' || mode.name === 'play') { this.me.fresh = true; this.me.root.rotation.set(0, 0, 0); const p = mode.name === 'start' ? V(seatX(1), 0, SEAT_Z) : this.standAt(); this.me.root.position.copy(p); this.seated = false; for (const f of this.figures.values()) f.root.visible = false; this.figures.forEach(f => { f.fresh = true; }); this.leaving.clear(); }
+    const x0 = mode.name === 'platform' || mode.name === 'board' ? PLATFORM_X : 0; this.sun.position.x = x0 - 4; this.sun.target.position.x = x0;
+    if (mode.name === 'start' || mode.name === 'play' || mode.name === 'platform') { this.me.fresh = true; this.me.root.rotation.set(0, 0, 0); const p = mode.name === 'start' ? V(seatX(2), 0, SEAT_Z) : mode.name === 'platform' ? V(PLATFORM_X, 0, 2.4) : this.standAt(); this.me.root.position.copy(p); this.seated = false; for (const f of this.figures.values()) f.root.visible = false; this.figures.forEach(f => { f.fresh = true; }); this.leaving.clear(); }
     requestAnimationFrame(() => this.measure()); this.measure();
   }
+
+  /** กระโดดเล็กๆ ตามจังหวะรัวปุ่ม */
+  nudge() { this.hop = 0.35; }
 
   /** ขบวนอื่นวิ่งสวนนอกหน้าต่าง */
   passBy() { this.pass = 0; }
@@ -107,21 +121,32 @@ export class TrainScene {
     this.free = { top, height: bottom - top }; this.portrait = w / this.free.height < 1.25; this.r.setSize(w, h); this.fit();
   }
 
-  private standAt() { return this.portrait ? V(-0.95, 0, 5) : V(-5.2, 0, 0.9); }
+  private standAt() { return this.portrait ? V(-0.95, 0, 5) : V(-5.7, 0, 0.9); }
 
-  private fit() {
-    const n = this.mode.name, wide = n === 'play' || n === 'kicked', half = seatX(SEATS - 1) + 0.85, pts: THREE.Vector3[] = [];
-    if (wide) { for (const x of [-half, half]) pts.push(V(x, 0, 0.8), V(x, 4.9, SEAT_Z)); if (this.portrait) pts.push(V(-1, -0.1, 5.3), V(1, -0.1, 5.3)); else pts.push(V(-6.3, 0, 1), V(-6.3, 5.1, 1)); pts.push(V(0, 5.9, 0)); }
-    else { const x = n === 'start' ? 0.35 : 0; for (const s of [-2.35, 2.35]) pts.push(V(x + s, 0, 1.6), V(x + s, n === 'result' ? 6.1 : 5.1, 0)); }
-    const cx = (Math.min(...pts.map(p => p.x)) + Math.max(...pts.map(p => p.x))) / 2, cam = this.cam, dir = V(0, wide && this.portrait ? 0.5 : 0.2, 1).normalize(), H = this.free.height;
-    cam.clearViewOffset(); cam.aspect = this.w / H; cam.updateProjectionMatrix();
+  /** ถ่ายรูปฉากสรุปขนาดที่ต้องการ แล้วคืนกล้องให้จอ */
+  shoot(w: number, h: number) {
+    for (let i = 0; i < 60; i++) { this.t += 0.04; this.since += 0.04; this.draw(0.04); }
+    const cv = document.createElement('canvas'); cv.width = w; cv.height = h; const ratio = this.r.getPixelRatio();
+    this.r.setPixelRatio(1); this.r.setSize(w, h, false); this.fit(w, h, true); this.r.render(this.s, this.cam); cv.getContext('2d')!.drawImage(this.r.domElement, 0, 0, w, h);
+    this.r.setPixelRatio(ratio); this.measure(); return cv;
+  }
+
+  private fit(W = this.w, H = this.free.height, photo = false) {
+    const n = this.mode.name, away = n === 'platform' || n === 'board', wide = !away && n !== 'start' && n !== 'result', half = seatX(SEATS - 1) + 0.6, pts: THREE.Vector3[] = [];
+    if (n === 'platform') for (const s of [-1.9, 1.9]) pts.push(V(PLATFORM_X + s, 0.7, 2.4), V(PLATFORM_X + s, 4.3, 2.4));
+    else if (away) for (const s of [-1, 1]) pts.push(V(PLATFORM_X + s * (this.portrait ? 3 : 5), 0, 2.6), V(PLATFORM_X + s * (this.portrait ? 3 : 5), 8.6, 0.5));
+    else if (photo) for (const s of [-2.6, 2.6]) pts.push(V(seatX(2) + s, 0, 1.4), V(seatX(2) + s, 4.7, 0));
+    else if (wide) { for (const x of [-half, half]) pts.push(V(x, 0, 0.8), V(x, 4.2, SEAT_Z)); if (this.portrait) pts.push(V(-1, -0.1, 5.3), V(1, -0.1, 5.3)); else pts.push(V(-7.6, 0, 1), V(-7.6, 4.3, 1), V(7.4, 0, 1)); pts.push(V(0, 5.2, 0)); }
+    else { const x = n === 'start' ? 0 : seatX(2); for (const s of [-2.2, 2.2]) pts.push(V(x + s, 0, 1.6), V(x + s, n === 'result' ? 4.9 : 4.2, 0)); }
+    const cx = (Math.min(...pts.map(p => p.x)) + Math.max(...pts.map(p => p.x))) / 2, cam = this.cam, dir = V(0, wide && this.portrait ? 0.5 : 0.2, 1).normalize();
+    cam.clearViewOffset(); cam.aspect = W / H; cam.updateProjectionMatrix();
     // ขยับกล้องถอยจนทุกจุดอยู่ในกรอบ แล้วจัดให้อยู่กลาง
     let cy = 2.6; for (let d = 9; d < 80; d += 0.4) {
       let lo = 0, hi = 0, side = 0;
       for (let k = 0; k < 4; k++) { cam.position.set(cx, cy, 0.8).addScaledVector(dir, d); cam.lookAt(cx, cy, 0.8); cam.updateMatrixWorld(); lo = 9; hi = -9; side = 0; for (const p of pts) { const q = p.clone().project(cam); lo = Math.min(lo, q.y); hi = Math.max(hi, q.y); side = Math.max(side, Math.abs(q.x)); } cy += (lo + hi) / 2 * d * Math.tan(cam.fov * Math.PI / 360); }
       if (side < 0.98 && hi - lo < 1.96) break;
     }
-    cam.setViewOffset(this.w, H, 0, -this.free.top, this.w, this.h);
+    if (!photo) cam.setViewOffset(this.w, H, 0, -this.free.top, this.w, this.h);
   }
 
   /** ตำแหน่งบนจอของจุดในฉาก (px) */
@@ -129,6 +154,13 @@ export class TrainScene {
   headOf(who: 'me' | 'visit') {
     const f = who === 'me' ? this.me : this.visitKey ? this.figures.get(this.visitKey) : undefined; if (!f) return null;
     const p = f.root.position; return this.project(V(p.x, p.y + f.headY() + 0.35, p.z));
+  }
+  /** จุดบนตัวใครสักคน k: 0 = เท้า 1 = เหนือหัว */
+  bodyPoint(key: string, k: number) { const f = key === 'me' ? this.me : this.figures.get(key); if (!f?.root.visible) return null; const p = f.root.position; return this.project(V(p.x, p.y + f.headY() * k, p.z)); }
+  /** เลือกคนนั่งสักคนที่ไม่ชิดเรามาเป็นคนแซว */
+  pickSpeaker(mySeat: number | null) {
+    const near = (key: string) => { const x = this.figures.get(key)!.root.position.x; return mySeat !== null && Math.abs(x - seatX(mySeat)) < SEAT_GAP * 1.6; }, all = [...this.figures].filter(([k, f]) => /^[rp]\d/.test(k) && f.root.visible && Math.abs(f.root.position.z - SEAT_Z) < 0.2).map(([k]) => k), far = all.filter(k => !near(k));
+    const from = far.length ? far : all; return from[Math.floor(Math.random() * from.length)] ?? 'me';
   }
   seatPoint(i: number) { return this.project(V(seatX(i), 2.5, SEAT_Z)); }
   private visitKey: string | null = null;
@@ -141,8 +173,13 @@ export class TrainScene {
 
   private frame = (now: number) => {
     this.raf = requestAnimationFrame(this.frame); const dt = Math.min(0.05, (now - (this.last || now)) / 1000); this.last = now; this.t += dt; this.since += dt;
-    this.onFrame?.(dt); this.draw(dt); this.r.render(this.s, this.cam);
+    this.onFrame?.(dt); this.draw(dt); this.clip(); this.r.render(this.s, this.cam);
   };
+
+  private clip() {
+    const c = this.mode.name === 'board' ? clipCamera(this.mode.rush.t, this.w / this.h) : null;
+    if (c) { this.inClip = true; const cam = this.cam; cam.clearViewOffset(); cam.aspect = this.w / this.h; cam.updateProjectionMatrix(); cam.position.copy(c.from); cam.lookAt(c.to); } else if (this.inClip) { this.inClip = false; this.measure(); }
+  }
 
   private draw(dt: number) {
     const { mode, t } = this, game = 'game' in mode ? mode.game : null, used = new Set<string>(), front = V(0, 3.6, 10); this.visitKey = null;
@@ -152,15 +189,28 @@ export class TrainScene {
     const panic = this.face === 'panic', awkward = this.face === 'awkward', touched = this.face === 'touched', stand = this.standAt();
 
     if (game) {
-      const v = game.visit, kicked = mode.name === 'kicked', glare = kicked || awkward;
+      const v = game.visit, kicked = mode.name === 'kicked', curse = (this.cursed = Math.max(0, this.cursed - dt)) > 0, glare = kicked || awkward || curse;
       game.seats.forEach((s, i) => {
         const from = V(seatX(i), 3.2, SEAT_Z);
-        if (s.by === 'rider') put('r' + s.who, RIDERS[s.who], { ...riderPose(i), look: glare || (game.seat !== null && !game.asleep && i % 2 === 0) ? meAt : front, mood: glare ? 1 : 0, open: kicked ? 1 : 0, wave: kicked, phone: !glare && (i + s.who) % 2 === 1 }, from);
+        if (s.by === 'rider') put('r' + s.who, RIDERS[s.who], { ...riderPose(i), speed: 7, look: glare || (game.seat !== null && !game.asleep && i % 2 === 0) ? meAt : front, mood: glare ? 1 : 0, open: kicked || curse ? 1 : 0, wave: kicked || (curse && i % 2 === 0), shake: curse ? 0.6 : 0, phone: !glare && (i + s.who) % 2 === 1 }, from);
         else if (s.by === 'visitor') put('p' + s.who, PRIORITY[s.who], { ...riderPose(i), speed: 7, open: 0.4, mood: -0.4, look: touched ? meAt : front }, from);
       });
+      // คู่แข่ง: คนที่ยังไม่ได้นั่งยืนรอ พอเบาะว่างจะมีคนหนึ่งเดินเข้าหา ยิ่งช้ายิ่งใกล้
+      const wait = this.portrait ? [[-3.3, 4.4], [-2.7, 6.9]] : [[-7.1, 0.5], [-8.4, 1.5], [-9.6, 0.6], [-10.6, 1.6]], idle = RIDERS.map((_, i) => i).filter(i => !game.seats.some(s => s.by === 'rider' && s.who === i)), o = game.offer;
+      idle.filter(i => i !== o?.rival).slice(0, wait.length).forEach((who, k) => { const [x, z] = wait[k]; put('r' + who, RIDERS[who], { x, z, turn: 0.35, speed: 2.6, phone: !glare && k === 1, look: glare ? meAt : o ? V(seatX(o.seat), 2, 0) : front, mood: glare || o ? 0.8 : 0, open: kicked || curse ? 1 : 0, wave: kicked || curse }, V(-12, 0, z)); });
+      if (o) { const side = o.seat < SEATS / 2 ? -1 : 1, k = Math.min(1, o.t / o.ttl), from = V(side * (this.portrait ? 5.4 : 6.4), 0, 2), to = seatX(o.seat) + side * 0.6; put('r' + o.rival, RIDERS[o.rival], { x: from.x + (to - from.x) * k, z: 2 - k * 0.7, turn: -side * 0.7, speed: 6, look: V(seatX(o.seat), 1.5, 0), mood: 1, open: 0.5, lean: 0.25, hands: [0, 2.6, 1.1] }, from); }
       if (v && game.seat !== null) {
         const key = (v.real ? 'p' : 'f') + v.who, dir = game.seat < SEATS / 2 ? 1 : -1; this.visitKey = key;
-        put(key, (v.real ? PRIORITY : FAKES)[v.who], { x: seatX(game.seat) + dir * 1.5, z: 1.75, turn: -dir * 0.3, speed: 3.6, look: meAt, mood: v.real ? -0.8 : 0, open: v.real ? 0.5 : 0.1, lean: v.real ? 0.12 : 0 }, V(dir * 8, 0, 1.75));
+        put(key, (v.real ? PRIORITY : FAKES)[v.who], { x: seatX(game.seat) + dir * 1.25, z: 1.6, turn: -dir * 0.3, speed: 3.6, look: V(seatX(game.seat) - dir * 1.5, 4, 5), mood: v.real ? -0.8 : 0, open: v.real ? 0.5 : 0.1, lean: v.real ? 0.12 : 0 }, V(dir * 8, 0, 1.75));
+      }
+      // ตัวป่วน: อยู่ฝั่งตรงข้ามกับเรา โดนเตือนแล้วหยุด ไหว้ แล้วเดินออก
+      const pk = game.prank; if (pk && pk.after < 1.7 && !game.over) {
+        const { act } = PRANKS[pk.who], side = (game.seat !== null ? game.seat < SEATS / 2 : stand.x < 0) ? 1 : -1, x = side * 2.5, T = pk.t, on = T > 0.7 && !pk.done, base: Pose = { x, z: 1.9, speed: 6, look: pk.done === 'warned' ? meAt : front, turn: 0 };
+        put('k' + pk.who, PRANKS[pk.who], !on ? { ...base, open: 0.4, mood: pk.done === 'warned' ? -0.7 : 0.2, hands: pk.done === 'warned' ? [0, 3.1, 0.75] : undefined }
+          : act === 'hang' ? { ...base, z: 1, y: 2.35, wave: true, roll: Math.sin(T * 4) * 0.45, open: 1, mood: -0.5 }
+          : act === 'dance' ? { ...base, y: Math.abs(Math.sin(T * 7)) * 0.5, turn: Math.sin(T * 3.5) * 1.1, wave: Math.sin(T * 3.5) > 0, hands: [0, 2.6, 1.1], roll: Math.sin(T * 7) * 0.18, open: 1, mood: -0.5 }
+          : act === 'plank' ? { ...base, x: x + side * 0.4 + 1.4, y: 0.5, z: 2.4, roll: Math.PI / 2, asleep: true }
+          : { ...base, x: Math.sin(T * 2.6) * 4.6, z: 2.6, turn: Math.cos(T * 2.6) > 0 ? 1.45 : -1.45, speed: 14, lean: 0.35, open: 1, mood: -0.4 }, V(side * 9, 0, 1.9));
       }
       if (game.offer) { offer = game.offer.seat; decoy = game.offer.decoy; }
       const sat = game.seat !== null; if (sat !== this.seated) { this.seated = sat; this.hop = 1; }
@@ -169,19 +219,33 @@ export class TrainScene {
         ? { x: seatX(game.seat!), z: SEAT_Z, sit: true, speed: 9, asleep: game.asleep, look: v ? this.figures.get(this.visitKey!)!.root.position.clone().add(V(0, 3.6, 0)) : front, open: panic ? 0.9 : 0, mood: panic ? -1 : awkward ? -0.9 : 0, shake: panic ? 1 : 0 }
         : { x: stand.x, z: stand.z, turn: this.portrait ? 0.25 : 0.5, speed: 7, pole: !awkward, look: awkward ? front : target, open: game.offer ? 0.6 : touched ? 0.3 : 0, mood: awkward ? -1 : touched ? -0.6 : 0, dizzy: awkward ? 0.5 : 0, hands: awkward ? [0, 2.4, 0.7] : undefined };
       if (this.pass < 0.8 && !kicked && !game.asleep) pose = { ...pose, open: 1, mood: -1, shake: 1 };
+      if (pk?.done === 'warned' && pk.after < 1.4 && this.figures.get('k' + pk.who)) pose = { ...pose, look: this.figures.get('k' + pk.who)!.root.position.clone().add(V(0, 3.4, 0)), asleep: false, open: 0.9, mood: 1, wave: true, pole: false };
+      if (mode.name === 'exit') pose = { x: 13, z: stand.z, turn: 1.2, speed: 1.5, open: 0.8, wave: true };
       if (kicked) { const k = this.since; pose = { x: this.me.root.position.x + 0.4, y: Math.sin(Math.min(1, k / 1.3) * Math.PI) * 3.2, z: 3.4, speed: 9, roll: -k * 9, open: 1, dizzy: 1, wave: true }; }
+    } else if (mode.name === 'platform' || mode.name === 'board') {
+      const rush = mode.name === 'board' ? mode.rush : null, p = boardPoses(rush); this.platform(rush?.t ?? 0, !!rush); pose = p.me;
+      p.crowd.forEach(({ key, who, pose: q }) => put(key, who, q, V(q.x, 0, q.z)));
     } else if (mode.name === 'start') {
-      [[0, 0], [2, 3]].forEach(([who, i], n) => put('r' + who, RIDERS[who], { ...riderPose(i), look: meAt, mood: 0.7, open: n ? 0.3 : 0 }, V(seatX(i), 0, SEAT_Z)));
-      put('p0', PRIORITY[0], { x: seatX(1) + 1.75, z: 1.3, turn: -0.2, look: meAt, mood: 0.4, lean: 0.14, open: 0.2 }, V(seatX(1) + 1.75, 0, 1.3));
-      const peek = t % 5 > 3.9; pose = { x: seatX(1), z: SEAT_Z, sit: true, asleep: !peek, open: 0.7, mood: -1, look: V(seatX(1) + 4, 4, 2) };
+      [[4, 0], [0, 1], [2, 3], [3, 4], [6, 5]].forEach(([who, i], n) => put('r' + who, RIDERS[who], { ...riderPose(i), look: meAt, mood: 0.7, open: n % 2 ? 0.3 : 0 }, V(seatX(i), 0, SEAT_Z)));
+      put('p0', PRIORITY[0], { x: seatX(2) + 1.3, z: 1.3, turn: -0.2, look: meAt, mood: 0.4, lean: 0.14, open: 0.2 }, V(seatX(2) + 1.3, 0, 1.3));
+      const peek = t % 5 > 3.9; pose = { x: seatX(2), z: SEAT_Z, sit: true, asleep: !peek, open: 0.7, mood: -1, look: V(seatX(2) + 4, 4, 2) };
     } else {
-      const id = (mode as { title: TitleId }).title, bad = id === 'kicked' || id === 'glue' || id === 'actor', at = V(0, 0, 0.9), sits = id === 'king' || id === 'actor' || id === 'glue';
-      [0, 3].forEach((i, n) => put('r' + n, RIDERS[n], { ...riderPose(i), look: meAt, mood: bad ? 1 : -0.4, open: bad ? 0.1 : 0.6, wave: id === 'citizen' }, V(seatX(i), 0, SEAT_Z)));
-      if (id === 'citizen') put('p0', PRIORITY[0], { ...riderPose(2), look: meAt, open: 0.6, mood: -0.5 }, V(seatX(2), 0, SEAT_Z));
-      showPole = id === 'pole'; pose = { x: at.x, z: sits ? SEAT_Z : at.z, sit: sits, asleep: id === 'actor', wave: id === 'citizen', pole: id === 'pole', open: id === 'citizen' ? 0.8 : 0.1, mood: id === 'glue' ? -1 : 0 };
-      if (id === 'kicked') pose = { x: 0, y: 0, z: 1.2, sit: true, dizzy: 1, open: 0.6, mood: -1, hands: [0, 3.2, 0.5] };
+      const id = (mode as { title: TitleId }).title, bad = id === 'kicked' || id === 'missed' || id === 'wrong' || id === 'glue' || id === 'actor', at = V(seatX(2), 0, 0.9), sits = id === 'king' || id === 'missed' || id === 'actor' || id === 'glue';
+      if (id !== 'missed') [1, 3, 0, 4, 5].forEach((i, n) => (id !== 'citizen' || i !== 3) && put('r' + n, RIDERS[n], { ...riderPose(i), look: meAt, mood: bad && id !== 'wrong' ? 1 : -0.4, open: bad && id !== 'wrong' ? 0.1 : 0.6, phone: id === 'king' && n % 2 === 1, wave: id === 'citizen' }, V(seatX(i), 0, SEAT_Z)));
+      if (id === 'citizen') put('p0', PRIORITY[0], { ...riderPose(3), look: meAt, open: 0.6, mood: -0.5 }, V(seatX(3), 0, SEAT_Z));
+      if (id === 'glue' || id === 'actor') [[1.3, 1.3], ...(id === 'glue' ? [[-1.3, 1.4]] : [])].forEach(([dx, z], i) => put('p' + i, PRIORITY[i], { x: seatX(2) + dx, z, turn: -dx * 0.3, look: meAt, mood: 0.8, lean: 0.12, open: 0.3 }, V(seatX(2) + dx, 0, z)));
+      showPole = id === 'pole'; pose = { x: at.x, z: sits ? SEAT_Z : at.z, sit: sits, asleep: id === 'actor' || id === 'missed', wave: id === 'citizen', pole: id === 'pole', open: id === 'citizen' ? 0.8 : 0.1, mood: id === 'glue' ? -1 : 0 };
+      if (id === 'kicked') pose = { x: seatX(2), y: 0, z: 1.2, sit: true, dizzy: 1, open: 0.6, mood: -1, hands: [0, 3.2, 0.5] };
+      if (id === 'wrong') pose = { x: at.x, z: at.z, open: 0.9, mood: -1, hands: [0, 4.5, 0.55] };
       if (this.since < dt * 1.5) { this.me.root.rotation.z = 0; this.me.root.position.set(pose.x, 0, pose.z); }
     }
+
+    // ตัวประกอบ: จอตั้งยืนด้านหน้าเหนือปุ่ม จอกว้างยืนหน้าประตูสองฝั่ง
+    const spots = mode.name === 'platform' || mode.name === 'board' ? [] : this.portrait ? (game ? [[1.9, 6.8, -0.35], [3.2, 4.6, -0.5]] : []) : [[5.5, 0.6, -0.25], [6.8, 1.4, -0.4], [8.1, 0.6, -0.5], [9.4, 1.4, -0.5], ...(game ? [] : [[-5.6, 0.7, 0.3], [-7, 1.2, 0.4]])];
+    spots.forEach(([x, z, turn], i) => {
+      const crowd = STATIONS[game?.station ?? 2].crowd, who = [...crowd, ...EXTRAS.map(e => e.doll).filter(d => !crowd.includes(d))][i], n = EXTRAS.findIndex(e => e.doll === who), e = EXTRAS[n]; if (!e) return; const shy = this.cursed > 0 || this.pass < 0.8 || mode.name === 'kicked';
+      put('x' + n, e, { x, z, turn, speed: 2.4, phone: e.act === 'phone' && !shy, asleep: e.act === 'sleep' && !shy, open: shy ? 1 : e.act === 'gaze' ? 0.4 : 0, look: shy ? meAt : V(x + Math.sin(t * 0.6 + n) * 5, 5, 9) }, V(game ? (x < 0 ? -11 : 11) : x, 0, z));
+    });
 
     // คนที่หมดหน้าที่เดินออกข้างโบกี้
     for (const [key, f] of this.figures) if (f.root.visible && !used.has(key)) { if (!game) { f.root.visible = false; continue; } this.leaving.add(key); const dir = f.root.position.x < 0 ? -1 : 1; f.update(dt, t, { x: dir * 13, z: 1.6, turn: dir * 1.2, speed: 1.6 }); if (Math.abs(f.root.position.x) > 9.5) { f.root.visible = false; this.leaving.delete(key); } }
@@ -189,21 +253,21 @@ export class TrainScene {
     this.hop = Math.max(0, this.hop - dt * 2.6); this.me.update(dt, t, { ...pose, y: (pose.y ?? 0) + Math.sin(this.hop * Math.PI) * 0.9 });
     this.shoe.visible = this.lostShoe; this.shoe.position.set(stand.x + 0.3, 0, stand.z - 0.3); if (this.me.shoe) this.me.shoe.visible = !this.lostShoe;
     this.pass = Math.min(1, this.pass + dt / 2); (this.passing.material as THREE.MeshBasicMaterial).map!.offset.x = -1 + this.pass * 2; this.passing.visible = this.pass < 1;
-    const b = this.faceBits, asleep = !!pose.asleep; b.sweat.visible = panic || (asleep && !!game?.visit) || (mode.name === 'start' && !asleep); b.sweat.position.y = -((t * 1.6) % 1) * 0.3; b.tears.visible = touched; b.blush.visible = touched || awkward; b.gloom.visible = awkward || (mode.name === 'result' && (mode.title === 'glue' || mode.title === 'kicked'));
+    const b = this.faceBits, asleep = !!pose.asleep; b.sweat.visible = panic || (asleep && !!game?.visit) || (mode.name === 'start' && !asleep); b.sweat.position.y = -((t * 1.6) % 1) * 0.3; b.tears.visible = touched; b.blush.visible = touched || awkward; b.gloom.visible = awkward || (mode.name === 'result' && (mode.title === 'glue' || mode.title === 'kicked' || mode.title === 'missed' || mode.title === 'wrong'));
     const m = this.me.root.position; this.arrow.visible = mode.name === 'play'; this.arrow.position.set(m.x, m.y + this.me.headY() + 0.35 + Math.sin(t * 6) * 0.09, m.z); this.arrow.rotation.y = t * 2;
-    this.tvBox.forEach(g => { g.visible = mode.name !== 'start'; }); this.pole.visible = showPole; const pp = mode.name === 'result' ? V(0.95, 6, 1.25) : V(stand.x + 0.98, 6, stand.z + 0.15); this.pole.position.copy(pp);
+    this.crown.visible = mode.name === 'result' && mode.title === 'king'; this.tvBox.forEach(g => { g.visible = mode.name !== 'start'; }); this.pole.visible = showPole; const pp = mode.name === 'result' ? V(seatX(2) + 0.78, 6, 1.15) : V(stand.x + 0.78, 6, stand.z + 0.15); this.pole.position.copy(pp);
     this.glow.visible = offer !== null; if (offer !== null) { this.glow.position.x = seatX(offer); (this.glow.material as THREE.MeshBasicMaterial).opacity = 0.55 + Math.sin(t * 6) * 0.3; }
-    for (const [id, g] of Object.entries(this.decoys)) { g.visible = decoy === id; if (g.visible) g.position.set(seatX(offer!), 0.78, -0.35); }
+    for (const [id, g] of Object.entries(this.decoys)) { g.visible = decoy === id; if (g.visible) g.position.set(seatX(offer!), 0.78, -0.35); g.scale.setScalar(0.9); }
 
     // วิวนอกหน้าต่าง: วิ่งเข้าสถานี จอด แล้วออก
-    const st = game?.station ?? 0, into = game ? game.time % STATION_TIME : 3; if (st !== this.view.station) this.paintView(st);
-    const speed = game && !game.over ? Math.max(0, 1 - into / 1.8, 1 - (STATION_TIME - into) / 1.2) : 0; this.view.tex.offset.x += speed * dt * 0.9; if (speed === 0 && game) this.view.tex.offset.x += (Math.round(this.view.tex.offset.x * 4) / 4 - this.view.tex.offset.x) * 0.1;
+    const st = game?.station ?? (mode.name === 'result' ? Math.max(0, this.view.station) : 0), into = game ? game.time % STATION_TIME : 3; if (st !== this.view.station) this.paintView(st);
+    const speed = game && !game.over ? Math.max(0, 1 - into / 1.8, 1 - (STATION_TIME - into) / 1.2) : 0; this.speed = speed; this.view.tex.offset.x += speed * dt * 0.9; if (speed === 0 && game) this.view.tex.offset.x += (Math.round(this.view.tex.offset.x * 4) / 4 - this.view.tex.offset.x) * 0.1;
     const joke = Math.floor(t / 5); if (joke !== this.tvJoke) { this.tvJoke = joke; this.tvs.forEach(p => write(p, TV_JOKES[(joke + p.i * 3) % TV_JOKES.length], ['#1746a2', '#6d35a8', '#0f7a6c'][(joke + p.i) % 3], '#fffaf0')); }
     this.straps.forEach((g, i) => { g.rotation.z = Math.sin(t * 3 + i * 0.4) * (0.05 + speed * 0.28); });
   }
 
   private paintView(station: number) {
-    const { ctx: c, tex } = this.view, W = 2048, H = 384; this.view.station = station; const sky = ['#bfe3f2', '#cdeae0', '#f6d9e6', '#ffe3bd', '#d8d3f5', '#f7cdb4'][station];
+    const { ctx: c, tex } = this.view, W = 2048, H = 384; this.view.station = station; const sky = ['#bfe3f2', '#cdeae0', '#f6d9e6', '#ffe3bd', '#d8d3f5', '#f7cdb4', '#c9d3e8'][station];
     c.fillStyle = sky; c.fillRect(0, 0, W, H); c.fillStyle = '#ffffff99'; for (let i = 0; i < 26; i++) { const x = i * 79, h = 90 + (i * 61) % 150; c.fillRect(x, H - 60 - h, 60, h); } c.fillStyle = '#8d7bb0'; c.fillRect(0, H - 64, W, 64); c.fillStyle = GOLD; c.fillRect(0, H - 64, W, 10);
     for (let i = 0; i < 4; i++) { const x = i * 512 + 256; c.fillStyle = DEEP; c.fillRect(x - 215, 95, 430, 110); c.fillStyle = GOLD; c.fillRect(x - 215, 205, 430, 12); c.fillStyle = '#fffaf0'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.font = '800 62px Kanit'; c.fillText(STATIONS[station].name, x, 152, 400); }
     tex.needsUpdate = true;

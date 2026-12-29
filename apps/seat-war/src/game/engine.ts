@@ -1,39 +1,53 @@
 // กติกาล้วนๆ ไม่แตะหน้าจอ ทดสอบได้ด้วย npm test ที่ root
-import { CALM_EVERY, COMBO_MAX, COMBO_STEP, DECOYS, FAKES, FAST_DASH, POINTS, PRIORITY, RIDERS, STATIONS, STATION_TIME, type DecoyId, type TitleId } from '../data/gameData.ts';
+import { gotSeat } from './rush.ts';
+import { RED_GROUP, RED_SEATS, PRANK_AT, PRANK_TIME, PRANKS, RUSH_SEATS, DESTINATIONS, EXIT_WINDOW, TIRED_AFTER, WARM_SEAT, CALM_EVERY, COMBO_MAX, COMBO_STEP, DECOYS, FAKES, FAST_DASH, POINTS, PRIORITY, RIDERS, STATIONS, STATION_TIME, type DecoyId, type TitleId } from '../data/gameData.ts';
 
-export const SEATS = 4;
+export const SEATS = 6;
 export const TOTAL_TIME = STATIONS.length * STATION_TIME;
 
 export type Seat = { by: 'rider'; who: number } | { by: 'me' } | { by: 'visitor'; who: number } | { by: 'empty' } | { by: 'decoy'; what: DecoyId };
-export interface Offer { seat: number; decoy: DecoyId | null; t: number; ttl: number }
+export interface Offer { seat: number; decoy: DecoyId | null; /** คู่แข่งที่กำลังเดินมาแย่ง */ rival: number; t: number; ttl: number }
 export interface Visit { real: boolean; who: number; t: number; ttl: number; say: number }
-export interface Stats { yields: number; noYield: number; caught: number; badSeat: number; fakeYield: number; seats: number; sitTime: number; standTime: number; sleepTime: number; bestCombo: number }
+/** ตัวป่วน t = เวลาที่ป่วน, done = เตือนแล้ว/ไม่มีใครเตือน, after = เวลาหลังจากนั้น */
+export interface PrankState { who: number; t: number; done: '' | 'warned' | 'ignored'; after: number }
+export interface Stats { yields: number; noYield: number; caught: number; badSeat: number; fakeYield: number; seats: number; sitTime: number; standTime: number; sleepTime: number; bestCombo: number; warns: number }
 
 export type PointKey = keyof typeof POINTS;
 export type GameEvent =
   | { type: 'station'; index: number; slid: boolean; asleep: boolean }
   | { type: 'offer'; decoy: boolean }
   | { type: 'visit'; real: boolean }
+  | { type: 'prank'; who: number }
   | { type: 'points'; key: PointKey; score: number; karma: number; combo: number }
-  | { type: 'note'; key: 'missedSeat' | 'noSeat' | 'standUp' | 'needSeat' | 'sleptThrough' }
+  | { type: 'note'; key: 'missedSeat' | 'noSeat' | 'standUp' | 'needSeat' | 'rushLate' | 'sleptThrough' }
   | { type: 'end'; kicked: boolean };
 
 export interface Game {
   readonly seats: Seat[]; readonly stats: Stats;
   time: number; station: number; score: number; karma: number; combo: number;
   seat: number | null; asleep: boolean; offer: Offer | null; visit: Visit | null;
+  prank: PrankState | null;
   over: boolean; kicked: boolean;
-  dash(): void; yieldSeat(): void; sleep(on: boolean): void; tick(dt: number): void; drain(): GameEvent[];
+  /** ลำดับสถานีที่ต้องลง */
+  readonly dest: number;
+  /** รถจอดอยู่ ลงได้ */
+  doorsOpen: boolean; missed: boolean; wrong: boolean;
+  /** ผลการแย่งขึ้นรถ: เข้าเป็นคนที่เท่าไร */
+  rush(rank: number): void;
+  /** เตือนตัวป่วน */
+  warn(): void;
+  dash(): void; getOff(): void; yieldSeat(): void; sleep(on: boolean): void; tick(dt: number): void; drain(): GameEvent[];
 }
 
-export function createGame(rng: () => number = Math.random): Game {
+export function createGame(rng: () => number = Math.random, dest = DESTINATIONS[Math.floor(rng() * DESTINATIONS.length)]): Game {
   const pick = (n: number) => Math.floor(rng() * n);
   let events: GameEvent[] = [];
-  let gap = 1.2, visitIn = 0, lock = 0, sleepLock = 0, sitAcc = 0, calmAcc = 0, glanceAcc = 0, lastFake = false;
+  let gap = 1.2, visitIn = 0, lock = 0, sleepLock = 0, sitAcc = 0, calmAcc = 0, glanceAcc = 0, lastFake = false, standFor = 0, satFor = 0, firstPrank = -1, redVisit = false;
   const emit = (e: GameEvent) => { events.push(e); };
+  const onRed = () => g.seat !== null && RED_SEATS.includes(g.seat);
   const cfg = () => STATIONS[g.station];
-  const newRider = (): Seat => {
-    const used = g.seats.map(s => (s.by === 'rider' ? s.who : -1)), free = RIDERS.map((_, i) => i).filter(i => !used.includes(i));
+  const newRider = (not = -1): { by: 'rider'; who: number } => {
+    const used = g.seats.map(s => (s.by === 'rider' ? s.who : -1)), free = RIDERS.map((_, i) => i).filter(i => !used.includes(i) && i !== not);
     return { by: 'rider', who: free[pick(free.length)] };
   };
 
@@ -51,27 +65,42 @@ export function createGame(rng: () => number = Math.random): Game {
   const fail = (key: PointKey) => { g.combo = 0; give(key); };
   const stand = (next: Seat) => {
     if (g.seat !== null) g.seats[g.seat] = next;
-    g.seat = null; g.asleep = false; g.visit = null; gap = cfg().seatGap; calmAcc = 0;
+    g.seat = null; g.asleep = false; g.visit = null; gap = cfg().seatGap; calmAcc = standFor = 0;
   };
-  const closeOffer = () => { if (g.offer) g.seats[g.offer.seat] = newRider(); g.offer = null; gap = cfg().seatGap; };
+  const closeOffer = () => { if (g.offer) g.seats[g.offer.seat] = { by: 'rider', who: g.offer.rival }; g.offer = null; gap = cfg().seatGap; };
 
   const g: Game = {
-    seats: [], stats: { yields: 0, noYield: 0, caught: 0, badSeat: 0, fakeYield: 0, seats: 0, sitTime: 0, standTime: 0, sleepTime: 0, bestCombo: 0 },
-    time: 0, station: 0, score: 0, karma: 100, combo: 0, seat: null, asleep: false, offer: null, visit: null, over: false, kicked: false,
+    seats: [], stats: { yields: 0, noYield: 0, caught: 0, badSeat: 0, fakeYield: 0, seats: 0, sitTime: 0, standTime: 0, sleepTime: 0, bestCombo: 0, warns: 0 },
+    time: 0, station: 0, score: 0, karma: 100, combo: 0, seat: null, asleep: false, offer: null, visit: null, prank: null, over: false, kicked: false, dest, doorsOpen: false, missed: false, wrong: false,
 
+    rush(rank) {
+      if (g.seat !== null || g.time > 0) return;
+      if (!gotSeat(rank)) { emit({ type: 'note', key: 'rushLate' }); return; }
+      g.seat = pick(SEATS); g.seats[g.seat] = { by: 'me' }; g.stats.seats++; visitIn = cfg().visitGap; give('rush', RUSH_SEATS + 1 - rank);
+    },
+    warn() {
+      if (g.over || !g.prank || g.prank.done || g.prank.t < 0.6) return;
+      g.prank.done = 'warned'; g.asleep = false; g.stats.warns++; give('warn');
+    },
     dash() {
-      if (g.over || g.seat !== null || lock > 0) return;
+      if (g.over || g.seat !== null) return;
+      if (lock > 0) return;
       const o = g.offer;
       if (!o) { lock = 0.5; calmAcc = 0; emit({ type: 'note', key: 'noSeat' }); return; } // กันกดรัว
       if (o.decoy) { lock = 0.7; calmAcc = 0; g.stats.badSeat++; closeOffer(); fail('decoySeat'); return; }
       g.offer = null; g.seat = o.seat; g.seats[o.seat] = { by: 'me' }; g.stats.seats++;
-      visitIn = cfg().visitGap; sitAcc = glanceAcc = 0;
+      visitIn = cfg().visitGap; sitAcc = glanceAcc = satFor = 0;
       give(o.t < FAST_DASH ? 'fastSeat' : 'seat');
+    },
+    getOff() {
+      if (g.over || !g.doorsOpen) return;
+      g.seat = null; if (g.station === g.dest) give('exit'); else g.wrong = true;
+      finish(false);
     },
     yieldSeat() {
       if (g.over || g.seat === null) return;
       const v = g.visit;
-      if (!v) { stand(newRider()); emit({ type: 'note', key: 'standUp' }); return; }
+      if (!v) { const cold = satFor < WARM_SEAT; stand(newRider()); if (cold) give('coldSeat'); else emit({ type: 'note', key: 'standUp' }); return; }
       if (v.real) {
         stand({ by: 'visitor', who: v.who }); g.stats.yields++; g.combo++; g.stats.bestCombo = Math.max(g.stats.bestCombo, g.combo);
         give('yield', Math.min(COMBO_MAX, 1 + COMBO_STEP * (g.combo - 1)));
@@ -86,7 +115,11 @@ export function createGame(rng: () => number = Math.random): Game {
     tick(dt) {
       if (g.over) return;
       g.time = Math.min(TOTAL_TIME, g.time + dt); lock -= dt; sleepLock -= dt;
-      if (g.time >= TOTAL_TIME - 1e-6) { finish(false); return; }
+      if (g.time >= TOTAL_TIME - 1e-6) { g.missed = true; finish(false); return; }
+      const clock = g.time % STATION_TIME, p = g.prank;
+      if (!p) { if (clock >= PRANK_AT && clock - dt < PRANK_AT) { if (firstPrank < 0) firstPrank = pick(PRANKS.length); g.prank = { who: (firstPrank + g.station) % PRANKS.length, t: 0, done: '', after: 0 }; emit({ type: 'prank', who: g.prank.who }); } }
+      else if (p.done) { p.after += dt; if (p.after > 2.4) g.prank = null; }
+      else if ((p.t += dt) >= PRANK_TIME) { p.done = 'ignored'; give('noWarn'); if (g.over) return; }
       const index = Math.floor(g.time / STATION_TIME);
       if (index !== g.station) {
         // เข้าสถานีใหม่: เบรกแรง คนนั่งไหลตกเบาะ ต้องแย่งกันใหม่
@@ -96,26 +129,28 @@ export function createGame(rng: () => number = Math.random): Game {
         g.seats.forEach((s, i) => { if (s.by === 'visitor') g.seats[i] = newRider(); });
         gap = 1.4; emit({ type: 'station', index, slid, asleep });
       }
+      const into = g.time - index * STATION_TIME; g.doorsOpen = index > 0 && into < EXIT_WINDOW;
+      if (index === g.dest && !g.doorsOpen) { g.missed = true; finish(false); return; }
       if (g.seat === null) tickStanding(dt); else tickSeated(dt);
     },
     drain() { const e = events; events = []; return e; },
   };
 
   function tickStanding(dt: number) {
-    g.stats.standTime += dt; calmAcc += dt;
-    if (calmAcc >= CALM_EVERY) { calmAcc -= CALM_EVERY; give('calm'); if (g.over) return; }
+    g.stats.standTime += dt; calmAcc += dt; standFor += dt;
+    if (calmAcc >= CALM_EVERY) { calmAcc -= CALM_EVERY; give(standFor > TIRED_AFTER + 0.05 ? 'tired' : 'calm'); if (g.over) return; }
     if (g.offer) {
       g.offer.t += dt;
       if (g.offer.t >= g.offer.ttl) { const real = !g.offer.decoy; closeOffer(); if (real) emit({ type: 'note', key: 'missedSeat' }); }
     } else if ((gap -= dt) <= 0) {
-      const decoy = rng() < cfg().decoySeat ? DECOYS[pick(DECOYS.length)] : null, seat = pick(SEATS);
+      const decoy = rng() < cfg().decoySeat ? DECOYS[pick(DECOYS.length)] : null, seat = pick(SEATS), was = g.seats[seat];
       g.seats[seat] = decoy ? { by: 'decoy', what: decoy } : { by: 'empty' };
-      g.offer = { seat, decoy, t: 0, ttl: cfg().seatTime }; emit({ type: 'offer', decoy: !!decoy });
+      g.offer = { seat, decoy, rival: newRider(was.by === 'rider' ? was.who : -1).who, t: 0, ttl: cfg().seatTime }; emit({ type: 'offer', decoy: !!decoy });
     }
   }
 
   function tickSeated(dt: number) {
-    g.stats.sitTime += dt; sitAcc += dt;
+    g.stats.sitTime += dt; sitAcc += dt; satFor += dt;
     if (g.asleep) { g.stats.sleepTime += dt; glanceAcc += dt; }
     // แกล้งหลับ = หนีความอึดอัด ได้แต้มนั่งแต่ Karma ไม่ลด
     if (sitAcc >= 1) {
@@ -123,21 +158,21 @@ export function createGame(rng: () => number = Math.random): Game {
       if (g.asleep) { g.score += POINTS.sitting.score; emit({ type: 'points', key: 'sitting', score: POINTS.sitting.score, karma: 0, combo: g.combo }); } else give('sitting');
       if (g.over) return;
     }
-    if (g.asleep && glanceAcc >= 1) { glanceAcc -= 1; if (rng() < cfg().glance) { caught(); return; } }
+    if (g.asleep && glanceAcc >= 1) { glanceAcc -= 1; if (rng() < cfg().glance) { redVisit = !!g.visit?.real; caught(); return; } }
     const v = g.visit;
     if (!v) {
       if ((visitIn -= dt) <= 0) {
-        const real = lastFake && cfg().fakeVisit < 1 ? true : rng() >= cfg().fakeVisit, from = real ? PRIORITY : FAKES, who = pick(from.length);
+        const real = lastFake && cfg().fakeVisit < 1 ? true : rng() >= cfg().fakeVisit * (onRed() ? 0.4 : 1), from = real ? PRIORITY : FAKES, who = real && onRed() ? RED_GROUP[pick(RED_GROUP.length)] : pick(from.length);
         lastFake = !real; g.visit = { real, who, t: 0, ttl: cfg().react, say: pick(from[who].say.length) }; emit({ type: 'visit', real });
       }
       return;
     }
     v.t += dt; if (v.t < v.ttl) return;
-    g.visit = null; visitIn = cfg().visitGap;
-    if (!v.real) return;
-    if (!g.asleep) { g.stats.noYield++; fail('noYield'); } else if (rng() < cfg().caught) caught(); else emit({ type: 'note', key: 'sleptThrough' });
+    redVisit = v.real; g.visit = null; visitIn = cfg().visitGap;
+    if (!v.real) { if (g.asleep) give('dodge'); return; }
+    if (!g.asleep) { g.stats.noYield++; fail(onRed() ? 'redSeat' : 'noYield'); } else if (rng() < cfg().caught) caught(); else emit({ type: 'note', key: 'sleptThrough' });
   }
-  function caught() { g.asleep = false; g.visit = null; visitIn = cfg().visitGap; sleepLock = 1.5; g.stats.caught++; fail('caught'); }
+  function caught() { const red = onRed() && !!redVisit; g.asleep = false; g.visit = null; visitIn = cfg().visitGap; sleepLock = 1.5; g.stats.caught++; fail(red ? 'redSeat' : 'caught'); }
 
   for (let i = 0; i < SEATS; i++) g.seats.push(newRider());
   emit({ type: 'station', index: 0, slid: false, asleep: false });
@@ -146,11 +181,13 @@ export function createGame(rng: () => number = Math.random): Game {
 
 export const scolded = (s: Stats) => s.noYield + s.caught + s.badSeat + s.fakeYield;
 
-export function titleFor(g: Pick<Game, 'kicked' | 'stats'>): TitleId {
+export function titleFor(g: Pick<Game, 'kicked' | 'missed' | 'wrong' | 'stats'>): TitleId {
   const s = g.stats;
   if (g.kicked) return 'kicked';
-  if (s.caught >= 2 || s.sleepTime >= 10) return 'actor';
+  if (g.missed) return 'missed';
+  if (g.wrong) return 'wrong';
+  if (s.caught >= 2 || s.sleepTime >= 20) return 'actor';
   if (s.noYield >= 2) return 'glue';
-  if (s.yields >= 5) return 'citizen';
+  if (s.yields >= 9) return 'citizen';
   return s.sitTime > s.standTime ? 'king' : 'pole';
 }

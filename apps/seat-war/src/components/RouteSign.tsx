@@ -1,0 +1,25 @@
+import { EXIT_WINDOW, STATIONS } from '../data/gameData.ts';
+
+/** ป้ายเส้นทางในโบกี้: จอดอยู่บอกชื่อสถานีนี้ รถวิ่งแล้วบอกสถานีต่อไป */
+export function RouteSign({ station, into, asleep }: { station: number; into: number; asleep: boolean }) {
+  const here = into < EXIT_WINDOW, name = STATIONS[here ? station : Math.min(station + 1, STATIONS.length - 1)].name;
+  return (
+    <div className="overflow-hidden rounded-xl border-4 border-ink bg-[#f3fbf6] [@media(max-height:520px)]:w-[46%]">
+      <ol className="flex px-1 pt-1.5" aria-hidden="true">
+        {STATIONS.map((s, i) => {
+          const at = i === station, past = i < station;
+          return (
+            <li key={s.name} className="relative flex flex-1 flex-col items-center">
+              {i < STATIONS.length - 1 && <span className={`absolute top-[9px] left-1/2 h-3 w-full ${past ? 'bg-[#5fb848]' : 'bg-[#c9ced8]'}`} style={{ backgroundImage: 'repeating-linear-gradient(115deg,#ffffff80 0 4px,#0000 4px 10px)' }} />}
+              <b className={`z-10 grid size-[30px] place-content-center rounded-full border-3 text-xs leading-none font-extrabold ${at ? 'scale-110 border-ink bg-[#ff9a1f] text-ink' : past ? 'border-[#5fb848] bg-[#3f9a2b] text-white' : 'border-[#c9ced8] bg-white text-[#5d6675]'}`}>{s.code}</b>
+              <span className={`hidden h-5 text-sm leading-tight whitespace-nowrap sm:block [@media(max-height:520px)]:hidden ${at ? 'font-extrabold text-[#b85600]' : ''}`}>{past ? s.name : at ? s.name : ''}</span>
+            </li>
+          );
+        })}
+      </ol>
+      <p className={`mt-1 grid h-11 place-items-center px-2 whitespace-nowrap ${asleep ? 'bg-[#2a2338] text-white/70' : here ? 'bg-[#ff9a1f] text-ink' : 'bg-violet text-white'}`} role="status">
+        {asleep ? <span className="text-lg leading-none">หลับอยู่ มองไม่เห็นป้าย</span> : <span key={name + here} className="flex animate-quip items-baseline gap-2 leading-none"><small className="text-base">{!here ? 'สถานีต่อไป' : station ? 'ถึงแล้ว' : 'สถานี'}</small><b className="text-[1.55rem] font-extrabold">{name}</b></span>}
+      </p>
+    </div>
+  );
+}

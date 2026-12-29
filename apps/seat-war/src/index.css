@@ -8,13 +8,12 @@
   --color-plum: #3a1761;
   --color-gold: #ffc929;
   --color-red: #d4141c;
-  --color-led: #ffb52e;
   --font-sans: Kanit, sans-serif;
   --animate-doors-l: door-l 1.3s cubic-bezier(0.6, 0, 0.3, 1) both;
   --animate-doors-r: door-r 1.3s cubic-bezier(0.6, 0, 0.3, 1) both;
   --animate-quip: quip 0.28s cubic-bezier(0.2, 1.6, 0.4, 1) both;
   --animate-pop: pop 1.3s ease-out both;
-  --animate-run: run 3s ease-in-out infinite alternate;
+  --animate-delta: delta 1.6s ease-out both;
   --animate-stamp: stamp 0.45s cubic-bezier(0.2, 1.5, 0.4, 1) both;
 }
 
@@ -25,14 +24,107 @@ html, body, #root { height: 100%; overflow: hidden; overscroll-behavior: none; u
 .chunky { font-weight: 800; -webkit-text-stroke: var(--stroke, 0.18em) var(--color-ink); paint-order: stroke fill; }
 .chunk-btn { border: 4px solid var(--color-ink); box-shadow: 0 6px 0 var(--color-ink); border-radius: 18px; font-weight: 800; touch-action: none; transition: opacity 0.12s; }
 .chunk-btn:active, .chunk-btn[data-down="true"] { transform: translateY(5px); box-shadow: 0 1px 0 var(--color-ink); }
-/* จุดไฟบนป้าย LED */
-.led { background: #15101c; box-shadow: inset 0 0 0 4px #2c2338; position: relative; }
-.led::after { content: ''; position: absolute; inset: 0; background: radial-gradient(#0000 45%, #15101c40 75%) 0 0/3px 3px; pointer-events: none; }
 
+/* ตั๋ว: เจาะรอยฉีกครึ่งวงกลมสองข้าง ขอบหนาทำด้วยเงา เพราะเส้นขอบธรรมดาโดนเจาะไปด้วย */
+.ticket { filter: drop-shadow(3px 0 0 var(--color-ink)) drop-shadow(-3px 0 0 var(--color-ink)) drop-shadow(0 3px 0 var(--color-ink)) drop-shadow(0 -3px 0 var(--color-ink)); }
+.ticket-top { border-radius: 14px 14px 0 0; overflow: hidden; border-bottom: 4px dashed #17323b55; mask: radial-gradient(13px at 0 100%, #0000 97%, #000) 0 0/51% 100% no-repeat, radial-gradient(13px at 100% 100%, #0000 97%, #000) 100% 0/51% 100% no-repeat; }
+.ticket-stub { border-radius: 0 0 14px 14px; mask: radial-gradient(13px at 0 0, #0000 97%, #000) 0 0/51% 100% no-repeat, radial-gradient(13px at 100% 0, #0000 97%, #000) 100% 0/51% 100% no-repeat; }
+.barcode { background: repeating-linear-gradient(90deg, #17323b 0 2px, #0000 2px 5px, #17323b 5px 9px, #0000 9px 11px, #17323b 11px 12px, #0000 12px 16px) 5px 0/calc(100% - 10px) 100% no-repeat #fffaf0; }
+
+@media (max-height: 520px) {
+  .ticket { display: flex; width: 800px; zoom: 0.84; bottom: 120px; }
+  .ticket-stub { max-height: 290px; }
+  .ticket > * { flex: 1; }
+  .ticket-stub { display: flex; flex-direction: column; } .ticket-stub > p:first-child, .ticket-stub > button { margin-top: auto; }
+  .ticket-top { border-radius: 14px 0 0 14px; border-bottom: 0; border-right: 4px dashed #17323b55; mask: radial-gradient(13px at 100% 0, #0000 97%, #000) 0 0/100% 51% no-repeat, radial-gradient(13px at 100% 100%, #0000 97%, #000) 0 100%/100% 51% no-repeat; }
+  .ticket-stub { border-radius: 0 14px 14px 0; mask: radial-gradient(13px at 0 0, #0000 97%, #000) 0 0/100% 51% no-repeat, radial-gradient(13px at 0 100%, #0000 97%, #000) 0 100%/100% 51% no-repeat; }
+}
+
+/* แผงปุ่ม: ลายคาดเดียวกับตัวรถ ปุ่มหนาแบบตู้เกม */
+.deck { position: relative; max-width: 700px; margin: auto; padding: 22px 12px max(3.500vh, 20px, env(safe-area-inset-bottom)); border: 4px solid var(--color-ink); border-bottom: 0; border-radius: 26px 26px 0 0; background: linear-gradient(var(--color-violet) 0 8px, var(--color-gold) 8px 12px, #e6e0ef 12px); }
+.keys { display: flex; gap: 10px; }
+.key { --face: #fff; --lip: #ddd; position: relative; flex: 1 1 0; min-width: 0; min-height: 116px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; padding: 6px 4px 14px; border: 4px solid var(--color-ink); border-radius: 22px; background: var(--face); color: var(--color-ink); line-height: 1.15; touch-action: none; box-shadow: inset 0 4px 0 #ffffff70, inset 0 -9px 0 var(--lip), 0 5px 0 var(--color-ink); transition: transform 0.06s, background-color 0.12s; }
+.key[hidden] { display: none; }
+.key b { display: block; font-size: 1.4rem; font-weight: 800; white-space: nowrap; }
+.key small { display: block; font-size: 0.9rem; white-space: nowrap; }
+.key-dash { --face: var(--color-gold); --lip: #e09a12; }
+.key-yield { --face: #ff9d94; --lip: #dd6258; }
+.key-sleep { --face: #cdb2ee; --lip: #9a74cb; }
+.key-exit { --face: #2f8a1d; --lip: #1f6212; color: #fff; flex-direction: row; gap: 10px; position: absolute; inset: auto 8px calc(100% + 16px); min-height: 62px; }
+.key-exit svg { width: 28px; }
+.key-warn { --face: #ff8a1f; --lip: #c95f06; color: var(--color-ink); }
+/* บอลลูนคำพูด หางชี้ขึ้นไปที่ปากคนพูด */
+.talk { position: absolute; top: 12px; width: max-content; max-width: min(160px, 44vw); translate: -50% 0; padding: 3px 9px; border: 2.5px solid var(--color-ink); border-radius: 12px; background: #fff; font-size: 0.8rem; font-weight: 700; line-height: 1.3; text-align: center; text-wrap: balance; }
+.notice { display: flex; align-items: center; gap: 6px; width: max-content; max-width: min(100%, 420px); margin: 6px auto 0; padding: 3px 10px; border: 2.5px solid var(--color-ink); border-radius: 10px; background: #1b1420; color: var(--color-gold); font-size: 0.85rem; line-height: 1.3; text-align: left; }
+.notice svg { width: 18px; flex: none; fill: currentColor; }
+@media (max-height: 520px) { .notice { position: absolute; top: 106px; right: 8px; } }
+.talk::before { content: ""; position: absolute; left: 50%; top: -8px; width: 12px; height: 12px; border: 2.5px solid var(--color-ink); border-right: 0; border-bottom: 0; background: #fff; transform: translateX(-50%) rotate(45deg); }
+.glyph { display: grid; place-items: center; width: 46px; height: 46px; border: 3px solid var(--color-ink); border-radius: 50%; background: var(--color-paper); }
+.glyph > svg { width: 28px; }
+.key:active, .key[data-down="true"] { transform: translateY(5px); box-shadow: inset 0 5px 0 #0002, inset 0 -3px 0 var(--lip); }
+.key[aria-disabled="true"] { --face: #cbc4d8; color: #46525c; transform: translateY(5px); box-shadow: inset 0 4px 0 #0001; }
+.key[aria-disabled="true"] .glyph { filter: grayscale(1); opacity: 0.6; }
+.key[data-hot="true"]::after { content: ""; position: absolute; inset: -9px; border: 5px solid var(--color-red); border-radius: 28px; animation: hot 0.45s ease-in-out infinite alternate; pointer-events: none; }
+.key kbd { display: none; position: absolute; top: -12px; right: 10px; min-width: 26px; padding: 1px 6px; border: 2px solid var(--color-ink); border-bottom-width: 4px; border-radius: 7px; background: var(--color-paper); color: var(--color-ink); font: 800 0.95rem/1.2 Kanit, sans-serif; }
+/* คอม: ปุ่มเตี้ยลงเรียงแนวนอน โชว์ปุ่มคีย์บอร์ด A S D F */
+@media (hover: hover) and (pointer: fine) { .key kbd { display: block; } .key { cursor: pointer; } .key:not([aria-disabled="true"]):hover { filter: brightness(1.07); } }
+@media (min-width: 640px) { .key { flex-direction: row; gap: 10px; min-height: 86px; text-align: left; } .key-exit { min-height: 62px; left: auto; width: 270px; } }
+@media (max-height: 520px) { .deck { max-width: 620px; padding: 16px 10px 10px; } .key { min-height: 56px; padding: 2px 6px 8px; border-radius: 16px; } .key small { display: none; } .glyph { width: 34px; height: 34px; } .glyph > * { scale: 0.75; } .key-exit { min-height: 52px; bottom: calc(100% + 8px); width: 220px; } }
+
+/* ปุ่มรัวตอนแย่งขึ้นรถ */
+.key-rush { width: 100%; min-height: 116px; text-align: center; }
+.key-rush b { font-size: 2rem; }
+.group:active .key-rush[data-hot="true"] { transform: translateY(5px); box-shadow: inset 0 5px 0 #0002, inset 0 -3px 0 var(--lip); }
+@media (max-height: 520px) { .key-rush { min-height: 64px; } .key-rush b { font-size: 1.4rem; } }
+
+/* ปรอทวัดแรงเบียด กับป้ายเป้าและเวลา */
+.thermo { position: absolute; right: max(74px, 50% - 430px); top: calc(max(12px, env(safe-area-inset-top)) + 122px); bottom: 252px; width: 34px; max-height: 420px; }
+.thermo-tube { position: absolute; inset: 0; overflow: hidden; border: 4px solid var(--color-ink); border-bottom: 0; border-radius: 17px 17px 0 0; background: linear-gradient(#cdeabf 0 34%, var(--color-paper) 34%); }
+.thermo-tube i { position: absolute; inset: 0; transform-origin: bottom; background: var(--color-red); transition: transform 0.07s linear; }
+.thermo-bulb { position: absolute; left: 50%; bottom: -52px; display: grid; place-content: center; width: 68px; height: 68px; border: 4px solid var(--color-ink); border-radius: 50%; background: var(--color-red); color: #fff; font-size: 1.9rem; font-weight: 800; line-height: 1; translate: -50% 0; font-variant-numeric: tabular-nums; }
+.thermo[data-pass="true"] .thermo-tube i, .thermo[data-pass="true"] .thermo-bulb { background: #2f8a1d; }
+.thermo-scale { position: absolute; inset: 0 auto 0 100%; }
+.thermo-scale > * { position: absolute; left: 5px; padding: 0 6px; border: 2px solid var(--color-ink); border-radius: 7px; background: var(--color-paper); font-size: 0.75rem; font-style: normal; line-height: 1.35; white-space: nowrap; translate: 0 50%; }
+.thermo-scale [data-on="true"] { background: #2f8a1d; color: #fff; }
+.thermo-scale em { background: var(--color-red); color: #fff; font-weight: 800; transition: bottom 0.07s linear; }
+.rush-goal { position: absolute; left: 50%; top: max(12px, env(safe-area-inset-top)); width: min(92vw, 420px); padding: 6px 14px 10px; border: 4px solid var(--color-ink); border-radius: 18px; background: var(--color-paper); font-size: 1.3rem; font-weight: 700; line-height: 1.3; translate: -50% 0; }
+.rush-goal b { font-weight: 800; } .rush-goal > span:first-child b { color: var(--color-red); font-size: 1.9rem; }
+.rush-clock { position: relative; display: grid; place-items: center; overflow: hidden; height: 28px; border: 3px solid var(--color-ink); border-radius: 14px; background: #fff; font-size: 1rem; }
+.rush-clock i { position: absolute; inset: 0; transform-origin: left; background: var(--color-gold); } .rush-clock[data-low="true"] i { background: #ff9d94; } .rush-clock b { position: relative; }
+@media (max-height: 520px) { .thermo { top: 16px; bottom: 156px; } .rush-goal { width: 300px; padding: 2px 12px 8px; } .thermo-bulb { width: 56px; height: 56px; bottom: -44px; font-size: 1.5rem; } .thermo-scale > * { font-size: 0.7rem; line-height: 1.05; padding: 0 4px; border-width: 1px; } }
+
+/* กติกาหน้าแรก: เดินทีละป้ายเหมือนแผนที่สายรถไฟฟ้า */
+.how { left: 50%; bottom: calc(max(26px, env(safe-area-inset-bottom)) + 86px); z-index: 10; width: min(94vw, 540px); translate: -50% 0; overflow: hidden; border: 4px solid var(--color-ink); border-radius: 22px; background: var(--color-paper); text-align: center; }
+.how ol { display: grid; grid-template-columns: repeat(4, 1fr); padding: 14px 6px 10px; }
+.how li { position: relative; line-height: 1.25; }
+.how li + li::before { content: ""; position: absolute; z-index: 0; top: 23px; right: 50%; width: 100%; height: 10px; border-block: 3px solid var(--color-ink); background: var(--color-violet); }
+.how i { position: relative; z-index: 1; display: grid; place-items: center; width: 56px; height: 56px; margin: 0 auto 6px; border: 4px solid var(--color-ink); border-radius: 50%; background: #fff; }
+.how i svg { width: 32px; }
+.how i > span svg { width: 24px; }
+.how .how-seat { background: var(--color-gold); }
+.how .how-heart { background: #ff9d94; }
+.how .how-exit { background: #2f8a1d; color: #fff; }
+.how b { display: block; font-size: 1.05rem; font-weight: 800; white-space: nowrap; }
+.how small { display: block; font-size: 0.8rem; white-space: nowrap; }
+.how p { padding: 5px 10px; background: var(--color-violet); color: #fff; font-size: 0.95rem; }
+@media (max-width: 380px) { .how b { font-size: 0.92rem; } .how small { font-size: 0.75rem; } }
+@media (max-height: 520px) { .how { left: 12px; bottom: 16px; width: 390px; translate: none; } .how ol { padding: 8px 4px 6px; } .how i { width: 42px; height: 42px; margin-bottom: 2px; } .how i svg { width: 24px; } .how li + li::before { top: 16px; } }
+
+.hub { position: absolute; z-index: 10; left: 10px; top: max(10px, env(safe-area-inset-top)); display: inline-flex; align-items: center; gap: 8px; height: 52px; padding: 0 20px 0 16px; border: 4px solid var(--color-paper); border-radius: 999px; background: var(--color-ink); box-shadow: 0 4px 0 #0007; color: var(--color-paper); font-weight: 800; text-decoration: none; }
+.hub svg { width: 20px; height: 20px; fill: var(--color-gold); }
+.hub:active { transform: translateY(3px); box-shadow: none; }
+
+/* หน้าสรุป: ใบเตือนกับแถวปุ่ม อยู่เหนือปุ่มแก้มือ */
+.result { inset: calc(max(10px, env(safe-area-inset-top)) + 54px) 12px calc(max(26px, env(safe-area-inset-bottom)) + 80px); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px; }
+.result > div { max-width: 480px; flex: none; }
+.result-card { min-height: 0; flex: 0 1 auto; width: auto; height: auto; max-width: min(100%, 560px); filter: drop-shadow(0 6px 0 #17323b66); animation: var(--animate-stamp); -webkit-touch-callout: default; }
+@media (max-height: 520px) { .result { inset: 10px auto 10px 104px; flex-direction: row; gap: 14px; } .result-card { height: 100%; } .result > div { flex-direction: column; width: 150px; margin-bottom: 84px; } }
+
+@keyframes hot { from { opacity: 0.25; transform: scale(0.98); } }
 @keyframes door-l { 0% { transform: translateX(-100%); } 25%, 45% { transform: none; } 100% { transform: translateX(-100%); } }
 @keyframes door-r { 0% { transform: translateX(100%); } 25%, 45% { transform: none; } 100% { transform: translateX(100%); } }
 @keyframes quip { from { opacity: 0; transform: scale(0.6) rotate(-4deg); } }
 @keyframes pop { 0% { opacity: 0; transform: translate(-50%, 0) scale(0.5); } 20% { opacity: 1; transform: translate(-50%, -18px) scale(1.15); } 70% { opacity: 1; } 100% { opacity: 0; transform: translate(-50%, -64px); } }
-@keyframes run { 0%, 12% { transform: translateX(0); } 88%, 100% { transform: translateX(28%); } }
+@keyframes delta { 0% { opacity: 0; transform: scale(0.4); } 15% { opacity: 1; transform: scale(1.25); } 30%, 75% { opacity: 1; transform: none; } 100% { opacity: 0; } }
 @keyframes stamp { from { opacity: 0; transform: scale(1.8) rotate(-8deg); } }
-@media (prefers-reduced-motion: reduce) { * { animation-duration: 0.01ms !important; } .animate-run { animation: none !important; } }
+@media (prefers-reduced-motion: reduce) { * { animation-duration: 0.01ms !important; } }

@@ -24,7 +24,7 @@ a.play{display:block;position:relative;text-decoration:none;background:var(--tag
 a.play+a.play{margin-top:34px;transform:rotate(1deg)}
 a.play:hover,a.play+a.play:hover{transform:rotate(0) scale(1.02)}
 a.play:active,a.play+a.play:active{transform:translateY(6px);box-shadow:0 2px 0 var(--ink)}
-.play img{display:block;width:100%;height:auto;aspect-ratio:16/9;object-fit:cover;object-position:50% 42%;border-bottom:4px solid var(--ink)}
+.play img{display:block;width:100%;height:auto;aspect-ratio:2/1;object-fit:cover;object-position:50% 42%;border-bottom:4px solid var(--ink)}
 .say{position:absolute;left:-6px;top:-10px;background:#fff;border:3px solid var(--ink);border-radius:16px;padding:2px 12px;font-weight:800;font-size:.95rem;transform:rotate(-6deg);animation:bob 1.6s ease-in-out infinite}
 .say::after{content:'';position:absolute;left:28px;bottom:-9px;width:12px;height:12px;background:#fff;border:solid var(--ink);border-width:0 3px 3px 0;transform:rotate(45deg)}
 .burst{--star:polygon(50% 0,61% 12%,75% 7%,79% 22%,93% 25%,88% 39%,100% 50%,88% 61%,93% 75%,79% 78%,75% 93%,61% 88%,50% 100%,39% 88%,25% 93%,21% 78%,7% 75%,12% 61%,0 50%,12% 39%,7% 25%,21% 22%,25% 7%,39% 12%);isolation:isolate;position:absolute;right:-10px;top:-20px;width:88px;font-size:.85rem;aspect-ratio:1;display:grid;place-content:center;text-align:center;line-height:1.05;font-weight:800;color:#fff;background:#1746a2;clip-path:var(--star);animation:spin 3s ease-in-out infinite}
@@ -49,12 +49,12 @@ footer{text-align:center;font-size:.85rem;margin-top:22px}
 /* แนวนอน: รูปซ้าย ข้อความขวา */
 @media (max-width:359px){h2{font-size:1.05rem}.go{font-size:1.1rem;padding:.35em .6em}.info{padding-inline:8px;gap:6px}}
 h2{white-space:nowrap}
-@media (min-width:480px){.burst{right:-12px;top:-34px;width:104px;font-size:1rem}
-header,main,footer{max-width:700px}
+@media (min-width:480px){.burst{right:-12px;top:-34px;width:88px;font-size:.85rem}
+header,main,footer{max-width:640px}
 a.play{display:flex}
-.play img{width:56%;aspect-ratio:4/3;border-bottom:0;border-right:4px solid var(--ink)}
-.info{flex:1;flex-direction:column;justify-content:center;text-align:center;gap:12px}
-.info>div{flex:none}.go{font-size:1.5rem;padding:.35em 1.1em;margin-top:6px}
+.play img{width:48%;aspect-ratio:3/2;border-bottom:0;border-right:4px solid var(--ink)}
+.info{flex:1;flex-direction:column;justify-content:center;text-align:center;gap:8px}
+.info>div{flex:none}.go{font-size:1.3rem;padding:.3em 1em;margin-top:4px}
 ul{grid-template-columns:repeat(3,1fr)}
 }
 @keyframes bob{50%{translate:0 -5px}}
@@ -76,7 +76,7 @@ ul{grid-template-columns:repeat(3,1fr)}
 <a class="play" href="games/seat-war/">
   <img src="images/seat.jpg" alt="" width="800" height="600">
   <span class="say" aria-hidden="true">ยายขอนั่งหน่อยลูก</span>
-  <span class="burst" aria-hidden="true"><big>ใหม่!</big>60 วิจบ</span>
+  <span class="burst" aria-hidden="true"><big>ใหม่!</big>6 สถานี</span>
   <div class="info"><div><h2>ศึกชิงเบาะรถไฟฟ้า</h2><p>แย่งเบาะให้ทัน แล้วลุกให้ไว!</p></div><span class="go">เล่นเลย</span></div>
 </a>
 <h3>กำลังเคี่ยวอยู่ อย่าเร่ง</h3>

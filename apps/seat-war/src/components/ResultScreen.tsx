@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
-import { SHARE, TITLES } from '../data/gameData.ts';
+import { MASTER, SHARE, STATIONS, TITLES } from '../data/gameData.ts';
 import type { TrainScene } from '../scene/train.ts';
+import { drawCard, PHOTO, saveCard, shareCard } from '../utils/card.ts';
 import type { Result } from './GameBoard.tsx';
 import { PlayButton } from './PlayButton.tsx';
 
@@ -11,24 +12,34 @@ async function copy(text: string) {
   }
 }
 
+const STAMP: Partial<Record<Result['title'], string>> = { kicked: 'โดนไล่ลง', wrong: 'ลงผิด', missed: 'เลยป้าย' };
+
 export function ResultScreen({ scene, result, high, record, onPlay }: { scene: TrainScene; result: Result; high: number; record: boolean; onPlay: () => void }) {
-  const [copied, setCopied] = useState<boolean | null>(null), title = TITLES[result.title];
-  useEffect(() => { scene.setMode({ name: 'result', title: result.title }); }, [scene, result]);
-  const share = async () => setCopied(await copy(SHARE(title.name, result.score, result.yields, result.scolded, location.origin + location.pathname)));
+  const [card, setCard] = useState<{ blob: Blob; url: string } | null>(null), [note, setNote] = useState<{ at: number; text: string }>({ at: -1, text: '' }), title = TITLES[result.title];
+  const passed = !STAMP[result.title] && result.score >= result.target, stamp = STAMP[result.title] ?? (passed ? 'ผ่านด่าน' : 'แต้มไม่ถึง');
+  useEffect(() => {
+    let url = '', gone = false; scene.setMode({ name: 'result', title: result.title });
+    void drawCard({ name: title.name, line: title.line, stamp, passed, score: result.score, target: result.target, record, high, route: 'ศึกชิงเบาะรถไฟฟ้า', color: result.color, mission: result.mission, status: passed ? 'สำเร็จ!' : STAMP[result.title] ? 'พัง!' : 'เกือบรอด', ending: result.ending, comment: MASTER[result.title][Math.floor(Math.random() * MASTER[result.title].length)], photo: scene.shoot(PHOTO.w, PHOTO.h),
+      rows: [['ต้นทาง', STATIONS[0].name], ['ต้องลงที่', result.dest], ['จบจริงที่', result.at], ['ลุกให้', `${result.yields} ครั้ง`], ['เตือนตัวป่วน', `${result.warns} ครั้ง`], ['โดนด่า', `${result.scolded} ครั้ง`]] })
+      .then(blob => { if (gone) return; url = URL.createObjectURL(blob); setCard({ blob, url }); });
+    return () => { gone = true; if (url) URL.revokeObjectURL(url); };
+  // วาดครั้งเดียวตอนจบตา
+  }, [scene, result]); // eslint-disable-line
+  const text = SHARE(title.name, result.score, result.dest, result.yields, result.scolded, location.origin + location.pathname);
+  const acts: [string, () => Promise<string>][] = [['เซฟรูป', () => saveCard(card!.blob)], ['แชร์รูป', () => shareCard(card!.blob, text)], ['ก๊อปข้อความ', async () => (await copy(text) ? 'ก๊อปแล้ว' : 'ก๊อปไม่ได้')]];
   return (
-    <>
-      <section data-inset="bottom" className="absolute bottom-[calc(max(26px,env(safe-area-inset-bottom))+84px)] left-1/2 z-10 w-[min(94vw,460px)] -translate-x-1/2 text-center" aria-live="polite">
-        <div className="animate-stamp rounded-3xl border-4 border-ink bg-paper px-4 pt-3 pb-4 shadow-[0_7px_0_var(--color-ink)]">
-          <h1 className={`text-[clamp(1.6rem,7.4vw,2.2rem)] leading-tight font-extrabold text-balance ${result.title === 'kicked' ? 'text-red' : 'text-violet'}`}>{title.name}</h1>
-          <p className="leading-snug text-balance">{title.line}</p>
-          <p className="mt-2 text-5xl leading-none font-extrabold tabular-nums">{result.score.toLocaleString()}</p>
-          <p className="mt-1">{record ? <b className="rounded bg-gold px-2 font-extrabold">สถิติใหม่ของคุณ!</b> : <>สูงสุด {high.toLocaleString()}</>}</p>
-          <p className="mt-2 flex justify-center gap-5 border-t-3 border-dashed border-ink/25 pt-2"><span>ลุกให้ <b className="font-extrabold">{result.yields}</b> ครั้ง</span><span>โดนด่า <b className="font-extrabold">{result.scolded}</b> ครั้ง</span></p>
-          <button type="button" onClick={share} className="mt-3 min-h-11 w-full rounded-xl border-3 border-ink bg-white font-extrabold active:translate-y-0.5">{copied === null ? 'คัดลอกผลลัพธ์ไปแชร์' : copied ? 'คัดลอกแล้ว ไปแปะได้เลย' : 'คัดลอกไม่ได้ ลองแคปหน้าจอแทน'}</button>
+    <div className="absolute inset-0 bg-[#3a1761b3]">
+      <section className="result absolute">
+        {card && <img src={card.url} width={1080} height={1800} className="result-card" alt={`ใบเตือนผู้โดยสาร ฉายา ${title.name} คะแนน ${result.score} ${stamp}`} />}
+        <div className="flex w-full gap-2">
+          {acts.map(([name, fn], i) => <button key={name} type="button" disabled={!card} onClick={async () => { const t = await fn(); setNote({ at: i, text: t }); setTimeout(() => setNote(n => (n.at === i ? { at: -1, text: '' } : n)), 2200); }} className="min-h-12 flex-1 rounded-xl border-3 border-ink bg-paper px-1 leading-tight font-extrabold whitespace-nowrap active:translate-y-0.5">{note.at === i ? note.text : name}</button>)}
         </div>
       </section>
-      <a href="../../" className="absolute top-[max(12px,env(safe-area-inset-top))] left-3 z-10 grid min-h-11 place-items-center rounded-xl border-3 border-ink bg-paper px-3 font-extrabold no-underline">เกมอื่น</a>
+      {/* หน้าตาเดียวกับปุ่มเกมอื่นของเกมป้ายเหลือง */}
+      <a href="../../" aria-label="กลับหน้ารวมเกม" className="hub">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z" /></svg>เกมอื่น
+      </a>
       <PlayButton onClick={onPlay}>แก้มืออีกที</PlayButton>
-    </>
+    </div>
   );
 }

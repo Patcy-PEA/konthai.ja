@@ -1,7 +1,10 @@
 import { useEffect } from 'react';
-import { BRAND, HOW_TO } from '../data/gameData.ts';
+import { BRAND, HOW_TO, KARMA_NOTE } from '../data/gameData.ts';
 import type { TrainScene } from '../scene/train.ts';
+import { DoorIcon, ExitIcon, SeatIcon, SignGlyph } from './SignIcon.tsx';
 import { PlayButton } from './PlayButton.tsx';
+
+const ICONS = { door: <DoorIcon />, seat: <SeatIcon />, heart: <SignGlyph help />, exit: <ExitIcon /> };
 
 export function StartScreen({ scene, onPlay }: { scene: TrainScene; onPlay: () => void }) {
   useEffect(() => { scene.setMode({ name: 'start' }); }, [scene]);
@@ -13,9 +16,12 @@ export function StartScreen({ scene, onPlay }: { scene: TrainScene; onPlay: () =
           <span className="inline-block">{BRAND.title[0]}</span><span className="inline-block text-white [--stroke:0.18em]">{BRAND.title[1]}</span>
         </h1>
       </header>
-      <ul data-inset="bottom" className="absolute bottom-[calc(max(26px,env(safe-area-inset-bottom))+78px)] left-1/2 z-10 w-max max-w-[94vw] -translate-x-1/2 rounded-2xl border-4 border-ink bg-paper px-4 py-2 leading-snug [@media(max-height:520px)]:hidden">
-        {HOW_TO.map(([what, why]) => <li key={what}><b className="font-extrabold text-violet">{what}</b> {why}</li>)}
-      </ul>
+      <section data-inset="bottom" className="how absolute" aria-label="วิธีเล่น">
+        <ol>
+          {HOW_TO.map(({ icon, what, why }) => <li key={what}><i className={`how-${icon}`}>{ICONS[icon]}</i><b>{what}</b><small>{why}</small></li>)}
+        </ol>
+        <p>{KARMA_NOTE}</p>
+      </section>
       <PlayButton onClick={onPlay}>เริ่มเลย</PlayButton>
     </>
   );

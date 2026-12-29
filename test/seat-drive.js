@@ -3,7 +3,10 @@
   const tap = name => { const b = [...document.querySelectorAll('footer button')].find(b => b.textContent.includes(name)); b?.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, cancelable: true })); };
   clearInterval(window.bot);
   window.bot = setInterval(() => {
+    if (window.botMode !== 'off' && window.botMode !== 'slow' && document.querySelector('.key-rush[data-hot="true"]') && Math.random() < 0.3) document.querySelector('[aria-label="พุ่งเข้าประตู"]').dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, cancelable: true }));
     const g = window.seatGame; if (!g || g.over || window.botMode === 'off') return;
+    if (g.doorsOpen && g.station === g.dest && g.time % 20 > 3) { tap('ลงรถที่นี่'); return; }
+    if (g.prank && !g.prank.done && g.prank.t > 2.2 && window.botMode === 'good') tap('เตือน');
     if (g.offer && !g.offer.decoy && g.offer.t > 0.4) tap('พุ่งนั่ง'); else if (window.botMode !== 'glue' && g.visit?.real && g.visit.t > 0.9) tap('ลุกให้');
   }, 50);
 })();

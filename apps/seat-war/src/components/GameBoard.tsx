@@ -1,143 +1,197 @@
-import { useCallback, useEffect, useRef, useState, type PointerEvent, type RefObject } from 'react';
-import { FAKES, LINES, PASSING_AT, PRIORITY, STATIONS, TITLES, type TitleId } from '../data/gameData.ts';
-import { createGame, scolded, titleFor, TOTAL_TIME, type Game, type GameEvent, type PointKey } from '../game/engine.ts';
+import { useCallback, useEffect, useRef, useState, type RefObject } from 'react';
+import { ANNOUNCE, ANNOUNCE_AT, CLIP, CURSES, NEXT_AT, PRANKS, RUSH_TIME, FAKES, LINES, PASSING_AT, REASONS, targetFor, PRIORITY, STATIONS, STATION_TIME, TICKET_COLOR, type Story, type TitleId } from '../data/gameData.ts';
+import { createGame, scolded, titleFor, type Game, type GameEvent, type PointKey } from '../game/engine.ts';
 import type { Face, TrainScene } from '../scene/train.ts';
-import { isMuted, sfx, toggleMute } from '../utils/sound.ts';
+import { PlayButton } from './PlayButton.tsx';
+import { RouteSign } from './RouteSign.tsx';
+import { BOARD, createRush, gotSeat, rankFor, RUSH_PASS } from '../game/rush.ts';
+import { Controls } from './Controls.tsx';
+import { SignBadge } from './SignIcon.tsx';
+import { Thermometer } from './Thermometer.tsx';
+import { Ticket } from './Ticket.tsx';
+import { announce, hush, isMuted, sfx, stopTrain, toggleMute, trainSound } from '../utils/sound.ts';
 
-export interface Result { title: TitleId; score: number; yields: number; scolded: number }
-interface Props { scene: TrainScene; high: number; onEnd: (r: Result) => void }
+export interface Result { title: TitleId; score: number; dest: string; at: string; target: number; mission: string; color: string; ending: string; yields: number; scolded: number; warns: number }
+interface Props { scene: TrainScene; high: number; story: Story; onEnd: (r: Result) => void }
 
-const HITSTOP = 0.3, KICKED_SCENE = 1.7;
+/** ดูคลิปเปิดเต็มครั้งเดียว ตาต่อไปเริ่มตอนรถเข้า */
+let seenClip = false;
+const HITSTOP = 0.3, END_SCENE = 1.7;
 const LINE_OF: Partial<Record<PointKey, keyof typeof LINES>> = { caught: 'fakeSleepCaught', decoySeat: 'badSeatGrab', yield: 'yieldSuccess' };
-const BAD = new Set<PointKey>(['noYield', 'caught', 'fakeYield', 'decoySeat']);
-const signed = (n: number) => (n > 0 ? '+' : '') + n;
+const BAD = new Set<PointKey>(['redSeat', 'noYield', 'caught', 'fakeYield', 'decoySeat', 'coldSeat']);
+const signed = (n: number) => (n > 0 ? '+' : '−') + Math.abs(n);
 
-interface Hud { score: number; karma: number; time: number; station: number; seated: boolean; asleep: boolean; combo: number; bubble: string; busy: boolean }
-const hudOf = (g: Game): Hud => ({ score: g.score, karma: g.karma, time: Math.ceil(TOTAL_TIME - g.time), station: g.station, seated: g.seat !== null, asleep: g.asleep, combo: g.combo, bubble: g.visit ? (g.visit.real ? PRIORITY : FAKES)[g.visit.who].say[g.visit.say] : '', busy: !!(g.visit || g.offer) });
+interface Hud { score: number; karma: number; time: number; station: number; seated: boolean; asleep: boolean; combo: number; bubble: string; real: boolean; offer: boolean; into: number; doors: boolean; prank: boolean }
+const hudOf = (g: Game): Hud => ({ score: g.score, karma: g.karma, time: Math.floor(g.time / 5), station: g.station, seated: g.seat !== null, asleep: g.asleep, combo: g.combo, bubble: g.visit ? (g.visit.real ? PRIORITY : FAKES)[g.visit.who].say[g.visit.say] : '', real: !!g.visit?.real, offer: !!g.offer, into: Math.floor((g.time % STATION_TIME) * 10) / 10, doors: g.doorsOpen, prank: !!g.prank && !g.prank.done && g.prank.t > 0.6 });
+/** นาฬิกาในเรื่องเดิน 1 นาทีทุก 5 วิ */
+const clockAt = (start: string, add: number) => { const [h, m] = start.split(':').map(Number), t = h * 60 + m + add; return `${String(Math.floor(t / 60)).padStart(2, '0')}:${String(t % 60).padStart(2, '0')}`; };
 const place = (el: RefObject<HTMLElement | null>, p: { x: number; y: number } | null, half = 0) => { if (el.current && p) el.current.style.transform = `translate(${Math.max(half + 8, Math.min(innerWidth - half - 8, p.x))}px, ${p.y}px)`; };
 
-export function GameBoard({ scene, high, onEnd }: Props) {
+export function GameBoard({ scene, high, story, onEnd }: Props) {
   const [game] = useState(() => createGame());
   const [hud, setHud] = useState(() => hudOf(game));
   const [quip, setQuip] = useState({ id: 0, text: '', bad: false });
   const [pops, setPops] = useState<{ id: number; text: string; bad: boolean; x: number; y: number }[]>([]);
+  const [karmaPop, setKarmaPop] = useState({ id: 0, by: 0 });
   const [muted, setMuted] = useState(isMuted);
-  const [kicked, setKicked] = useState(false);
-  const stage = useRef<HTMLDivElement>(null), bubble = useRef<HTMLDivElement>(null), ring = useRef<HTMLDivElement>(null);
+  const [ending, setEnding] = useState(''), [notice, setNotice] = useState('');
+  // ticket = อ่านตั๋วบนชานชาลา, board = รถเข้าแล้วแย่งกันขึ้น, play = ในโบกี้
+  const [phase, setPhase] = useState<'ticket' | 'board' | 'play'>('ticket'), started = phase === 'play', begun = useRef(false), [rush] = useState(() => createRush(seenClip ? BOARD.short : BOARD.clip)), [rushHud, setRushHud] = useState({ go: false, rank: 0, clip: 0, taps: 0, left: RUSH_TIME }), tapRush = useRef(() => {}), boardingRef = useRef(false);
+  const stage = useRef<HTMLDivElement>(null), bubble = useRef<HTMLDivElement>(null), ring = useRef<HTMLDivElement>(null), talk = useRef<HTMLDivElement>(null);
   const press = useRef({ at: 0, wasAsleep: false }), done = useRef(onEnd);
   useEffect(() => { done.current = onEnd; });
 
   useEffect(() => {
-    let id = 0, faceFor = 0, over = 0, sat = 0, calm = 0, snore = 0, shown = '', lastLine = '', showed = false, quipAge = 9;
+    let id = 0, faceFor = 0, over = 0, sat = 0, calm = 0, snore = 0, shown = '', lastLine = '', showed = false, quipAge = 9, speaker = '', warned = 0, notices: string[] = [];
+    // คำพูดขึ้นเป็นบอลลูนที่ตัวคนพูด ระหว่างมีคนป่วนให้คุยกันก่อน คนอื่นเงียบ
+    const line = (text: string, who = '', bad = false) => { speaker = who || scene.pickSpeaker(game.seat); quipAge = 0; setQuip({ id: ++id, text, bad }); };
     const say = (key: keyof typeof LINES, bad = false) => {
+      if (game.prank && game.prank.after < 1.9 && !bad && key !== 'warn') return;
       const all = LINES[key], fresh = all.filter(l => l !== lastLine), text = (fresh.length ? fresh : all)[Math.floor(Math.random() * (fresh.length || all.length))];
-      lastLine = text; quipAge = 0; setQuip({ id: ++id, text, bad });
+      lastLine = text; line(text, '', bad);
     };
-    const line = (text: string) => { quipAge = 0; setQuip({ id: ++id, text, bad: false }); };
     const face = (f: Face, sec: number) => { scene.face = f; faceFor = sec; };
     const shake = () => { if (!matchMedia('(prefers-reduced-motion: reduce)').matches) stage.current?.parentElement?.animate([0, -7, 6, -4, 3, 0].map((x, i) => ({ transform: `translate(${x}px, ${i % 2 ? 4 : 0}px)` })), { duration: 260 }); };
-    const pop = (text: string, bad: boolean) => { const at = scene.headOf('me') ?? { x: innerWidth / 2, y: innerHeight / 2 }, me = ++id; setPops(p => [...p.slice(-3), { id: me, text, bad, x: Math.max(70, Math.min(innerWidth - 70, at.x)), y: at.y }]); setTimeout(() => setPops(p => p.filter(q => q.id !== me)), 1300); };
+    const pop = (text: string, bad: boolean, karma: number) => { if (karma) setKarmaPop({ id: ++id, by: karma }); const at = scene.bodyPoint('me', 0.38) ?? { x: innerWidth / 2, y: innerHeight / 2 }, me = ++id; setPops(p => [...p.slice(-3), { id: me, text, bad, x: Math.max(100, Math.min(innerWidth - 100, at.x)), y: at.y }]); setTimeout(() => setPops(p => p.filter(q => q.id !== me)), 1300); };
+
+    // ทั้งโบกี้รุมสาปส่ง: บอลลูนแดงเด้งจากหัวคนทีละคน
+    const curse = () => [...CURSES].sort(() => Math.random() - 0.5).slice(0, 5).forEach((text, i) => setTimeout(() => {
+      const at = scene.bodyPoint(scene.pickSpeaker(null), 1.06), me = ++id; if (!at) return; sfx.tick();
+      setPops(p => [...p, { id: me, text, bad: true, x: Math.max(80, Math.min(innerWidth - 80, at.x)), y: at.y - (i % 3) * 34 }]); setTimeout(() => setPops(p => p.filter(q => q.id !== me)), 1300);
+    }, i * 260));
 
     const handle = (e: GameEvent) => {
-      if (e.type === 'station') { sfx.door(); scene.lostShoe = false; if (e.slid) say(e.asleep ? 'overslept' : 'brake'); else line(STATIONS[e.index].joke); }
+      if (e.type === 'station') { sfx.chime(); sfx.door(); if (e.index) announce(`ถึงแล้ว สถานี${STATIONS[e.index].name}`); scene.lostShoe = false; if (e.slid) say(e.asleep ? 'overslept' : 'brake'); else line(STATIONS[e.index].joke); }
+      else if (e.type === 'prank') { sfx.alert(); warned = 0; line(PRANKS[e.who].say, 'k' + e.who); }
       else if (e.type === 'offer' || e.type === 'visit') sfx.alert();
-      else if (e.type === 'note') { if (e.key === 'missedSeat' || e.key === 'noSeat') sfx.tick(); else sfx.pok(); if (e.key === 'standUp') scene.lostShoe = false; say(e.key); }
+      else if (e.type === 'note') { if (e.key === 'missedSeat' || e.key === 'noSeat') sfx.tick(); else if (e.key !== 'rushLate') sfx.pok(); if (e.key === 'standUp') scene.lostShoe = false; say(e.key); }
       else if (e.type === 'points') {
-        const bad = BAD.has(e.key); pop(`${signed(e.score)}${e.key === 'yield' && e.combo > 1 ? ` คอมโบ ${e.combo}` : ''}`, bad);
+        const bad = BAD.has(e.key); pop(`${signed(e.score)}${e.key === 'sitting' ? '' : ` ${REASONS[e.key]}`}${e.key === 'yield' && e.combo > 1 ? ` x${e.combo}` : ''}`, e.score < 0, e.karma);
         if (e.key === 'sitting') { if (++sat % 3 === 1 && quipAge > 2) say('sitting'); return; }
         if (e.key === 'calm') { if (++calm % 3 === 1 && quipAge > 1.5) say('calm'); return; }
+        if (e.key === 'tired') { sfx.tick(); say('tired'); return; }
+        if (e.key === 'warn') { sfx.ting(3); line(PRANKS[game.prank!.who].warn, 'me'); warned = 1; return; }
         say(LINE_OF[e.key] ?? (e.key as keyof typeof LINES), bad);
-        if (bad) { sfx.bong(); shake(); face('awkward', 1.3); } else if (e.key === 'yield') { sfx.ting(e.combo); face('touched', 1.3); } else sfx.pok();
+        if (e.key === 'redSeat') { scene.cursed = 2.4; curse(); }
+        if (bad) { sfx.bong(); shake(); face('awkward', 1.3); } else if (e.key === 'exit') sfx.ting(4); else if (e.key === 'yield') { sfx.ting(e.combo); face('touched', 1.3); } else sfx.pok();
         if (e.key === 'fastSeat') scene.lostShoe = true; else if (e.key === 'yield' || e.key === 'fakeYield') scene.lostShoe = false;
       } else if (e.kicked) sfx.bong();
     };
 
-    scene.setMode({ name: 'play', game });
+    scene.setMode({ name: 'platform' }); let boarding = false, opened = false, came = false, rushKey = '', rushLive = '';
+    // ก่อนเข้าโบกี้: รัวปุ่มพุ่งแข่งกับคนทั้งชานชาลา
+    tapRush.current = () => {
+      if (!boarding) return; if (rush.t < BOARD.ready) { rush.skip(); return; } const r = rush.tap(), at = scene.headOf('me');
+      if (r === 'go') { sfx.pok(); shake(); scene.nudge(); }
+      else if (r === 'bump') { sfx.bong(); shake(); if (at) { const me = ++id; setPops([{ id: me, text: LINES.bump[0], bad: true, x: innerWidth / 2, y: at.y - 10 }]); setTimeout(() => setPops(p => p.filter(q => q.id !== me)), 1300); } }
+    };
     scene.onFrame = dt => {
+      if (!begun.current) {
+        if (!boardingRef.current) return; if (!boarding) { boarding = true; seenClip = true; } if (!came && rush.t > -0.3) { came = true; sfx.whoosh(); }
+        rush.tick(dt); trainSound(rush.t < -1.2 ? 0 : Math.max(0, Math.min(1, 1 - rush.t / BOARD.stop)), dt);
+        if (!opened && rush.t > BOARD.open - 0.7) { opened = true; sfx.chime(); sfx.door(); }
+        const cut = CLIP.filter(([at]) => rush.t >= at).length, clip = rush.t < BOARD.ready ? cut : 0, k = `${rush.canRun}${rush.rank}${clip}`, left = Math.ceil(rush.left * 10) / 10, live = `${k}/${rush.taps}/${left}`;
+        if (k !== rushKey) { rushKey = k; if (clip) sfx.tick(); if (rush.rank) { if (gotSeat(rush.rank)) sfx.ting(6 - rush.rank); else sfx.bong(); } setTimeout(() => scene.measure(), 60); }
+        if (live !== rushLive) { rushLive = live; setRushHud({ go: rush.canRun, rank: rush.rank, clip, taps: rush.taps, left }); }
+        // ประตูปิดเต็มจอก่อน แล้วค่อยสลับฉากหลังประตู
+        if (rush.after > 1.5) setPhase('play'); if (rush.after > 1.95) { begun.current = true; game.rush(rush.rank); scene.setMode({ name: 'play', game }); }
+        return;
+      }
+      if (game.over) { stopTrain(); game.drain().forEach(handle); setHud(hudOf(game)); }
       // hitstop: หยุดภาพ 0.3 วิ ก่อนไปหน้าสรุป ถ้าโดนไล่ลงให้เห็นฉากปลิวก่อน
       if (game.over) {
         over += dt; if (over < HITSTOP) return;
-        if (game.kicked && !showed) { showed = true; setKicked(true); sfx.lose(); shake(); scene.setMode({ name: 'kicked', game }); }
-        if (over > HITSTOP + (game.kicked ? KICKED_SCENE : 0)) { scene.onFrame = undefined; if (!game.kicked) sfx.win(); done.current({ title: titleFor(game), score: game.score, yields: game.stats.yields, scolded: scolded(game.stats) }); }
+        const bad = game.kicked || game.missed || game.wrong;
+        if (!showed) { showed = true; setEnding(game.kicked ? 'โดนเชิญลงสถานีหน้า!' : game.missed ? 'เลยป้ายแล้ว!' : game.wrong ? 'ลงผิดสถานี!' : 'ลงถูกแล้ว!'); if (bad) { sfx.lose(); shake(); } else sfx.win(); if (!game.missed) scene.setMode({ name: game.kicked ? 'kicked' : 'exit', game }); else scene.face = 'panic'; }
+        if (over > HITSTOP + END_SCENE) { scene.onFrame = undefined; done.current({ title: titleFor(game), score: game.score, dest: STATIONS[game.dest].name, at: STATIONS[game.station + (game.missed ? 1 : 0)].name, target: targetFor(game.dest), mission: story.title, color: TICKET_COLOR[story.kind], ending: game.kicked ? story.kicked : game.missed ? story.missed : game.wrong ? story.wrong : story.win, yields: game.stats.yields, scolded: scolded(game.stats), warns: game.stats.warns }); }
         return;
       }
+      trainSound(scene.speed, dt);
       const before = game.time; game.tick(dt);
+      const passed = (at: number) => !game.over && before % STATION_TIME < at && game.time % STATION_TIME >= at;
+      if (passed(ANNOUNCE_AT)) { if (!notices.length) notices = [...ANNOUNCE].sort(() => Math.random() - 0.5); const text = notices.pop()!; setNotice(text); announce(text); }
+      if (passed(NEXT_AT)) { setNotice(''); sfx.chime(); announce(`สถานีต่อไป ${STATIONS[game.station + 1].name}`); }
       if (PASSING_AT.some(s => before < s && game.time >= s)) { scene.passBy(); sfx.whoosh(); if (quipAge > 1) say('nearMiss'); } game.drain().forEach(handle); quipAge += dt; faceFor -= dt;
+      if (warned && game.prank && game.prank.after > 1.1) { warned = 0; line(PRANKS[game.prank.who].sorry, 'k' + game.prank.who); }
+      if (quipAge > 3.4 && quipAge - dt <= 3.4) setQuip({ id: ++id, text: '', bad: false });
+      place(talk, scene.bodyPoint(speaker, 0.66), (talk.current?.firstElementChild?.clientWidth ?? 0) / 2);
       if (faceFor <= 0) scene.face = game.visit && !game.asleep ? 'panic' : 'normal';
       if (game.asleep && (snore -= dt) <= 0) { snore = 1.1; sfx.snore(); }
       const next = hudOf(game), key = JSON.stringify(next); if (key !== shown) { shown = key; setHud(next); }
-      place(bubble, scene.headOf('visit'), (bubble.current?.firstElementChild?.clientWidth ?? 0) / 2);
-      const timer = game.visit ?? game.offer; const above = scene.headOf('visit'); place(ring, game.visit ? above && { x: above.x, y: above.y - 34 } : game.offer ? scene.seatPoint(game.offer.seat) : null); if (timer) ring.current?.style.setProperty('--v', String(1 - timer.t / timer.ttl));
+      const above = scene.headOf('visit'); if (above) above.y = Math.max(above.y, scene.free.top + 64);
+      place(bubble, above, (bubble.current?.firstElementChild?.clientWidth ?? 0) / 2);
+      const timer = game.visit ?? game.offer; place(ring, game.offer ? scene.seatPoint(game.offer.seat) : null); if (timer) (game.visit ? bubble : ring).current?.style.setProperty('--v', String(1 - timer.t / timer.ttl));
     };
     if (new URLSearchParams(location.search).has('dev')) Object.assign(window, { seatGame: game });
-    return () => { scene.onFrame = undefined; scene.face = 'normal'; };
-  }, [game, scene]);
+    return () => { scene.onFrame = undefined; scene.face = 'normal'; stopTrain(); hush(); };
+  }, [game, rush, scene, story]);
 
   const sleepDown = useCallback(() => { press.current = { at: performance.now(), wasAsleep: game.asleep }; if (!game.asleep) game.sleep(true); }, [game]);
   // แตะสั้น = สลับหลับ/ตื่น, กดค้าง = หลับจนกว่าจะปล่อย
   const sleepUp = useCallback(() => { const { at, wasAsleep } = press.current; if (!at) return; press.current.at = 0; if (wasAsleep || performance.now() - at > 250) game.sleep(false); }, [game]);
 
   useEffect(() => {
-    const down = (e: KeyboardEvent) => { if (e.repeat) return; if (e.key === '1') game.dash(); else if (e.key === '2') game.yieldSeat(); else if (e.key === '3') sleepDown(); };
-    const up = (e: KeyboardEvent) => { if (e.key === '3') sleepUp(); };
+    const down = (e: KeyboardEvent) => { if (e.repeat || e.ctrlKey || e.metaKey || e.altKey) return; const k = e.code; if (!begun.current) { if (k === 'KeyA' || k === 'Digit1') tapRush.current(); return; } if (k === 'KeyA' || k === 'Digit1') game.dash(); else if (k === 'KeyS' || k === 'Digit2') game.yieldSeat(); else if (k === 'KeyD' || k === 'Digit3') sleepDown(); else if (k === 'KeyF' || k === 'Digit4') { if (game.prank) game.warn(); else game.getOff(); } };
+    const up = (e: KeyboardEvent) => { if (e.code === 'KeyD' || e.code === 'Digit3') sleepUp(); };
     addEventListener('keydown', down); addEventListener('keyup', up); addEventListener('blur', sleepUp);
     return () => { removeEventListener('keydown', down); removeEventListener('keyup', up); removeEventListener('blur', sleepUp); };
   }, [game, sleepDown, sleepUp]);
 
-  const st = STATIONS[hud.station], low = hud.karma <= 35;
-  const act = (fn: () => void) => ({ onPointerDown: (e: PointerEvent) => { e.preventDefault(); fn(); }, onClick: (e: { detail: number }) => { if (e.detail === 0) fn(); } });
-  const btn = 'chunk-btn flex min-h-[92px] flex-1 flex-col items-center justify-center px-1 leading-tight [@media(max-height:520px)]:min-h-[64px]';
+  const low = hud.karma <= 35, target = targetFor(game.dest);
+  const sleepToggle = () => { sleepDown(); press.current.at = game.asleep && !press.current.wasAsleep ? 0 : 1; sleepUp(); };
 
   return (
     <>
       <div ref={stage} className="pointer-events-none absolute inset-0 z-10 overflow-hidden">
-        <div key={hud.station} className="absolute inset-0" aria-hidden="true">
+        {started && <div key={hud.station} className="absolute inset-0" aria-hidden="true">
           {(['l', 'r'] as const).map(s => (
             <div key={s} className={`absolute inset-y-0 w-1/2 bg-[#eceaf0] ${s === 'l' ? 'left-0 border-r-4 animate-doors-l' : 'right-0 border-l-4 animate-doors-r'} border-ink`}>
               <div className="absolute inset-x-[18%] top-[30%] h-[26%] bg-[#79bfe0]" style={{ clipPath: s === 'l' ? 'polygon(0 0,60% 0,100% 28%,100% 72%,60% 100%,0 100%)' : 'polygon(100% 0,40% 0,0 28%,0 72%,40% 100%,100% 100%)' }} />
               <div className="absolute inset-x-0 top-[62%] h-7 bg-violet" /><div className="absolute inset-x-0 top-[calc(62%+28px)] h-2 bg-gold" />
             </div>
           ))}
-        </div>
-        <div ref={ring} hidden={!hud.busy || kicked} className="absolute top-0 left-0"><i className="absolute -top-14 -left-7 block size-14 rounded-full border-4 border-ink" style={{ background: 'radial-gradient(closest-side,#fffaf0 58%,#0000 60%),conic-gradient(var(--color-red) calc(var(--v,1)*1turn),#fffaf0 0)' }} /></div>
-        <div ref={bubble} hidden={!hud.bubble} className="absolute top-0 left-0"><p className="absolute bottom-0 w-max -translate-x-1/2 rounded-2xl border-3 border-ink bg-white px-3 py-0.5 font-extrabold">{hud.bubble}</p></div>
-        {pops.map(p => <b key={p.id} className={`chunky absolute animate-pop text-2xl whitespace-nowrap ${p.bad ? 'text-[#ff9d94]' : 'text-gold'}`} style={{ left: p.x, top: p.y }}>{p.text}</b>)}
-        {kicked && <p className="chunky absolute inset-x-3 top-[34%] animate-stamp text-center text-[clamp(2.2rem,10vw,4.6rem)] leading-tight text-white" role="alert">{TITLES.kicked.name}!</p>}
+        </div>}
+        <div ref={ring} hidden={!hud.offer || !!ending} className="absolute top-0 left-0"><i className="absolute -top-14 -left-7 block size-14 rounded-full border-4 border-ink" style={{ background: 'radial-gradient(closest-side,#fffaf0 58%,#0000 60%),conic-gradient(var(--color-red) calc(var(--v,1)*1turn),#fffaf0 0)' }} /></div>
+        <div ref={bubble} hidden={!hud.bubble} className="absolute top-0 left-0 z-10"><p className={`absolute bottom-0 flex w-max -translate-x-1/2 items-center gap-2 rounded-full border-4 border-ink py-1 pr-4 pl-1 text-base leading-tight font-extrabold ${hud.real ? 'bg-white' : 'bg-[#e4dcf3]'}`}><SignBadge help={hud.real} timer />{hud.bubble}</p></div>
+        <div ref={talk} hidden={!quip.text} className="absolute top-0 left-0 z-[5]" role="status"><p key={quip.id} className={`talk animate-quip ${quip.bad ? 'text-red' : ''}`}>{quip.text}</p></div>
+        {pops.map(p => <b key={p.id} className={`chunky absolute animate-pop text-xl leading-tight whitespace-nowrap ${p.bad ? 'text-[#ff9d94]' : 'text-gold'}`} style={{ left: p.x, top: p.y }}>{p.text}</b>)}
+        {ending && <p className="chunky absolute inset-x-3 top-[34%] animate-stamp text-center text-[clamp(2.2rem,10vw,4.6rem)] leading-tight text-white" role="alert">{ending}</p>}
       </div>
 
-      <header data-inset="top" className="absolute inset-x-0 top-0 z-20 mx-auto max-w-[760px] px-2.5 pt-[max(10px,env(safe-area-inset-top))] [@media(max-height:520px)]:flex [@media(max-height:520px)]:gap-2">
-        <div className="led [@media(max-height:520px)]:w-[42%] overflow-hidden rounded-xl border-4 border-ink px-3 py-1 text-led">
-          <div className="flex items-center justify-between gap-2">
-            <b className="text-xl font-extrabold whitespace-nowrap">{st.name}</b>
-            <span className="flex gap-1" aria-label={`สถานีที่ ${hud.station + 1} จาก ${STATIONS.length}`}>{STATIONS.map((s, i) => <i key={s.name} className={`size-2.5 rounded-full ${i <= hud.station ? 'bg-led' : 'bg-[#4b3a2a]'}`} />)}</span>
-          </div>
-          <p key={hud.station} className="animate-run text-base whitespace-nowrap">{st.led}</p>
-        </div>
+      <header hidden={!started} data-inset="top" className="absolute inset-x-0 top-0 z-20 mx-auto max-w-[760px] px-2.5 pt-[max(10px,env(safe-area-inset-top))] [@media(max-height:520px)]:flex [@media(max-height:520px)]:gap-2">
+        <RouteSign station={hud.station} into={hud.into} asleep={hud.asleep} />
         <div className="mt-2 flex items-stretch gap-2 [@media(max-height:520px)]:mt-0 [@media(max-height:520px)]:flex-1">
           <div className="flex min-w-0 flex-1 flex-col justify-center rounded-xl border-4 border-ink bg-paper px-2.5 py-1 leading-tight">
-            <span className="flex items-baseline justify-between gap-2"><b className="text-2xl font-extrabold tabular-nums">{hud.score.toLocaleString()}</b><small className="text-xs whitespace-nowrap">สูงสุด {Math.max(high, hud.score).toLocaleString()}</small></span>
+            <span className="flex items-center justify-between gap-1"><b className="text-2xl font-extrabold tabular-nums">{hud.score.toLocaleString()}</b><span className="flex flex-col items-end leading-tight"><small className={`rounded px-1.5 text-xs whitespace-nowrap ${hud.score >= target ? 'bg-violet text-white' : ''}`}>{hud.score >= target ? 'ถึงเป้าแล้ว' : `เป้า ${target.toLocaleString()}`}</small><small className="px-1.5 text-xs whitespace-nowrap">สูงสุด {Math.max(high, hud.score).toLocaleString()}</small></span></span>
             <span className="mt-0.5 flex items-center gap-2 text-xs"><b className="font-extrabold">Karma</b>
               <span role="meter" aria-label="Karma" aria-valuenow={hud.karma} aria-valuemin={0} aria-valuemax={100} className="h-3.5 flex-1 overflow-hidden rounded-full border-2 border-ink bg-white"><i className={`block h-full origin-left transition-transform duration-200 ${low ? 'bg-red' : 'bg-violet'}`} style={{ transform: `scaleX(${hud.karma / 100})` }} /></span>
-              <b className={`w-6 text-right font-extrabold tabular-nums ${low ? 'text-red' : ''}`}>{hud.karma}</b></span>
+              {karmaPop.by !== 0 && <b key={karmaPop.id} className={`animate-delta rounded px-1 text-sm leading-none font-extrabold ${karmaPop.by > 0 ? 'bg-[#2f8a1d] text-white' : 'bg-red text-white'}`}>{signed(karmaPop.by)}</b>}<b className={`w-6 text-right font-extrabold tabular-nums ${low ? 'text-red' : ''}`}>{hud.karma}</b></span>
           </div>
-          <div className={`grid w-[70px] place-content-center rounded-xl border-4 border-ink text-center leading-none ${hud.time <= 10 ? 'bg-red text-white' : 'bg-gold'}`}><b className="text-3xl font-extrabold tabular-nums">{hud.time}</b><small className="text-xs">วินาที</small></div>
+          <div className={`grid w-[78px] place-content-center rounded-xl border-4 border-ink text-center leading-none bg-gold`}><b className="text-2xl font-extrabold tabular-nums">{clockAt(story.clock, hud.time)}</b><small className="text-xs">เวลา</small></div>
           <button type="button" aria-label={muted ? 'เปิดเสียง' : 'ปิดเสียง'} aria-pressed={muted} onClick={() => setMuted(toggleMute())} className="grid w-12 place-content-center rounded-xl border-4 border-ink bg-paper">
             <svg viewBox="0 0 24 24" className="size-6 fill-ink" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9z" /><path className="fill-none stroke-ink stroke-2" d={muted ? 'M16 9l5 6M21 9l-5 6' : 'M16 8.5q3 3.5 0 7M18.5 6q5 6 0 12'} /></svg>
           </button>
         </div>
+        <p className="mx-auto mt-2 w-max max-w-full rounded-full border-3 border-ink bg-gold px-3 leading-snug [@media(max-height:520px)]:absolute [@media(max-height:520px)]:top-[106px] [@media(max-height:520px)]:left-2">ลงที่ <b className="font-extrabold">{STATIONS[game.dest].name}</b></p>
+        {notice && !ending && <p key={notice} className="notice animate-quip"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9v6h4l9 5V4L8 9z" /></svg>{notice}</p>}
       </header>
 
-      <footer data-inset="bottom" className="absolute inset-x-0 bottom-0 z-20 mx-auto max-w-[760px] px-2.5 pb-[max(8vh,env(safe-area-inset-bottom))] [@media(max-height:520px)]:pb-3">
-        <div className="mb-2.5 grid min-h-[56px] [@media(max-height:520px)]:mb-1 [@media(max-height:520px)]:min-h-[38px] place-items-center text-center" role="status">
-          {quip.text && <p key={quip.id} className={`animate-quip rounded-lg px-3 py-1 text-lg leading-snug font-extrabold text-balance ${quip.bad ? 'bg-red text-white' : 'bg-[#15101ce6] text-paper'}`}>{quip.text}</p>}
-        </div>
-        <div className="flex gap-2.5">
-          <button type="button" {...act(() => game.dash())} className={`${btn} bg-gold ${hud.seated ? 'opacity-45' : ''}`}><b className="text-2xl font-extrabold">พุ่งนั่ง</b><small className="text-sm">เห็นเบาะว่าง</small></button>
-          <button type="button" {...act(() => game.yieldSeat())} className={`${btn} bg-violet text-white ${hud.seated ? '' : 'opacity-45'}`}><b className="text-2xl font-extrabold">ลุกให้</b><small className="text-sm">คนที่ลำบากกว่า</small></button>
-          <button type="button" aria-pressed={hud.asleep} data-down={hud.asleep} onPointerDown={e => { e.preventDefault(); e.currentTarget.setPointerCapture(e.pointerId); sleepDown(); }} onPointerUp={sleepUp} onPointerCancel={sleepUp} onClick={e => { if (e.detail === 0) { sleepDown(); press.current.at = game.asleep && !press.current.wasAsleep ? 0 : 1; sleepUp(); } }} onContextMenu={e => e.preventDefault()}
-            className={`${btn} ${hud.asleep ? 'bg-plum text-white' : 'bg-paper'} ${hud.seated ? '' : 'opacity-45'}`}><b className="text-2xl font-extrabold">{hud.asleep ? 'คร่อก…' : 'เนียนหลับ'}</b><small className="text-sm">แตะหรือกดค้าง</small></button>
-        </div>
+      <footer hidden={!started} data-inset="bottom" className="absolute inset-x-0 bottom-0 z-20 text-center">
+        <Controls seated={hud.seated} asleep={hud.asleep} offer={hud.offer} visitor={!!hud.bubble} doors={hud.doors} prank={hud.prank} warn={() => game.warn()} dash={() => game.dash()} yieldSeat={() => game.yieldSeat()} getOff={() => game.getOff()} sleepDown={sleepDown} sleepUp={sleepUp} sleepToggle={sleepToggle} />
       </footer>
+      {phase === 'board' && (
+        <button type="button" aria-label={rushHud.clip ? 'ข้ามคลิป' : 'พุ่งเข้าประตู'} onPointerDown={e => { e.preventDefault(); tapRush.current(); }} onClick={e => { if (e.detail === 0) tapRush.current(); }} className="group absolute inset-0 z-30 touch-none text-center">
+          {rushHud.clip ? <><i className="absolute inset-x-0 top-0 h-[9%] bg-[#15101c]" /><span className="absolute inset-x-0 bottom-0 flex h-[15%] min-h-[74px] items-center justify-center bg-[#15101c] px-4"><b key={rushHud.clip} className="animate-quip text-xl leading-snug font-extrabold text-balance text-gold">{CLIP[rushHud.clip - 1][1]}</b></span><span className="absolute top-[calc(9%+12px)] right-3 rounded-full border-3 border-ink bg-paper px-4 py-2 font-extrabold">ข้าม</span></>
+            : rushHud.rank ? <span className="chunky absolute inset-x-3 top-[30%] block animate-stamp text-[clamp(2.2rem,10vw,4.6rem)] leading-tight text-white" role="alert">กดได้ {rushHud.taps} ครั้ง<br />เข้าเป็นคนที่ {rushHud.rank}<br /><span className="text-gold">{gotSeat(rushHud.rank) ? 'ได้เบาะเลย!' : 'เบาะหมดแล้ว!'}</span></span>
+            : <><span className="rush-goal"><span>กดให้ถึง <b>{RUSH_PASS}</b> ครั้ง</span><span className="rush-clock" data-low={rushHud.left < 1.6}><i style={{ transform: `scaleX(${rushHud.left / RUSH_TIME})` }} /><b>{rushHud.left.toFixed(1)} วิ</b></span></span><Thermometer taps={rushHud.taps} /><span data-inset="bottom" className="absolute inset-x-0 bottom-0 block"><span className="deck block"><span className="key key-dash key-rush" data-hot={rushHud.go} aria-disabled={!rushHud.go}><span><b>{rushHud.go ? 'รัวเลย!' : 'รอประตูเปิด'}</b><small>{gotSeat(rankFor(rushHud.taps)) ? 'ได้นั่งแล้ว รัวต่อเอาที่ 1' : `อีก ${RUSH_PASS - rushHud.taps} ครั้งได้นั่ง`}</small></span><kbd>A</kbd></span></span></span></>}
+        </button>
+      )}
+      {phase === 'ticket' && (
+        <div className="absolute inset-0 z-30">
+          <Ticket story={story} target={target} from={STATIONS[0].name} arrive={clockAt(story.clock, game.dest * STATION_TIME / 5)} dest={STATIONS[game.dest].name} />
+          <PlayButton onClick={() => { boardingRef.current = true; setPhase('board'); scene.setMode({ name: 'board', rush }); }}>ขึ้นรถ</PlayButton>
+        </div>
+      )}
     </>
   );
 }

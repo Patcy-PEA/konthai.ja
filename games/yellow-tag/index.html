@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#241a2e">
+<title>ป้ายเหลือง หลบป้า | thai.only</title>
+<meta name="description" content="เกมแปะป้ายเหลืองกะดึก หลอกป้าให้คว้าผิดชิ้น แล้วรีบแปะก่อนโดนฉก">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect y='5' width='32' height='22' fill='%23ffd60a'/><text x='16' y='22' font-size='15' font-weight='900' text-anchor='middle' fill='%23d4141c' font-family='sans-serif'>-50</text></svg>">
+<link rel="stylesheet" href="../../shared/base.css">
+<link rel="stylesheet" href="style.css">
+<script type="importmap">{"imports":{"three":"../../vendor/three.module.js"}}</script>
+</head>
+<body>
+<canvas id="view" aria-label="ชั้นของกินลดราคาในร้าน"></canvas>
+<div id="fx" aria-hidden="true"></div>
+<div id="hud" hidden>
+  <div class="clock"><b id="time">60.0</b><span>หมดกะ</span></div>
+  <div class="goals"><p><b id="saved">0</b><span id="savedMax"></span> รอด  <b id="fooled">0</b><span id="foolMax"></span> หลอก</p><p class="tags"><b id="tagNow"></b> ถัดไป <span id="tagNext"></span></p></div>
+  <div class="right"><b id="score">0</b><span id="hands"></span></div>
+</div>
+<p id="coach" hidden></p>
+<div id="now" role="status" hidden><b></b><span></span><i></i></div>
+<div id="ghost" hidden><i></i></div>
+<button id="bell" hidden disabled aria-label="กดกระดิ่ง ให้ทุกคนหันหลัง">
+  <i><svg viewBox="0 0 64 64" aria-hidden="true"><path d="M32 6a5 5 0 0 1 5 5v1.6C46 15 51 22 51 32v11l6 7v3H7v-3l6-7V32c0-10 5-17 14-19.400V11a5 5 0 0 1 5-5zM24 55h16a8 8 0 0 1-16 0z"/></svg></i>
+  <span id="bellText"></span>
+</button>
+<button id="dog" hidden><b>👉 ชี้หมา!</b><small>เร็ว เดี๋ยวมันหลบ</small></button>
+<div id="scratch" hidden aria-hidden="true"><svg viewBox="0 0 100 100" preserveAspectRatio="none"><path d="M16 -2Q25 30 4 70Q34 34 16 -2"/><path d="M38 -4Q47 39 26 92Q56 44 38 -4"/><path d="M60 -4Q69 43 48 100Q78 48 60 -4"/><path d="M84 -2Q93 39 72 90Q102 44 84 -2"/><path d="M30 44Q39 68 18 98Q48 71 30 44"/><path d="M98 30Q107 61 86 98Q116 64 98 30"/></svg></div>
+<p id="big" role="status"></p>
+<main id="start">
+  <header>
+    <h1><span class="t1">ป้ายเหลือง</span> <span class="t2"><i>หลบ</i><b>ป้า</b></span></h1>
+    <p>เซเว้นนี้ ใครหลับอด</p>
+    <button id="go" class="tag">เข้ากะ</button>
+  </header>
+  <ol>
+    <li><b>กดค้าง</b> ที่ของ ล่อให้คนยื่นมือ</li>
+    <li><b>ลากหนี</b> ตอนวงแหวนเข้าช่วงเขียว</li>
+    <li><b>ปล่อย</b> ที่อีกชิ้น ใครฉก แตะ<b>ตีมือ</b></li>
+  </ol>
+  <div class="acts"><button id="how" class="plain">กติกา</button><button id="log" class="plain">สถิติ</button></div>
+  <p id="record"></p>
+</main>
+<main id="rules" class="sheet" hidden>
+  <h2>กติกากะดึก</h2>
+  <ul>
+    <li><i>🔫</i><div><b>ล่อแล้วแปะ</b>กดค้างที่ของให้ป้ายื่นมือมา ลากหนีไปอีกชิ้นที่ไม่มีมือใคร แล้วปล่อย</div></li>
+    <li><i>🟢</i><div><b>จุดเป๊ะ</b>ลากหนีตอนวงแหวนอยู่ในช่วงเขียวเท่านั้นถึงหลอกติด เร็วไปหรือช้าไป ป้ารู้ทันแล้วมาฉก ช่วงเขียวย้ายที่ทุกครั้ง</div></li>
+    <li><i>🎯</i><div><b>ผ่านกะ</b>ใน 60 วิ แปะรอด 18 ชิ้น และหลอกให้ได้ 15 คน</div></li>
+    <li><i>⏰</i><div><b>แปะครบ 18 ชิ้น</b>ได้เวลาเพิ่ม 6 วิ แล้วเก็บแต้มต่อจนหมดเวลา</div></li>
+    <li><i>🖐️</i><div><b>โดนฉก</b>เห็นรูปมือเด้ง รีบแตะตีมือ ได้ของคืน +100 ถ้าไม่ทัน เสีย 1 วิ และโดนหัก แปะตรงๆ ไม่ได้หลอกใคร หัก 300 หลอกได้แต่ยังโดนฉก หัก 100 คูณป้าย คะแนนติดลบได้</div></li>
+    <li><i>😱</i><div><b>ล่อนานไป</b>วงแหวนเต็มเมื่อไหร่โดนคว้ามือ หัก 500 ครบ 3 ทีจบเกม</div></li>
+    <li><i>🔔</i><div><b>กระดิ่งหน้าประตู</b>หลอกครบ 8 คนกดได้ ทุกคนหันหลัง รีบแปะรัวๆ</div></li>
+    <li><i>💡</i><div><b>ไฟดับ</b>ป้ามองไม่เห็นป้าย แปะรัวๆ ได้เลย</div></li>
+    <li><i>💗</i><div><b>คนจำเป็น</b>ล่อป้าไปทางอื่น แล้วแปะในกรอบชมพู ถ้ารอดได้ +1,000</div></li>
+    <li><i>🐕</i><div><b>แก๊งหมาหน้าประตู</b>หมาแอบโผล่แว้บๆ รีบแตะ “ชี้หมา!” ให้ทัน ทุกคนหันไปดู แล้วแปะรัวๆ</div></li>
+    <li><i>🔥</i><div><b>ยิ่งนานยิ่งยาก</b>ป้าหันไวขึ้น คว้ามือไวขึ้นเรื่อยๆ ช่วงเขียวก็แคบลง</div></li>
+    <li><i>🐈</i><div><b>ห้ามแปะแมว!</b>แปะโดน แมวโดดมาข่วน หัก 200</div></li>
+  </ul>
+  <section>
+    <h3>อยากได้คะแนนเยอะ</h3>
+    <p><b>หลอกทีเดียวหลายคน ด้วยป้ายลดเยอะๆ</b></p>
+    <table><tr><th>ป้าย</th><td>20%</td><td>50%</td><td>70%</td><td>90%</td></tr><tr><th>คูณ</th><td>×1</td><td>×2</td><td>×3</td><td>×5</td></tr><tr><th>หลอก 1 คน</th><td>100</td><td>200</td><td>300</td><td>500</td></tr><tr><th>หลอก 5 คน</th><td>2,500</td><td>5,000</td><td>7,500</td><td>12,500</td></tr></table>
+    <p>ชิ่งตรงกลางช่วงเขียวเป๊ะๆ ได้อีก ×2 ส่วนหลอกติดกันไม่โดนฉก ได้คอมโบเพิ่มทีละ 10%</p>
+    <p>ป้าย 20% รีบยิงทิ้งตอนป้ามึน เก็บ 90% ไว้หลอกยกร้าน</p>
+  </section>
+  <button id="ready" class="tag stay">เข้าใจแล้ว เข้ากะ</button>
+</main>
+<main id="stats" class="sheet" hidden>
+  <h2>สถิติกะดึก</h2>
+  <dl id="totals"></dl>
+  <h3>5 รอบที่ดีที่สุด</h3>
+  <ol id="top"></ol>
+  <button id="back" class="tag">กลับ</button>
+</main>
+<main id="end" hidden>
+  <canvas id="card" role="img"></canvas>
+  <div class="acts"><button id="again" class="tag">เข้ากะอีกรอบ</button><button id="save" class="plain">เซฟใบเตือน</button><button id="log2" class="plain">สถิติ</button><button id="how2" class="plain">กติกา</button></div>
+</main>
+<nav><a href="../../" aria-label="กลับหน้ารวมเกม">‹ เกมอื่น</a><button id="mute"></button></nav>
+<script type="module" src="main.js"></script>
+</body>
+</html>

@@ -1,0 +1,123 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { createGame, titleFor, TITLES, CURE, BELL, TAGS, DOG } from '../games/yellow-tag/rules.js';
+
+const seeded = (s = 1) => () => ((s = Math.imul(s ^ (s >>> 15), 1 | s) + 0x6D2B79F5 | 0) >>> 0) / 2 ** 32;
+const run = (g, sec) => { for (let t = 0; t < sec; t += 1 / 60) g.tick(1 / 60); return g.drain(); };
+const fresh = seed => { const g = createGame({ rng: seeded(seed) }); g.darkAt = Infinity; g.catIn = 99; g.needyIn = 99; g.dogIn = 99; return g; };
+const lure = (g, slot, at = 0.5) => { g.press(slot); const goal = g.zone.lo + (g.zone.hi - g.zone.lo) * at; for (let t = 0; t < 5 && g.peak < goal && !g.over && g.holding; t += 1 / 60) g.tick(1 / 60); };
+const freeze = g => g.greedy.forEach(p => Object.assign(p, { phase: 'stunned', t: 99 }));
+
+test('แปะตรงที่ไม่มีมือใคร ของรอดถือว่าได้', () => {
+  const g = fresh(); g.press(4); freeze(g); g.release();
+  const ev = run(g, CURE + 0.1);
+  assert.equal(g.stats.saved, 1); assert.ok(ev.some(e => e.type === 'saved'));
+});
+test('แปะเฉยๆ โดยไม่หลอก โดนฉกและเสียเวลา', () => {
+  const g = fresh(); g.press(4); g.release(); run(g, 1.5);
+  assert.equal(g.stats.stolen, 1); assert.equal(g.stats.saved, 0); assert.ok(g.timeLeft < g.night.time - 2.4);
+});
+test('กดค้างแล้วลากไปแปะอีกอัน คนที่ติดกับโดนหลอก', () => {
+  const g = fresh(); lure(g, 3); const n = g.greedy.filter(p => p.phase === 'hooked').length;
+  g.move(5); run(g, 0.1); g.release(); const e = g.drain().find(e => e.type === 'stick');
+  assert.ok(n >= 3); assert.equal(e.fooled.length, n); assert.equal(e.points, n * n * 100 * e.tag.mult * (e.clutch ? 2 : 1));
+});
+test('ป้ายลดเยอะ หลอกได้คะแนนเบิ้ล แต่เกจมือสั่นไวกว่า', () => {
+  const go = tag => { const g = fresh(); g.tag = tag; g.press(3); run(g, 0.9); const d = g.danger; g.peak = (g.zone.lo + g.zone.hi) / 2; g.greedy.forEach(p => { if (p.phase === 'idle') p.phase = 'stunned'; p.t = 9; }); g.move(5); g.release(); const e = g.drain().find(x => x.type === 'stick'); return { per: e.points / e.fooled.length ** 2, d }; };
+  const low = go(TAGS[0]), high = go(TAGS[3]); assert.equal(high.per, low.per * 5 ); assert.ok(high.d > low.d);
+});
+test('ลากช้า คนตามทันแล้วฉกได้', () => {
+  const g = fresh(); g.press(3); run(g, 0.8); g.move(5); run(g, 0.9); g.release(); run(g, 1);
+  assert.equal(g.stats.stolen, 1);
+});
+test('ค้างนานเกิน โดนคว้ามือ เสียหัวใจ ครบสามแพ้', () => {
+  const g = fresh();
+  for (let i = 0; i < 3; i++) { g.press(4); run(g, 5); }
+  assert.equal(g.hearts, 0); assert.equal(g.over, true); assert.equal(g.win, false);
+});
+test('กดกริ่งได้เมื่อหลอกครบ แล้วทุกคนหันไป แปะฟรีได้', () => {
+  const g = fresh(); g.started = true; assert.equal(g.ding(), false);
+  g.bell = BELL.need; assert.equal(g.ding(), true); assert.ok(g.greedy.every(p => p.phase === 'door'));
+  g.press(4); g.release(); run(g, 1); assert.equal(g.stats.saved, 1); assert.equal(g.bell, 0);
+  run(g, BELL.time); assert.ok(g.greedy.every(p => p.phase === 'idle'));
+});
+test('ไฟดับ ไม่มีใครมองเห็นป้าย แล้วไฟมาเอง', () => {
+  const g = fresh(); g.started = true; g.darkAt = 0; run(g, 0.1); assert.ok(g.dark > 0);
+  g.press(4); g.release(); run(g, 1); assert.equal(g.stats.darkSaves, 1);
+  const ev = run(g, 4); assert.equal(g.dark, 0); assert.equal(ev.filter(e => e.type === 'light').length, 1);
+});
+test('ตีมือทันตอนยื้อ ได้ของคืน ไม่เสียเวลา แต่ต้องแปะใหม่', () => {
+  const g = fresh(); g.press(4); g.release(); run(g, 0.7); assert.equal(g.slots[4].state, 'tug');
+  g.press(4); run(g, 1); assert.equal(g.stats.slaps, 1); assert.equal(g.stats.stolen, 0); assert.equal(g.stats.saved, 0); assert.equal(g.slots[4].state, 'ready'); assert.equal(g.holding, false);
+});
+test('ใกล้คนจำเป็นก็ต้องล่อป้าก่อน ไม่งั้นโดนฉก', () => {
+  const g = fresh(); g.started = true; g.needyIn = 0; run(g, 0.1); const j = g.needy.col;
+  g.press(j); g.release(); run(g, 1.5); assert.equal(g.stats.stolen, 1); assert.equal(g.stats.helped, 0); assert.ok(g.needy && !g.needy.busy);
+  lure(g, 4); g.move(j + 3); g.release(); run(g, 1); assert.equal(g.stats.helped, 1); assert.equal(g.needy, null);
+});
+test('แปะครบได้เวลาเพิ่ม 6 วิครั้งเดียว แล้วเล่นต่อจนหมดเวลาโดยนับว่าผ่าน', () => {
+  const g = fresh(); g.stats.saved = g.night.goal - 1; g.stats.fooled = g.night.foolGoal; freeze(g); g.timeLeft = 5;
+  g.press(4); g.release(); run(g, 1); assert.ok(Math.abs(g.timeLeft - 10) < 0.1); assert.equal(g.passed, true); assert.equal(g.over, false);
+  g.press(5); g.release(); run(g, 1); assert.ok(g.timeLeft < 9.1); run(g, 10); assert.equal(g.over, true); assert.equal(g.win, true);
+});
+test('แปะแมวแล้วไม่ได้ของ', () => {
+  const g = fresh(); g.cat = { slot: 4, t: 5 }; g.press(4); g.release();
+  assert.equal(g.stats.catTag, 1); assert.equal(g.cat, null); assert.equal(g.slots[4].state, 'ready');
+});
+test('ล่อพลาดโดนหักคะแนนตามป้าย และติดลบได้', () => {
+  const g = fresh(); g.score = 5000; g.tag = TAGS[3]; g.press(4); g.release(); let ev = run(g, 1.5); assert.equal(ev.find(e => e.type === 'stolen').cut, 300); assert.equal(g.score, 4700);
+  g.press(3); ev = run(g, 6); assert.equal(ev.find(e => e.type === 'grabbed').cut, 500); assert.equal(g.score, 4200);
+  const h = fresh(); lure(h, 3); h.tag = TAGS[3]; h.greedy[4].phase = 'idle'; h.greedy[4].interest = 0; h.greedy[4].react = 0.1; h.move(5); h.release(); assert.equal(run(h, 1.5).find(e => e.type === 'stolen').cut, 500);
+  g.score = 120; g.cat = { slot: 4, t: 5 }; g.lock = 0; g.press(4); g.release(); assert.equal(g.score, -80); assert.equal(g.drain().find(e => e.type === 'catTag').cut, 200);
+});
+test('หมาโผล่แว้บๆ ชี้ทันตอนโผล่เท่านั้น ทุกคนหันไปดู แปะฟรีได้ แล้วหมากลับเอง', () => {
+  const g = fresh(); g.started = true; assert.equal(g.point(), false); g.dogIn = 0; run(g, DOG.show + 0.2); assert.equal(g.dog.up, false); assert.equal(g.point(), false); run(g, DOG.hide); assert.equal(g.dog.n, 1); assert.equal(g.point(), true); assert.equal(g.point(), false);
+  assert.ok(g.greedy.every(p => p.phase === 'dog')); g.press(4); g.release(); run(g, 1); assert.equal(g.stats.saved, 1);
+  run(g, DOG.time); assert.equal(g.dog, null); assert.ok(g.greedy.every(p => p.phase === 'idle'));
+});
+test('ยิ่งนานยิ่งยาก ล่อเท่าเดิมแต่เกจคว้ามือขึ้นไวกว่า', () => {
+  const go = at => { const g = fresh(); g.elapsed = at; g.level = 2; g.press(4); run(g, 1.2); return g.danger; };
+  assert.ok(go(55) > go(0) * 1.3);
+  const g = fresh(); g.started = true; assert.equal(run(g, 45).filter(e => e.type === 'harder').length, 2);
+});
+test('จุดเป๊ะ: ในช่วงเขียวหลอกติด กลางช่วงได้ ×2 นอกช่วงหลอกไม่ติดและโดนฉก', () => {
+  const go = at => { const g = fresh(); lure(g, 3, at); g.move(5); g.release(); const e = g.drain().find(x => x.type === 'stick'); run(g, 1.6); return { e, g }; };
+  assert.equal(go(0.5).e.clutch, true); const edge = go(0.05); assert.equal(edge.e.clutch, false); assert.ok(edge.e.fooled.length);
+  for (const [at, why] of [[-0.3, 'early'], [1.15, 'late']]) { const { e, g } = go(at); assert.equal(e.miss, why); assert.equal(e.fooled.length, 0); assert.equal(g.stats.stolen, 1); }
+});
+test('ทุกฉายาได้จริง', () => {
+  const z = { fooled: 9, maxFool: 2, saved: 9, stolen: 9, grabbed: 0, catTag: 0, clutch: 0, bells: 0, darkSaves: 0, slaps: 0, helped: 0, dogs: 0, passAt: 55 };
+  const cases = { cat: [{ catTag: 2 }], legend: [{ stolen: 0 }, true], fool5: [{ maxFool: 5 }], clutch: [{ clutch: 6 }], dark: [{ darkSaves: 5 }], bell: [{ bells: 5 }], slap: [{ slaps: 6 }], kind: [{ helped: 4 }], fast: [{ passAt: 30 }, true], hand: [{ grabbed: 3 }], dog: [{ dogs: 3 }], charity: [{ stolen: 20 }], robot: [{ fooled: 0 }], okay: [{}, true], trainee: [{}] };
+  assert.equal(Object.keys(cases).length, TITLES.length);
+  for (const [id, [s, w = false]] of Object.entries(cases)) assert.equal(titleFor({ ...z, ...s }, w), id);
+});
+
+// หุ่นเล่นแทนคน ไว้จูนความยาก: off = พลาดจังหวะจากกลางช่วงเขียวได้แค่ไหน (วินาที), drag = เวลาลาก, think = เวลาคิดต่อตา, taps = จำนวนแปะฟรีตอนเขามึน
+export function bot(seed, { hold, off = 0.2, drag, think, taps, bell = false, slap = 0 }) {
+  const rng = seeded(seed), g = createGame({ rng }), dt = 1 / 60;
+  let tug = 0; const wait = s => { for (let t = 0; t < s && !g.over; t += dt) { g.tick(dt); const u = g.slots.find(x => x.state === 'tug'); tug = u ? tug + dt : 0; if (slap && !g.holding && tug >= slap) { g.press(u.i); tug = 0; } } };
+  const ok = () => g.slots.filter(s => s.state === 'ready' && g.cat?.slot !== s.i);
+  g.started = true;
+  while (!g.over) {
+    if (bell) { g.ding(); g.point(); } const l = ok(); if (l.length < 2) { wait(0.1); continue; }
+    const to = l[Math.floor(rng() * l.length)], rest = l.filter(s => s !== to);
+    if (hold) {
+      const bait = rest.sort((a, b) => Math.abs(b.i % 3 - to.i % 3) - Math.abs(a.i % 3 - to.i % 3))[0];
+      g.press(bait.i); { const mid = (g.zone.lo + g.zone.hi) / 2; for (let t = 0; t < 4 && g.holding && !g.over && g.peak < mid; t += dt) g.tick(dt); const slip = (rng() + rng() - 1) * off; if (slip > 0) wait(slip); else g.peak = Math.max(0, g.peak + slip * 0.6); } g.move(null); wait(drag); g.move(to.i); g.release();
+      for (let k = 0; k < taps; k++) { wait(0.38); const m = ok(); const s = m[0]; if (s) { g.press(s.i); wait(0.06); g.release(); } }
+    } else { g.press(to.i); wait(0.06); g.release(); }
+    wait(think);
+  }
+  return g;
+}
+const rate = o => { let w = 0, saved = 0, time = 0, score = 0, five = 0, stolen = 0, grabbed = 0, bells = 0; for (let s = 1; s <= 300; s++) { const g = bot(s * 7919, o); w += g.win; saved += g.stats.saved; time += g.stats.passAt || 60; score += g.score; five += g.stats.maxFool >= 5; stolen += g.stats.stolen; grabbed += g.stats.grabbed; bells += g.stats.bells; } return { win: w / 300, saved: saved / 300, time: time / 300, score: Math.round(score / 300), five: five / 300, stolen: stolen / 300, grabbed: grabbed / 300, bells: bells / 300 }; };
+test('ความยาก: แปะรัวๆ แพ้ หลอกเป็นชนะ', () => {
+  const masher = rate({ hold: 0, drag: 0, think: 0.25, taps: 0 }), slapper = rate({ hold: 0, drag: 0, think: 0.3, taps: 0, slap: 0.3 });
+  const newbie = rate({ hold: 1, off: 0.8, drag: 0.4, think: 1.1, taps: 0 });
+  const player = rate({ hold: 1, off: 0.35, drag: 0.25, think: 0.6, taps: 1 });
+  const pro = rate({ hold: 1, off: 0.15, drag: 0.15, think: 0.35, taps: 2, bell: true, slap: 0.35 });
+  const hasty = rate({ hold: 1, off: 0.5, drag: 0.12, think: 0.9, taps: 1 });
+  console.table({ masher, slapper, hasty, newbie, player, pro });
+  assert.ok(masher.win < 0.05); assert.ok(slapper.win < 0.25); assert.ok(newbie.win < 0.4); assert.ok(player.win > 0.5); assert.ok(pro.win > 0.85);
+  assert.ok(pro.score > player.score && player.score > newbie.score);
+});

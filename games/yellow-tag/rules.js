@@ -1,0 +1,296 @@
+// กติกาล้วนๆ ไม่มีภาพ ไม่มีเสียง: ฉากกับเทสต์ใช้ตัวเดียวกัน
+export const NIGHT = { time: 60, goal: 18, foolGoal: 15, bonus: 6, hearts: 3 };
+export const CURE = 0.75;        // วินาทีที่ป้ายต้องรอดมือคนก่อนนับว่าได้
+export const STEAL_PENALTY = 1;  // วินาทีที่หายไปเมื่อโดนฉก
+export const TUG = 0.65;         // ช่วงยื้อของ แตะทันได้ของคืน
+export const NEEDY = ['student', 'mom', 'guard'];
+export const BELL = { need: 8, time: 2.6 };   // หลอกครบกี่คนถึงกดกริ่งได้ และหันไปนานแค่ไหน
+// โดนหักคะแนน ติดลบได้: bare = แปะตรงๆ ไม่ได้หลอกใครแล้วโดนฉก, stolen = หลอกได้บ้างแต่ยังโดนฉก (คูณตามป้าย)
+export const LOSE = { bare: 300, stolen: 100, grabbed: 500, cat: 200 };
+// จุดเป๊ะบนวงแหวน: ต้องลากหนีตอนเกจอยู่ในช่วงนี้ถึงหลอกติด core = สัดส่วนตรงกลางที่ได้ ×2
+export const PERFECT = { from: 0.3, spread: 0.3, width: [0.28, 0.2], core: 0.4 };
+// ยิ่งนานยิ่งยาก: ตัวคูณ [ต้นกะ, วิที่ 60] ของเวลาที่ป้าหันทัน ความไวคว้ามือ และเวลามึน
+export const RAMP = { full: 60, react: [1.12, 0.88], rage: [0.9, 1.5], stun: [1.12, 0.88], steps: [20, 40] };
+export const DOG = { from: 15, gap: 14, peeks: 3, show: 1.5, hide: 0.9, time: 2.8 };  // หมาโผล่แว้บๆ ที่ประตู ชี้ทันตอนโผล่ ทุกคนหันไปดู
+export const DARK = { from: 22, span: 10, time: 3.5 };
+const REFILL = 0.9, GRAB_LOCK = 1.5;
+
+// ป้ายยิ่งลดเยอะ คะแนนยิ่งเบิ้ล คนยิ่งติดกับไว (lure) และคว้ามือไว (rage)
+export const TAGS = [
+  { off: 20, mult: 1, lure: 1, rage: 1, weight: 0.36 },
+  { off: 50, mult: 2, lure: 1.1, rage: 1.1, weight: 0.36 },
+  { off: 70, mult: 3, lure: 1.25, rage: 1.3, weight: 0.19 },
+  { off: 90, mult: 5, lure: 1.5, rage: 1.65, weight: 0.09 },
+];
+
+export const FOODS = ['krapao', 'curry', 'sandwich', 'bread', 'cake', 'chips', 'soda', 'veg', 'meat', 'pea', 'beans', 'pie', 'friedrice', 'foithong', 'redcurry'];
+
+export const COL = 2.05, ROW = 1.72;
+export const slotPos = i => ({ x: (i % 3 - 1) * COL, z: Math.floor(i / 3) * ROW });
+
+export const GREEDY = [
+  { id: 'auntie', x: -1.95, back: 0, slow: 0.85, react: 0.36, fav: 'veg' },
+  { id: 'uncle', x: 0, back: 0, slow: 1.15, react: 0.58, fav: 'curry' },
+  { id: 'boss', x: 1.95, back: 0, slow: 0.95, react: 0.42, fav: 'meat' },
+  { id: 'creator', x: -1.0, back: 1, slow: 1.05, react: 0.52, fav: 'cake' },
+  { id: 'rider', x: 1.0, back: 1, slow: 0.8, react: 0.34, fav: 'krapao' },
+];
+
+export function createGame({ night = NIGHT, rng = Math.random } = {}) {
+  const pick = a => a[Math.floor(rng() * a.length)];
+  const drawTag = () => { let r = rng(); return TAGS.find(t => (r -= t.weight) < 0) ?? TAGS[0]; };
+  const g = {
+    tag: TAGS[1], next: drawTag(),
+    night, over: false, win: false, passed: false, bonused: false, started: false,
+    timeLeft: night.time, elapsed: 0, hearts: night.hearts, score: 0, combo: 0,
+    holding: false, hover: null, danger: 0, peak: 0, zone: { lo: 0, hi: 0 }, lock: 0,
+    slots: Array.from({ length: 9 }, (_, i) => ({ i, food: null, state: 'ready', t: 0 })),
+    greedy: GREEDY.map(d => ({ ...d, phase: 'idle', target: null, interest: 0, lag: 0, t: 0 })),
+    bell: 0, dark: 0, darkAt: DARK.from + rng() * DARK.span, cat: null, catIn: 14, dog: null, dogIn: DOG.from, heat: 0, level: 0, needy: null, needyIn: 7, needySeen: 0,
+    stats: { fooled: 0, maxFool: 0, best: 0, saved: 0, stolen: 0, grabbed: 0, catTag: 0, clutch: 0, missed: 0, bells: 0, darkSaves: 0, slaps: 0, helped: 0, dogs: 0, lost: 0, time: 0, passAt: 0 },
+    events: [],
+  };
+  const bag = [...FOODS];
+  for (const s of g.slots) s.food = bag.splice(Math.floor(rng() * bag.length), 1)[0];
+
+  const emit = (type, data = {}) => g.events.push({ type, ...data });
+  const hooked = () => g.greedy.filter(p => p.phase === 'hooked');
+  const free = p => Object.assign(p, { phase: 'idle', target: null, interest: 0, lag: 0, t: 0 });
+  const fine = n => { g.score -= n; g.stats.lost += n; return n; };
+  const ramp = k => RAMP[k][0] + (RAMP[k][1] - RAMP[k][0]) * g.heat, react = p => p.react * ramp('react');
+  // ป้ายลดเยอะเกจวิ่งไวกว่า ช่วงเขียวเลยกว้างขึ้นตามให้พอทันมือ
+  function newZone() {
+    const w = PERFECT.width, wide = (w[0] + (w[1] - w[0]) * g.heat) * g.tag.rage ** 0.6, lo = Math.min(PERFECT.from + rng() * PERFECT.spread, 0.95 - wide);
+    g.zone = { lo, hi: lo + wide };
+  }
+  // -1 เร็วไป, 0 นอกแกนกลางแต่ใช้ได้, 1 เป๊ะ, 2 เลยแล้ว
+  g.timing = () => {
+    const { lo, hi } = g.zone, x = g.peak; if (x < lo) return -1; if (x > hi) return 2;
+    return Math.abs(x - (lo + hi) / 2) <= (hi - lo) * PERFECT.core / 2 ? 1 : 0;
+  };
+  const canBait = i => i !== null && g.slots[i].state === 'ready' && g.cat?.slot !== i;
+
+  function finish(win) {
+    if (g.over) return;
+    g.over = true; g.win = win; g.holding = false; g.stats.time = g.elapsed;
+    emit('over', { win });
+  }
+  // แปะครบได้เวลาเพิ่ม ผ่านเงื่อนไขแล้วเล่นเก็บแต้มต่อจนหมดเวลา
+  const checkWin = () => {
+    if (!g.bonused && g.stats.saved >= night.goal) { g.bonused = true; g.timeLeft += night.bonus; emit('bonus'); }
+    if (!g.passed && g.stats.saved >= night.goal && g.stats.fooled >= night.foolGoal) { g.passed = true; g.stats.passAt = g.elapsed; emit('passed'); }
+  };
+
+  g.press = slot => {
+    if (g.over || g.lock > 0 || g.holding) return;
+    if (slot !== null && g.slots[slot].state === 'tug') return slap(slot);
+    g.started = true; g.holding = true; g.hover = slot; g.danger = 0; g.peak = 0; newZone();
+    emit('press', { slot });
+  };
+  // ตีมือคนฉก: ได้ของคืน แต่ป้ายใบนั้นเสียไปแล้ว
+  function slap(i) {
+    const s = g.slots[i], by = g.greedy.filter(p => p.phase === 'tug' && p.target === i);
+    if (s.help && g.needy) g.needy.busy = false;
+    s.state = 'ready'; s.t = 0; g.stats.slaps++; g.score += 100;
+    by.forEach(p => Object.assign(p, { phase: 'stunned', t: 1.5 })); emit('slap', { slot: i, by: by.map(p => p.id) });
+  }
+  g.move = slot => { if (g.holding) g.hover = slot; };
+  g.cancel = () => {
+    if (!g.holding) return;
+    g.holding = false; g.hover = null; g.danger = 0;
+    g.greedy.forEach(p => { if (p.phase === 'hooked' || p.phase === 'idle') free(p); });
+  };
+  g.release = () => {
+    if (!g.holding) return;
+    const j = g.hover;
+    if (j !== null && g.cat?.slot === j) {
+      g.stats.catTag++; g.combo = 0;
+      emit('catTag', { slot: j, cut: fine(LOSE.cat) }); g.cat = null; g.catIn = 9;
+      return g.cancel();
+    }
+    if (!canBait(j)) return g.cancel();
+
+    const tag = g.tag, slot = g.slots[j], fooled = [], thieves = [], runners = [];
+    const near = !!g.needy && !g.needy.busy && g.needy.col === j % 3; // ใกล้คนจำเป็น: ต้องรอดมือป้าก่อน เขาถึงได้หยิบ
+    // ชิ่งผิดจังหวะ คนที่ติดกับอยู่ไม่หลงกล กลับมาจ้องป้ายทันที
+    const timing = g.timing(), miss = (timing === -1 || timing === 2) && g.greedy.some(p => p.phase === 'hooked' && p.target !== j) ? (timing < 0 ? 'early' : 'late') : null;
+    if (miss) { g.stats.missed++; g.combo = 0; g.greedy.forEach(p => { if (p.phase === 'hooked' && p.target !== j) free(p); }); }
+    for (const p of g.greedy) {
+      if (p.phase === 'hooked' && p.target !== j) fooled.push(p);
+      else if (p.phase === 'hooked') { thieves.push(p); Object.assign(p, { phase: 'steal', t: 0.12 }); }
+      else if (p.phase === 'idle' && !g.dark) {
+        // ยังไม่ติดกับ: เห็นป้ายแล้ววิ่งมาเอง ใกล้กว่าไวกว่า
+        // คนที่กำลังมองของล่ออยู่จะหันมาช้าลง
+        const eta = react(p) + 0.17 * Math.abs(p.x - slotPos(j).x) + 0.55 * Math.min(1, p.interest);
+        if (eta < CURE) runners.push({ p, eta });
+      }
+    }
+    // คนวิ่งมาเองได้แค่คนที่ไวสุดคนเดียว ที่เหลือยังจ้องชิ้นถัดไป
+    if (!thieves.length && runners.length) {
+      const { p, eta } = runners.sort((a, b) => a.eta - b.eta)[0];
+      thieves.push(p); Object.assign(p, { phase: 'steal', target: j, t: eta });
+    }
+    slot.state = 'tagged'; slot.t = CURE; slot.tag = tag; slot.help = near;
+    if (near) g.needy.busy = true; g.tag = g.next; g.next = drawTag();
+    const n = fooled.length; slot.bare = !n;
+    fooled.forEach(p => Object.assign(p, { phase: 'stunned', t: (1.05 + 0.2 * n) * ramp('stun'), interest: 0 }));
+    const clutch = n > 0 && timing === 1;
+    let points = 0;
+    if (n) {
+      g.combo++; g.stats.fooled += n; g.bell = Math.min(BELL.need, g.bell + n); g.stats.maxFool = Math.max(g.stats.maxFool, n);
+      if (clutch) g.stats.clutch++;
+      points = Math.round(n * n * 100 * tag.mult * (clutch ? 2 : 1) * (1 + 0.1 * (g.combo - 1)));
+      g.score += points; g.stats.best = Math.max(g.stats.best, points);
+    }
+    checkWin();
+    emit('stick', { slot: j, tag, fooled: fooled.map(p => p.id), at: fooled[0]?.target ?? null, thieves: thieves.map(p => p.id), miss, clutch, points, combo: g.combo });
+    g.holding = false; g.hover = null; g.danger = 0;
+    g.greedy.forEach(p => { if (p.phase === 'idle') p.interest = 0; });
+  };
+
+  // กริ่งประตู: ทุกคนที่มือว่างหันหลังไปดู
+  const distract = (phase, t) => { g.danger = 0; g.greedy.forEach(p => { if (p.phase !== 'steal' && p.phase !== 'tug') Object.assign(p, { phase, target: null, interest: 0, lag: 0, t }); }); };
+  g.ding = () => {
+    if (g.over || !g.started || g.bell < BELL.need || g.lock > 0) return false;
+    g.bell = 0; g.stats.bells++; distract('door', BELL.time);
+    emit('ding'); return true;
+  };
+  // หมาเซเว่น: ชี้ปุ๊บ ทุกคนหันไปดูหมา
+  g.point = () => {
+    if (g.over || !g.dog?.up || g.dog.seen || g.lock > 0) return false;
+    g.dog.seen = true; g.dog.t = DOG.time; g.stats.dogs++; distract('dog', DOG.time);
+    emit('point'); return true;
+  };
+
+  function grabbed() {
+    const by = hooked().filter(p => p.target === g.hover);
+    g.hearts--; g.stats.grabbed++; g.combo = 0; g.lock = GRAB_LOCK;
+    g.holding = false; g.hover = null; g.danger = 0;
+    emit('grabbed', { by: by.map(p => p.id), cut: fine(LOSE.grabbed) });
+    g.greedy.forEach(p => { if (p.phase === 'hooked') Object.assign(p, { phase: 'pull', t: GRAB_LOCK }); else if (p.phase === 'idle') p.interest = 0; });
+    if (g.hearts <= 0) finish(g.passed);
+  }
+
+  function tickHold(dt) {
+    const bait = canBait(g.hover) ? g.hover : null;
+    for (const p of g.greedy) {
+      if (p.phase === 'idle' && bait !== null) {
+        const dist = Math.abs(p.x - slotPos(bait).x);
+        const need = p.slow * (0.34 + 0.15 * dist + 0.16 * p.back) / (g.slots[bait].food === p.fav ? 1.6 : 1);
+        p.interest += dt / need * (g.dark ? 0.5 : 1) * g.tag.lure;
+        if (p.interest >= 1) { Object.assign(p, { phase: 'hooked', target: bait, lag: 0 }); emit('hook', { id: p.id, slot: bait, fav: g.slots[bait].food === p.fav }); }
+      } else if (p.phase === 'hooked') {
+        // ลากหนีแล้วตามองตามทันเมื่อครบเวลาตอบสนองของแต่ละคน
+        if (bait !== null && bait !== p.target) { p.lag += dt; if (p.lag > react(p) + 0.18) { p.target = bait; p.lag = 0; } }
+        else p.lag = 0;
+      }
+    }
+    const near = bait === null ? 0 : hooked().filter(p => p.target === bait).length;
+    g.danger = Math.max(0, g.danger + dt * (near ? (0.26 + 0.07 * near) * g.tag.rage * ramp('rage') : -0.5));
+    // เกจหมดเกลี้ยงแล้วเริ่มจังหวะใหม่ได้โดยไม่ต้องยกนิ้ว
+    if (g.danger === 0 && g.peak) { g.peak = 0; newZone(); }
+    g.peak = Math.max(g.peak, g.danger);
+    if (g.danger >= 1) grabbed();
+  }
+
+  function tickSlots(dt) {
+    for (const s of g.slots) {
+      if (s.state === 'ready' || s.state === 'tug') continue;
+      s.t -= dt;
+      if (s.state === 'tagged' && s.t <= 0) {
+        g.stats.saved++; g.score += 50 * s.tag.mult;
+        if (g.dark) g.stats.darkSaves++;
+        const helped = s.help ? g.needy?.id : null;
+        if (helped) { g.stats.helped++; g.score += 1000; g.needy = null; g.needyIn = 8; }
+        emit('saved', { slot: s.i, helped });
+        s.state = 'gone'; s.t = REFILL; checkWin();
+      } else if (s.state === 'gone' && s.t <= 0) {
+        // ของใหม่ไม่ซ้ำกับที่วางอยู่ ชั้นจะได้ไม่จำเจ
+        s.food = pick(FOODS.filter(f => !g.slots.some(o => o.food === f))); s.state = 'ready'; s.t = 0;
+        emit('refill', { slot: s.i });
+      }
+    }
+  }
+
+  function tickPeople(dt) {
+    for (const p of g.greedy) {
+      if (p.phase === 'idle' || p.phase === 'hooked') continue;
+      p.t -= dt;
+      if (p.t > 0) continue;
+      if (p.phase === 'steal') {
+        const s = g.slots[p.target];
+        if (s.state === 'tagged') { s.state = 'tug'; Object.assign(p, { phase: 'tug', t: TUG }); emit('tug', { slot: s.i, id: p.id }); continue; }
+        Object.assign(p, { phase: 'back', t: 0.45 });
+      } else if (p.phase === 'tug') {
+        const s = g.slots[p.target];
+        if (s.state === 'tug') {
+          if (s.help && g.needy) g.needy.busy = false;
+          s.state = 'gone'; s.t = REFILL; g.stats.stolen++; g.combo = 0;
+          g.timeLeft = Math.max(0, g.timeLeft - STEAL_PENALTY);
+          emit('stolen', { slot: s.i, id: p.id, cut: fine(s.bare ? LOSE.bare : LOSE.stolen * s.tag.mult) });
+        }
+        Object.assign(p, { phase: 'back', t: 0.45 });
+      } else free(p);
+    }
+  }
+
+  function tickNeedy(dt) {
+    if (g.needy) { if (!g.needy.busy && (g.needy.t -= dt) <= 0) { emit('needyLeft', { id: g.needy.id }); g.needy = null; g.needyIn = 8; } return; }
+    if ((g.needyIn -= dt) > 0) return;
+    const n = g.needySeen++, side = n % 2 ? -1 : 1;
+    g.needy = { id: NEEDY[n % 3], side, col: side + 1, t: 9, max: 9, busy: false }; emit('needy', { id: g.needy.id });
+  }
+
+  function tickDark(dt) {
+    if (g.dark) { g.dark = Math.max(0, g.dark - dt); if (!g.dark) emit('light'); return; }
+    if (g.elapsed >= g.darkAt) { g.dark = DARK.time; g.darkAt = Infinity; emit('dark'); }
+  }
+
+  function tickDog(dt) {
+    const d = g.dog;
+    if (!d) { if ((g.dogIn -= dt) <= 0) { g.dog = { n: 0, up: true, seen: false, t: DOG.show }; emit('dog', { n: 0 }); } return; }
+    if ((d.t -= dt) > 0) return;
+    if (d.seen || (d.up && d.n + 1 >= DOG.peeks)) { g.dog = null; g.dogIn = DOG.gap; emit('dogLeft'); }
+    else if (d.up) { d.up = false; d.t = DOG.hide; }
+    else { d.n++; d.up = true; d.t = DOG.show; emit('dog', { n: d.n }); }
+  }
+
+  function tickCat(dt) {
+    if (g.cat) { if ((g.cat.t -= dt) <= 0) { g.cat = null; g.catIn = 7; emit('catLeft'); } return; }
+    if ((g.catIn -= dt) > 0) return;
+    const spots = g.slots.filter(s => s.state === 'ready' && s.i !== g.hover);
+    if (spots.length) { g.cat = { slot: pick(spots).i, t: 7 }; emit('cat', { slot: g.cat.slot }); }
+  }
+
+  g.tick = dt => {
+    if (g.over || !g.started) return;
+    g.elapsed += dt; g.timeLeft -= dt; g.lock = Math.max(0, g.lock - dt); g.heat = Math.min(1, g.elapsed / RAMP.full);
+    if (g.elapsed >= RAMP.steps[g.level]) { g.level++; emit('harder', { level: g.level }); }
+    if (g.holding) tickHold(dt);
+    if (g.over) return;
+    tickPeople(dt); tickSlots(dt); tickCat(dt); tickDog(dt); tickDark(dt); tickNeedy(dt);
+    if (g.timeLeft <= 0 && !g.over) { g.timeLeft = 0; finish(g.passed); }
+  };
+  g.drain = () => g.events.splice(0);
+  return g;
+}
+
+// ฉายาเรียงจากหายากไปหาง่าย เอาอันแรกที่เข้าเงื่อนไข
+export const TITLES = [
+  { id: 'cat', when: s => s.catTag >= 2 },
+  { id: 'legend', when: (s, w) => w && s.stolen <= 5 && !s.grabbed },
+  { id: 'clutch', when: s => s.clutch >= 6 },
+  { id: 'dark', when: s => s.darkSaves >= 5 },
+  { id: 'fast', when: (s, w) => w && s.passAt <= 32 },
+  { id: 'hand', when: s => s.grabbed >= 3 },
+  { id: 'slap', when: s => s.slaps >= 6 },
+  { id: 'kind', when: s => s.helped >= 4 },
+  { id: 'bell', when: s => s.bells >= 5 },
+  { id: 'fool5', when: s => s.maxFool >= 5 },
+  { id: 'dog', when: s => s.dogs >= 3 },
+  { id: 'charity', when: s => s.stolen >= 20 },
+  { id: 'robot', when: s => s.fooled < 5 },
+  { id: 'okay', when: (s, w) => w },
+  { id: 'trainee', when: () => true },
+];
+export const titleFor = (stats, win) => TITLES.find(t => t.when(stats, win)).id;

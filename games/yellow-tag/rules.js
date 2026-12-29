@@ -3,7 +3,7 @@
 // bully = ป้ามหาภัยเดินมาชกของ ต้องดึงออกก่อนถึง (every = เว้นกี่วิ, walk = เวลาเดินมาถึง, times = มากี่รอบต่อกะ)
 // fakes = มีป้าปลอมตัวเป็นคนจำเป็น, alert = ช่วงพิเศษที่มาเป็นรอบๆ, endless = เล่นจนมือหมดหรือเวลาหมด (gain = วิที่ได้ต่อชิ้น)
 export const NIGHTS = [
-  { n: 1, name: 'กะแรก', time: 75, goal: 10, scoreGoal: 40000, bonus: 6, hearts: 3 },
+  { n: 1, name: 'กะแรก', time: 75, goal: 10, scoreGoal: 30000, bonus: 6, hearts: 3 },
   { n: 2, name: 'สิ้นเดือน', intro: 'สิ้นเดือน! ป้ายลดเยอะมาบ่อย ป้าคว้าไวขึ้น', time: 75, goal: 12, scoreGoal: 45000, bonus: 6, hearts: 3, weights: [0.12, 0.28, 0.36, 0.24], rage: 1.15 },
   { n: 3, name: 'แมวพาเพื่อนมา', intro: 'แมวสองตัว + ป้ามหาภัย! ลากจุดเหลืองเตะป้าออก หรือแปะของกรอบทอง เรียก รปภ. ได้ครั้งเดียว', time: 75, goal: 14, scoreGoal: 50000, bonus: 6, hearts: 3, cats: 2, rage: 1.2, bully: { first: 20, every: 35, walk: 2.6, times: 2 } },
   { n: 4, name: 'ไฟติดๆ ดับๆ', intro: 'ไฟดับบ่อย + มนุษย์ลุง! ลุงมาเมื่อไหร่ แตะตีรัวๆ 3 ที', time: 75, goal: 15, scoreGoal: 55000, bonus: 6, hearts: 3, darkEvery: 14, rage: 1.2, bully: { who: 'lung', hits: 3, first: 16, every: 30, walk: 2.8, times: 2 } },

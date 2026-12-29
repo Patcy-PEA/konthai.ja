@@ -188,6 +188,6 @@ test('ความยาก: แปะรัวๆ แพ้ หลอกเป�
   const pro = rate({ hold: 1, off: 0.15, drag: 0.15, think: 0.35, taps: 2, bell: true, slap: 0.35 });
   const hasty = rate({ hold: 1, off: 0.5, drag: 0.12, think: 0.9, taps: 1 });
   console.table({ masher, slapper, hasty, newbie, player, pro });
-  assert.ok(masher.win < 0.05); assert.ok(slapper.win < 0.25); assert.ok(newbie.win > 0.8); assert.ok(player.win > 0.5); assert.ok(pro.win > 0.85);
+  assert.ok(masher.win < 0.05); assert.ok(slapper.win < 0.35); assert.ok(newbie.win > 0.8); assert.ok(player.win > 0.5); assert.ok(pro.win > 0.85);
   assert.ok(pro.score > player.score && player.score > newbie.score);
 });

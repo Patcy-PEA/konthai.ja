@@ -71,14 +71,20 @@ html, body, #root { height: 100%; overflow: hidden; overscroll-behavior: none; u
 @media (min-width: 640px) { .key { flex-direction: row; gap: 10px; min-height: 86px; text-align: left; } .key-exit { min-height: 62px; left: auto; width: 270px; } }
 @media (max-height: 520px) { .deck { max-width: 620px; padding: 16px 10px 10px; } .key { min-height: 56px; padding: 2px 6px 8px; border-radius: 16px; } .key small { display: none; } .glyph { width: 34px; height: 34px; } .glyph > * { scale: 0.75; } .key-exit { min-height: 52px; bottom: calc(100% + 8px); width: 220px; } }
 
-/* ปุ่มรัวตอนแย่งขึ้นรถ */
-.key-rush { width: 100%; min-height: 116px; text-align: center; }
-.key-rush b { font-size: 2rem; }
-.group:active .key-rush[data-hot="true"] { transform: translateY(5px); box-shadow: inset 0 5px 0 #0002, inset 0 -3px 0 var(--lip); }
-@media (max-height: 520px) { .key-rush { min-height: 64px; } .key-rush b { font-size: 1.4rem; } }
+/* ปุ่มรัวตอนแย่งขึ้นรถ: ปุ่มกลมแดงแบบตู้เกม มีฐานและขอบนูน ยุบลงตอนกด */
+.rush-pad { display: block; width: max-content; margin: 0 auto; padding-bottom: max(22px, env(safe-area-inset-bottom)); }
+.key.key-rush { flex: none; flex-direction: column; gap: 0; width: 184px; height: 184px; padding: 8px 8px 14px; border-width: 6px; border-radius: 50%; background: radial-gradient(circle at 36% 26%, #ff8d85, #e8251f 46%, #b80f15); color: #fff; text-align: center; box-shadow: inset 0 6px 0 #ffffff55, inset 0 -12px 0 #00000040, 0 14px 0 #7a0a0e, 0 14px 0 6px var(--color-ink), 0 26px 18px #0005; margin-bottom: 14px; }
+.key.key-rush b { font-size: 2rem; text-shadow: 0 2px 0 #00000055; }
+.key.key-rush small { max-width: 130px; font-size: 0.85rem; line-height: 1.2; white-space: normal; }
+.key.key-rush[aria-disabled="true"] { background: radial-gradient(circle at 36% 26%, #e8e3f0, #b9b1c8 60%, #968da8); color: var(--color-ink); box-shadow: inset 0 6px 0 #ffffff55, 0 14px 0 #6f6782, 0 14px 0 6px var(--color-ink); }
+.key.key-rush[aria-disabled="true"] b { font-size: 1.35rem; text-shadow: none; }
+.group:active .key.key-rush[data-hot="true"] { transform: translateY(11px); box-shadow: inset 0 6px 0 #0000002a, inset 0 -5px 0 #00000040, 0 3px 0 #7a0a0e, 0 3px 0 6px var(--color-ink); }
+.key.key-rush[data-hot="true"]::after { inset: -16px; border-color: var(--color-gold); border-radius: 50%; }
+.key.key-rush kbd { top: -2px; right: -2px; }
+@media (max-height: 520px) { .rush-pad { padding-bottom: 10px; } .key.key-rush { width: 104px; height: 104px; min-height: 0; padding: 4px 4px 8px; margin-bottom: 8px; } .key.key-rush b { font-size: 1.25rem; } .key.key-rush[aria-disabled="true"] b { font-size: 0.85rem; } .key.key-rush small { display: none; } }
 
 /* ปรอทวัดแรงเบียด กับป้ายเป้าและเวลา */
-.thermo { position: absolute; right: max(74px, 50% - 430px); top: calc(max(12px, env(safe-area-inset-top)) + 122px); bottom: 252px; width: 34px; max-height: 420px; }
+.thermo { position: absolute; right: max(74px, 50% - 430px); top: calc(max(12px, env(safe-area-inset-top)) + 122px); bottom: 300px; width: 34px; max-height: 420px; }
 .thermo-tube { position: absolute; inset: 0; overflow: hidden; border: 4px solid var(--color-ink); border-bottom: 0; border-radius: 17px 17px 0 0; background: linear-gradient(#cdeabf 0 34%, var(--color-paper) 34%); }
 .thermo-tube i { position: absolute; inset: 0; transform-origin: bottom; background: var(--color-red); transition: transform 0.07s linear; }
 .thermo-bulb { position: absolute; left: 50%; bottom: -52px; display: grid; place-content: center; width: 68px; height: 68px; border: 4px solid var(--color-ink); border-radius: 50%; background: var(--color-red); color: #fff; font-size: 1.9rem; font-weight: 800; line-height: 1; translate: -50% 0; font-variant-numeric: tabular-nums; }
@@ -91,7 +97,7 @@ html, body, #root { height: 100%; overflow: hidden; overscroll-behavior: none; u
 .rush-goal b { font-weight: 800; } .rush-goal > span:first-child b { color: var(--color-red); font-size: 1.9rem; }
 .rush-clock { position: relative; display: grid; place-items: center; overflow: hidden; height: 28px; border: 3px solid var(--color-ink); border-radius: 14px; background: #fff; font-size: 1rem; }
 .rush-clock i { position: absolute; inset: 0; transform-origin: left; background: var(--color-gold); } .rush-clock[data-low="true"] i { background: #ff9d94; } .rush-clock b { position: relative; }
-@media (max-height: 520px) { .thermo { top: 16px; bottom: 156px; } .rush-goal { width: 300px; padding: 2px 12px 8px; } .thermo-bulb { width: 56px; height: 56px; bottom: -44px; font-size: 1.5rem; } .thermo-scale > * { font-size: 0.7rem; line-height: 1.05; padding: 0 4px; border-width: 1px; } }
+@media (max-height: 520px) { .thermo { top: 16px; bottom: 170px; } .rush-goal { width: 300px; padding: 2px 12px 8px; } .thermo-bulb { width: 56px; height: 56px; bottom: -44px; font-size: 1.5rem; } .thermo-scale > * { font-size: 0.7rem; line-height: 1.05; padding: 0 4px; border-width: 1px; } }
 
 /* กติกาหน้าแรก: เดินทีละป้ายเหมือนแผนที่สายรถไฟฟ้า */
 .how { left: 50%; bottom: calc(max(26px, env(safe-area-inset-bottom)) + 86px); z-index: 10; width: min(94vw, 540px); translate: -50% 0; overflow: hidden; border: 4px solid var(--color-ink); border-radius: 22px; background: var(--color-paper); text-align: center; }

@@ -34,7 +34,7 @@ export interface Game {
   doorsOpen: boolean; missed: boolean; wrong: boolean;
   /** ผลการแย่งขึ้นรถ: เข้าเป็นคนที่เท่าไร */
   rush(rank: number): void;
-  /** เตือนตัวป่วน */
+  /** ลุกไปเตือนตัวป่วน (เสียเบาะ) */
   warn(): void;
   dash(): void; getOff(): void; yieldSeat(): void; sleep(on: boolean): void; tick(dt: number): void; drain(): GameEvent[];
 }
@@ -80,7 +80,10 @@ export function createGame(rng: () => number = Math.random, dest = DESTINATIONS[
     },
     warn() {
       if (g.over || !g.prank || g.prank.done || g.prank.t < 0.6) return;
-      g.prank.done = 'warned'; g.asleep = false; g.stats.warns++; give('warn');
+      g.prank.done = 'warned'; g.asleep = false; g.stats.warns++;
+      // ต้องลุกจากเบาะเดินไปเตือน ที่นั่งโดนคนอื่นเสียบ
+      if (g.seat !== null) stand(newRider());
+      give('warn');
     },
     dash() {
       if (g.over || g.seat !== null) return;

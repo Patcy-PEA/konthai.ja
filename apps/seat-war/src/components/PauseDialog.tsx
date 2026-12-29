@@ -1,0 +1,20 @@
+import { useEffect, useRef } from 'react';
+
+interface Props { score: number; time: string; onResume: () => void; onRestart: () => void; onQuit: () => void }
+
+/** ป้ายพักเกมแบบเดียวกับเกมป้ายเหลือง ใช้ dialog ให้ล็อกโฟกัสและปิดด้วย Esc ได้เอง */
+export function PauseDialog({ score, time, onResume, onRestart, onQuit }: Props) {
+  const ref = useRef<HTMLDialogElement>(null);
+  useEffect(() => { ref.current?.showModal(); }, []);
+  return (
+    <dialog ref={ref} className="pause" aria-label="พักเกม" onClose={onResume}>
+      <div className="pause-sign">
+        <h2>พักแป๊บ<small>รถไฟจอดรอ (มั้ง)</small></h2>
+        <p><b>{time} น.</b><b>{score.toLocaleString()} แต้ม</b></p>
+        <button type="button" autoFocus className="pause-resume" onClick={onResume}>เล่นต่อ</button>
+        <div><button type="button" onClick={onRestart}>เริ่มใหม่</button><button type="button" className="pause-quit" onClick={onQuit}>ออกจากเกม</button></div>
+        <small>ออกหรือเริ่มใหม่ ตานี้ไม่นับคะแนน</small>
+      </div>
+    </dialog>
+  );
+}

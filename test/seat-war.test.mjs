@@ -98,3 +98,10 @@ test('เบาะแดง: ไม่ลุกโดนหนักกว่า
   const g = createGame(seeded(8)); g.rush(1); g.seats[g.seat] = { by: 'rider', who: 0 }; g.seat = RED_SEATS[0]; g.seats[g.seat] = { by: 'me' };
   until(g, () => g.visit?.real); assert.ok(RED_GROUP.includes(g.visit.who)); g.karma = 100; const ev = run(g, 5).filter(e => e.key === 'redSeat' || e.key === 'noYield'); assert.deepEqual(ev.map(e => [e.key, e.score]), [['redSeat', -300]]);
 });
+test('เตือนตอนนั่งอยู่ต้องลุกไป เบาะโดนคนอื่นนั่งแทน', () => {
+  const g = sit(5); until(g, () => g.prank && g.prank.t > 0.7); if (g.seat === null) { until(g, () => g.offer); g.dash(); }
+  const seat = g.seat; assert.notEqual(seat, null); g.warn(); assert.equal(g.seat, null); assert.equal(g.seats[seat].by, 'rider'); assert.equal(g.stats.warns, 1);
+});
+test('เกณฑ์รัวสุ่มได้: กดครบตามตัวเลขของตานั้นถึงได้นั่ง', () => {
+  for (const total of [33, 36, 39]) { assert.equal(rankFor(total - 12, total), 5); assert.equal(rankFor(total - 15, total), 6); }
+});

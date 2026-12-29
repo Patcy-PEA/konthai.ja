@@ -19,7 +19,7 @@ export function Controls({ seated, asleep, offer, visitor, doors, prank, warn, d
       </button>
       <button type="button" hidden={!prank} {...act(warn)} className="key key-exit key-warn" data-hot="true">
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9v6h4l9 5V4L8 9z" fill="currentColor" /><path d="M20 9c1.500 2 1.500 4 0 6" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" /></svg>
-        <b>เตือนตัวป่วน!</b><kbd>F</kbd>
+        <b>{seated ? 'ลุกไปเตือน!' : 'เตือนตัวป่วน!'}</b><kbd>F</kbd>
       </button>
       <div className="keys">
         <button type="button" {...act(dash)} aria-disabled={seated} data-hot={offer && !seated} className="key key-dash">

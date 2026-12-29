@@ -5,7 +5,7 @@ import { RoundedBoxGeometry } from '@rounded';
 import { RED_SEATS, RED_SIGN, PRANKS, EXTRAS, FAKES, PLAYER, TV_JOKES, WALL_STICKERS, PRIORITY, RIDERS, STATIONS, STATION_TIME, type Character, type DecoyId, type TitleId } from '../data/gameData.ts';
 import { SEATS, type Game } from '../game/engine.ts';
 import type { Rush } from '../game/rush.ts';
-import { boardPoses, buildPlatform, clipCamera, type Label, PLATFORM_X } from './platform.ts';
+import { boardPoses, dealCrowd, buildPlatform, clipCamera, type Label, PLATFORM_X } from './platform.ts';
 import { Figure, G, part, type Pose } from './figure.ts';
 
 type Panel = { c: CanvasRenderingContext2D; t: THREE.CanvasTexture; i: number };
@@ -38,7 +38,7 @@ export class TrainScene {
   private tvBox: THREE.Group[] = []; private tvs: Panel[] = []; private stickers: Panel[] = []; private tvJoke = -1;
   /** วินาทีที่เหลือของการรุมสาปส่ง */
   cursed = 0; private inClip = false;
-  private raf = 0; private last = 0; private t = 0; private since = 0; private w = 1; private h = 1; free = { top: 0, height: 1 }; private portrait = true; private ro: ResizeObserver; private seated = false; private hop = 0;
+  private raf = 0; private last = 0; private t = 0; private since = 0; private w = 1; private h = 1; free = { top: 0, height: 1 }; private portrait = true; private ro: ResizeObserver; private seated = false; private hop = 0; private prankSide = { of: null as object | null, side: 1 };
   private host: HTMLElement; private sun: THREE.DirectionalLight; private platform: (t: number, boarding: boolean) => void; private crown: THREE.Group;
 
   constructor(host: HTMLElement) {
@@ -101,6 +101,7 @@ export class TrainScene {
   }
 
   setMode(mode: Mode) {
+    if (mode.name === 'platform') dealCrowd();
     this.mode = mode; this.since = 0; this.face = 'normal'; this.lostShoe = false; this.pass = 1;
     const x0 = mode.name === 'platform' || mode.name === 'board' ? PLATFORM_X : 0; this.sun.position.x = x0 - 4; this.sun.target.position.x = x0;
     if (mode.name === 'start' || mode.name === 'play' || mode.name === 'platform') { this.me.fresh = true; this.me.root.rotation.set(0, 0, 0); const p = mode.name === 'start' ? V(seatX(2), 0, SEAT_Z) : mode.name === 'platform' ? V(PLATFORM_X, 0, 2.4) : this.standAt(); this.me.root.position.copy(p); this.seated = false; for (const f of this.figures.values()) f.root.visible = false; this.figures.forEach(f => { f.fresh = true; }); this.leaving.clear(); }
@@ -205,7 +206,9 @@ export class TrainScene {
       }
       // ตัวป่วน: อยู่ฝั่งตรงข้ามกับเรา โดนเตือนแล้วหยุด ไหว้ แล้วเดินออก
       const pk = game.prank; if (pk && pk.after < 1.7 && !game.over) {
-        const { act } = PRANKS[pk.who], side = (game.seat !== null ? game.seat < SEATS / 2 : stand.x < 0) ? 1 : -1, x = side * 2.5, T = pk.t, on = T > 0.7 && !pk.done, base: Pose = { x, z: 1.9, speed: 6, look: pk.done === 'warned' ? meAt : front, turn: 0 };
+        // ล็อกฝั่งตอนโผล่มา เราลุกไปหาแล้วตัวป่วนไม่สลับข้าง
+        if (this.prankSide.of !== pk) this.prankSide = { of: pk, side: (game.seat !== null ? game.seat < SEATS / 2 : stand.x < 0) ? 1 : -1 };
+        const { act } = PRANKS[pk.who], side = this.prankSide.side, x = side * 2.5, T = pk.t, on = T > 0.7 && !pk.done, base: Pose = { x, z: 1.9, speed: 6, look: pk.done === 'warned' ? meAt : front, turn: 0 };
         put('k' + pk.who, PRANKS[pk.who], !on ? { ...base, open: 0.4, mood: pk.done === 'warned' ? -0.7 : 0.2, hands: pk.done === 'warned' ? [0, 3.1, 0.75] : undefined }
           : act === 'hang' ? { ...base, z: 1, y: 2.35, wave: true, roll: Math.sin(T * 4) * 0.45, open: 1, mood: -0.5 }
           : act === 'dance' ? { ...base, y: Math.abs(Math.sin(T * 7)) * 0.5, turn: Math.sin(T * 3.5) * 1.1, wave: Math.sin(T * 3.5) > 0, hands: [0, 2.6, 1.1], roll: Math.sin(T * 7) * 0.18, open: 1, mood: -0.5 }
@@ -219,7 +222,8 @@ export class TrainScene {
         ? { x: seatX(game.seat!), z: SEAT_Z, sit: true, speed: 9, asleep: game.asleep, look: v ? this.figures.get(this.visitKey!)!.root.position.clone().add(V(0, 3.6, 0)) : front, open: panic ? 0.9 : 0, mood: panic ? -1 : awkward ? -0.9 : 0, shake: panic ? 1 : 0 }
         : { x: stand.x, z: stand.z, turn: this.portrait ? 0.25 : 0.5, speed: 7, pole: !awkward, look: awkward ? front : target, open: game.offer ? 0.6 : touched ? 0.3 : 0, mood: awkward ? -1 : touched ? -0.6 : 0, dizzy: awkward ? 0.5 : 0, hands: awkward ? [0, 2.4, 0.7] : undefined };
       if (this.pass < 0.8 && !kicked && !game.asleep) pose = { ...pose, open: 1, mood: -1, shake: 1 };
-      if (pk?.done === 'warned' && pk.after < 1.4 && this.figures.get('k' + pk.who)) pose = { ...pose, look: this.figures.get('k' + pk.who)!.root.position.clone().add(V(0, 3.4, 0)), asleep: false, open: 0.9, mood: 1, wave: true, pole: false };
+      // ลุกเดินไปยืนประจันหน้าตัวป่วน เสร็จแล้วค่อยเดินกลับจุดยืน
+      if (pk?.done === 'warned' && pk.after < 1.5 && this.figures.get('k' + pk.who)) { const k = this.figures.get('k' + pk.who)!.root.position; pose = { x: this.prankSide.side * 1.2, z: 2.6, turn: this.prankSide.side * 0.8, speed: 8, look: k.clone().add(V(0, 3.4, 0)), open: 0.9, mood: 1, wave: true }; showPole = false; }
       if (mode.name === 'exit') pose = { x: 13, z: stand.z, turn: 1.2, speed: 1.5, open: 0.8, wave: true };
       if (kicked) { const k = this.since; pose = { x: this.me.root.position.x + 0.4, y: Math.sin(Math.min(1, k / 1.3) * Math.PI) * 3.2, z: 3.4, speed: 9, roll: -k * 9, open: 1, dizzy: 1, wave: true }; }
     } else if (mode.name === 'platform' || mode.name === 'board') {

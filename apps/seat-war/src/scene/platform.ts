@@ -49,6 +49,15 @@ const CROWD: [string, Character, number, number][] = [
   ['r6', RIDERS[6], -4.3, 0.7], ['r7', RIDERS[7], 4.3, 0.4], ['x0', x('chef'), -5.600, 1.7], ['x1', x('genz'), 6.8, 2.9], ['x2', x('farang'), -4.4, 2.9],
 ];
 
+/** สุ่มคนรอรถใหม่: ใครยืนตรงไหน กล้องจะส่องเจอหน้าไม่ซ้ำ (ยายอยู่ที่เดิม คลิปซูมหา) */
+let crowd = CROWD;
+const shuffle = <T,>(a: T[]) => { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+export function dealCrowd() {
+  const riders = shuffle(RIDERS.map((who, i): [string, Character] => ['r' + i, who])), extras = shuffle(EXTRAS.map((who, i): [string, Character] => ['x' + i, who]));
+  let r = 0, e = 0;
+  crowd = CROWD.map(([key, who, sx, sz]) => key[0] === 'r' ? [...riders[r++], sx, sz] : key[0] === 'x' ? [...extras[e++], sx, sz] : [key, who, sx, sz]);
+}
+
 /** กล้องของคลิปเปิด: ส่องหน้าทีละคน, ซูมยาย, รถเข้า, ป้ายที่นั่งเหลือ  null = จบคลิปแล้ว */
 export function clipCamera(t: number, aspect: number): { from: THREE.Vector3; to: THREE.Vector3 } | null {
   const at = (x: number, y: number, z: number) => V(PLATFORM_X + x, y, z), wide = Math.max(1, 1 / aspect);
@@ -70,14 +79,14 @@ export function boardPoses(rush: Rush | null) {
     return { x: PLATFORM_X + a.x, z: a.z, turn: going ? Math.atan2(to.x - a.x, to.z - a.z - 0.01) : 0, speed: 16, look: going ? V(PLATFORM_X + to.x * 2, 3, -9) : V(PLATFORM_X + sx * 0.6, 3.4, 9), mood: going ? 1 : 0, open: on ? 0.9 : 0, lean: on ? 0.28 : 0, hands: on ? [0, 3, 1.1] : undefined };
   };
   const myZ = MY_Z + (-1.7 - MY_Z) * Math.min(1, rush?.at ?? 0);
-  const crowd = CROWD.map(([key, who, sx, sz], i) => ({ key, who, pose: { ...run(sx, sz, going ? crowdAt(i, rush) : 0, i), phone: !rush && i % 3 === 1 } }));
-  if (rush && t < BOARD.short) { const g = crowd[0].pose; g.shake = 0.5; g.open = 0.15; g.lean = 0.12; }
+  const people = crowd.map(([key, who, sx, sz], i) => ({ key, who, pose: { ...run(sx, sz, going ? crowdAt(i, rush) : 0, i), phone: !rush && i % 3 === 1 } }));
+  if (rush && t < BOARD.short) { const g = people[0].pose; g.shake = 0.5; g.open = 0.15; g.lean = 0.12; }
   // เบียดกัน: คนที่วิ่งอยู่โยกชนไหล่กัน ใครอยู่ใกล้เราโดนกระแทกกระเด็นออกข้าง
-  if (rush && rush.canRun) crowd.forEach(({ pose: p }, i) => {
+  if (rush && rush.canRun) people.forEach(({ pose: p }, i) => {
     if (!p.lean) return; const dx = p.x - PLATFORM_X, dz = p.z - myZ, side = dx < 0 ? -1 : 1, near = Math.max(0, 1 - Math.hypot(dx, dz) / 2.6), hit = near * rush.shove;
     p.x += Math.sin(t * 11 + i * 2) * 0.13 + side * hit * 1.7; p.y = hit * 0.9; p.roll = Math.sin(t * 11 + i * 2) * 0.12 - side * hit * 0.9; if (hit > 0.15) { p.dizzy = 1; p.mood = -1; p.hands = undefined; p.wave = true; }
   });
   const me = run(0, MY_Z, rush ? rush.at + rush.after * 1.5 : 0, 0); me.x = PLATFORM_X; me.speed = 10; if (rush?.canRun) { me.roll = Math.sin(t * 13) * 0.16; me.lean = 0.28 + rush.shove * 0.25; }
   if (!going) { me.ticket = true; me.turn = 0; } else if (rush.tripped > 0) { me.hands = [0, 3.4, 0.6]; me.dizzy = 1; me.lean = -0.25; } else if (t < BOARD.run) me.shake = 0.4;
-  return { crowd, me };
+  return { crowd: people, me };
 }

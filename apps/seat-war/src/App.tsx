@@ -37,7 +37,7 @@ export function App() {
       <div ref={host} className="absolute inset-0" aria-hidden="true" />
       {failed && <p className="absolute inset-x-6 top-1/2 text-center font-extrabold">เครื่องนี้เปิดภาพ 3D ไม่ได้ ลองเปิดด้วยเบราว์เซอร์อื่นหรืออัปเดตเบราว์เซอร์ก่อน</p>}
       {scene && screen.name === 'start' && <StartScreen scene={scene} onPlay={play} />}
-      {scene && screen.name === 'play' && <GameBoard key={screen.round} scene={scene} high={high} story={STORIES[(first + screen.round) % STORIES.length]} onEnd={end} />}
+      {scene && screen.name === 'play' && <GameBoard key={screen.round} scene={scene} high={high} story={STORIES[(first + screen.round) % STORIES.length]} onEnd={end} onRestart={play} onQuit={() => setScreen({ name: 'start' })} />}
       {scene && screen.name === 'result' && <ResultScreen scene={scene} result={screen.result} high={high} record={screen.record} onPlay={play} />}
     </main>
   );

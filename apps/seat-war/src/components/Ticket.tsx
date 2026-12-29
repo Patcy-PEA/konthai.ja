@@ -4,7 +4,7 @@ import { EXIT_WINDOW, POINTS, REASONS, SLEEP_TIP, TICKET_COLOR, type Story } fro
 /** ตั๋วก่อนขึ้นรถ: เรื่องของตานี้ + สถานีปลายทาง */
 const KEYS = Object.keys(POINTS) as (keyof typeof POINTS)[], GAIN = KEYS.filter(k => POINTS[k].score > 0), LOSE = KEYS.filter(k => POINTS[k].score < 0);
 
-export function Ticket({ story, from, dest, arrive, target }: { story: Story; from: string; dest: string; arrive: string; target: number }) {
+export function Ticket({ story, from, dest, arrive, target, car }: { car: number; story: Story; from: string; dest: string; arrive: string; target: number }) {
   const [back, setBack] = useState(false);
   return (
     <section data-inset="bottom" className="ticket absolute bottom-[calc(max(26px,env(safe-area-inset-bottom))+88px)] left-1/2 w-[min(90vw,430px)] -translate-x-1/2 animate-quip">
@@ -14,7 +14,7 @@ export function Ticket({ story, from, dest, arrive, target }: { story: Story; fr
           <span className="barcode h-11 w-20 flex-none rounded-sm" aria-hidden="true" />
         </header>
         <div className="px-5 pt-2.5 pb-4">
-          <p className="flex justify-between leading-snug"><span>ผู้ใหญ่ 1 คน</span><span>ตู้ 4</span><span>ที่นั่ง <b className="font-extrabold">แย่งเอาเอง</b></span></p>
+          <p className="flex justify-between leading-snug"><span>ผู้ใหญ่ 1 คน</span><span>ตู้ {car}</span><span>ที่นั่ง <b className="font-extrabold">แย่งเอาเอง</b></span></p>
           <dl className="mt-2 grid grid-cols-[auto_1fr] items-baseline gap-x-3 leading-tight">
             <dt>จาก</dt><dd className="m-0 text-lg font-extrabold">{from}</dd>
             <dt>ลงที่</dt><dd className="m-0 my-0.5 justify-self-start rounded-lg bg-gold px-2.5 pt-1 text-[clamp(1.6rem,7.500vw,1.95rem)] leading-snug font-extrabold whitespace-nowrap text-ink">{dest}</dd>

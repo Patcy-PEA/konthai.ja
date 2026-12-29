@@ -52,6 +52,9 @@ function flagShirt(p) {
 // ลุงซ้าย โกรธ / วัยรุ่นขวา ตาโต / ป้ากลาง แหกปาก
 const lung = pose('lung', [-1.6, 0.1, -0.5], [[-2.02, 1.02, 0.75], [-1.4, 0.68, 0.95]], { mood: 1, open: 0.25 }, { turn: 0.16, tilt: -0.14 });
 flagShirt(lung);
+// สร้อยทอง: ในเกมจมในตัวเลยเห็นเป็นเศษเหลืองๆ ไอคอนดันออกมาให้เป็นเส้นครบวง
+{ const gold = lung.body.children.filter(m => m.material?.color.getHexString() === 'f2b705'), loop = gold.find(m => m.geometry.type === 'TorusGeometry'), pendant = gold.at(-1);
+  gold.forEach(m => { m.visible = m === loop || m === pendant; }); loop.position.set(0, 1.19, 0.56); pendant.position.set(0, 0.88, 0.75); }
 // ผมข้างหัว ท้ายทอย และหนวด เป็นสีขาว (เฉพาะไอคอน)
 lung.head.children.forEach(m => { if (['2b2522', '17100c'].includes(m.material.color.getHexString())) { m.material = m.material.clone(); m.material.color.set('#f4f2ee'); } });
 pose('creator', [1.6, 0.1, -0.5], [[1.4, 0.68, 0.95], [2.0, 1.72, 0.55]], { open: 0.8 }, { turn: -0.18, tilt: 0.15 });

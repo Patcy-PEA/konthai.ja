@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState, type RefObject } from 'react'
 import { ANNOUNCE, ANNOUNCE_AT, CLIP, CURSES, INTRO_N, NEXT_AT, PRANKS, RIDERS, RUSH_SEATS, RUSH_TIME, FAKES, LINES, PASSING_AT, REASONS, targetFor, PRIORITY, STATIONS, STATION_TIME, TICKET_COLOR, type Story, type TitleId } from '../data/gameData.ts';
 import { createGame, scolded, titleFor, type Game, type GameEvent, type PointKey } from '../game/engine.ts';
 import type { Face, TrainScene } from '../scene/train.ts';
+import { PeekTicket } from './PeekTicket.tsx';
 import { PauseDialog } from './PauseDialog.tsx';
 import { PlayButton } from './PlayButton.tsx';
 import { RouteSign } from './RouteSign.tsx';
@@ -149,6 +150,11 @@ export function GameBoard({ scene, high, story, onEnd, onRestart, onQuit }: Prop
     return () => { removeEventListener('keydown', down); removeEventListener('keyup', up); removeEventListener('blur', sleepUp); };
   }, [game, pause, sleepDown, sleepUp]);
 
+  // ดูตั๋วได้ตาละครั้งเดียว เวลาหยุดระหว่างดู
+  const [peek, setPeek] = useState<'new' | 'open' | 'used'>('new');
+  const lookTicket = () => { if (game.over || pausedRef.current) return; pausedRef.current = true; setPeek('open'); press.current.at = 0; game.sleep(false); stopTrain(); hush(); };
+  const closeTicket = () => { pausedRef.current = false; setPeek('used'); };
+
   const low = hud.karma <= 35, target = goal;
   const sleepToggle = () => { sleepDown(); press.current.at = game.asleep && !press.current.wasAsleep ? 0 : 1; sleepUp(); };
 
@@ -183,7 +189,7 @@ export function GameBoard({ scene, high, story, onEnd, onRestart, onQuit }: Prop
           <MuteButton className="grid w-12 place-content-center rounded-xl border-4 border-ink bg-paper" />
         </div>
         <div className="relative mt-2 flex min-h-11 items-start justify-center [@media(max-height:520px)]:absolute [@media(max-height:520px)]:top-[106px] [@media(max-height:520px)]:left-2 [@media(max-height:520px)]:mt-0 [@media(max-height:520px)]:gap-2">
-          <p className="w-max max-w-full rounded-full border-3 border-ink bg-gold px-3 leading-snug">ลงที่ <b className="font-extrabold">{STATIONS[game.dest].name}</b></p>
+          <button type="button" disabled={peek !== 'new'} onClick={lookTicket} className="min-h-11 rounded-full border-4 border-ink bg-gold px-5 text-lg font-extrabold whitespace-nowrap disabled:bg-[#cbc4d8] disabled:text-[#46525c]">{peek === 'new' ? 'ดูตั๋ว (ครั้งเดียว)' : 'ดูตั๋วไปแล้ว'}</button>
           <button type="button" aria-label="พักเกม หรือออกจากเกม" onClick={pause} className="absolute top-0 right-0 grid h-11 w-12 place-content-center rounded-xl border-4 border-ink bg-paper [@media(max-height:520px)]:static"><svg viewBox="0 0 24 24" className="size-5 fill-current" aria-hidden="true"><path d="M6 4h4.500v16H6zM13.500 4H18v16h-4.500z" /></svg></button>
         </div>
         {notice && !ending && <p key={notice} className="notice animate-quip"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9v6h4l9 5V4L8 9z" /></svg>{notice}</p>}
@@ -192,6 +198,7 @@ export function GameBoard({ scene, high, story, onEnd, onRestart, onQuit }: Prop
       <footer hidden={!started} data-inset="bottom" className="absolute inset-x-0 bottom-0 z-20 text-center">
         <Controls seated={hud.seated} asleep={hud.asleep} offer={hud.offer} visitor={!!hud.bubble} doors={hud.doors} prank={hud.prank} warn={() => game.warn()} dash={() => game.dash()} yieldSeat={() => game.yieldSeat()} getOff={() => game.getOff()} sleepDown={sleepDown} sleepUp={sleepUp} sleepToggle={sleepToggle} />
       </footer>
+      {peek === 'open' && <PeekTicket story={told} dest={STATIONS[game.dest].name} arrive={clockAt(told.clock, game.dest * STATION_TIME / 5)} target={target} onClose={closeTicket} />}
       {paused && <PauseDialog score={hud.score} time={clockAt(told.clock, hud.time)} onResume={resume} onRestart={onRestart} onQuit={onQuit} />}
       {!started && <MuteButton className={`float-mute ${phase === 'board' ? 'under-goal' : 'on-ticket'}`} />}
       {phase === 'board' && (

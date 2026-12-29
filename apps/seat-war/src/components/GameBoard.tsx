@@ -17,7 +17,7 @@ import { announce, hush, sfx, stopTrain, trainSound } from '../utils/sound.ts';
 export interface Result { title: TitleId; score: number; dest: string; at: string; target: number; mission: string; color: string; ending: string; yields: number; scolded: number; warns: number }
 interface Props { scene: TrainScene; high: number; story: Story; onEnd: (r: Result) => void; onRestart: () => void; onQuit: () => void }
 
-/** ดูคลิปเปิดเต็มครั้งเดียว ตาต่อไปเริ่มตอนรถเข้า */
+/** ดูคลิปเปิดเต็มครั้งเดียว ตาต่อไปเริ่มที่ตัวเต็งประจำตา */
 let seenClip = false;
 const HITSTOP = 0.3, END_SCENE = 1.7;
 const LINE_OF: Partial<Record<PointKey, keyof typeof LINES>> = { caught: 'fakeSleepCaught', decoySeat: 'badSeatGrab', yield: 'yieldSuccess' };
@@ -40,7 +40,7 @@ export function GameBoard({ scene, high, story, onEnd, onRestart, onQuit }: Prop
   const [karmaPop, setKarmaPop] = useState({ id: 0, by: 0 });
   const [ending, setEnding] = useState(''), [notice, setNotice] = useState('');
   // ticket = อ่านตั๋วบนชานชาลา, board = รถเข้าแล้วแย่งกันขึ้น, play = ในโบกี้
-  const [phase, setPhase] = useState<'ticket' | 'board' | 'play'>('ticket'), started = phase === 'play', begun = useRef(false), [rush] = useState(() => createRush(seenClip ? BOARD.short : BOARD.clip, dealt.taps)), [rushHud, setRushHud] = useState({ go: false, rank: 0, clip: 0, taps: 0, left: RUSH_TIME }), tapRush = useRef(() => {}), boardingRef = useRef(false);
+  const [phase, setPhase] = useState<'ticket' | 'board' | 'play'>('ticket'), started = phase === 'play', begun = useRef(false), [rush] = useState(() => createRush(seenClip ? CLIP[1][0] : BOARD.clip, dealt.taps)), [rushHud, setRushHud] = useState({ go: false, rank: 0, clip: 0, taps: 0, left: RUSH_TIME }), tapRush = useRef(() => {}), boardingRef = useRef(false);
   const stage = useRef<HTMLDivElement>(null), bubble = useRef<HTMLDivElement>(null), ring = useRef<HTMLDivElement>(null), talk = useRef<HTMLDivElement>(null);
   const press = useRef({ at: 0, wasAsleep: false }), done = useRef(onEnd);
   useEffect(() => { done.current = onEnd; });
@@ -82,7 +82,7 @@ export function GameBoard({ scene, high, story, onEnd, onRestart, onQuit }: Prop
       } else if (e.kicked) sfx.bong();
     };
 
-    scene.setMode({ name: 'platform' }); let boarding = false, opened = false, came = false, rushKey = '', rushLive = '';
+    scene.setMode({ name: 'platform', champ: dealt.champ }); let boarding = false, opened = false, came = false, rushKey = '', rushLive = '';
     // ก่อนเข้าโบกี้: รัวปุ่มพุ่งแข่งกับคนทั้งชานชาลา
     tapRush.current = () => {
       if (!boarding) return; if (rush.t < BOARD.ready) { rush.skip(); return; } const r = rush.tap(), at = scene.headOf('me');
@@ -195,7 +195,7 @@ export function GameBoard({ scene, high, story, onEnd, onRestart, onQuit }: Prop
       {!started && <MuteButton className={`float-mute ${phase === 'board' ? 'under-goal' : 'on-ticket'}`} />}
       {phase === 'board' && (
         <button type="button" aria-label={rushHud.clip ? 'ข้ามคลิป' : 'พุ่งเข้าประตู'} onPointerDown={e => { e.preventDefault(); tapRush.current(); }} onClick={e => { if (e.detail === 0) tapRush.current(); }} className="group absolute inset-0 z-30 touch-none text-center">
-          {rushHud.clip ? <><i className="absolute inset-x-0 top-0 h-[9%] bg-[#15101c]" /><span className="absolute inset-x-0 bottom-0 flex h-[15%] min-h-[74px] items-center justify-center bg-[#15101c] px-4"><b key={rushHud.clip} className="animate-quip text-xl leading-snug font-extrabold text-balance text-gold">{CLIP[rushHud.clip - 1][1]}</b></span><span className="absolute top-[calc(9%+12px)] right-3 rounded-full border-3 border-ink bg-paper px-4 py-2 font-extrabold">ข้าม</span></>
+          {rushHud.clip ? <><i className="absolute inset-x-0 top-0 h-[9%] bg-[#15101c]" /><span className="absolute inset-x-0 bottom-0 flex h-[15%] min-h-[74px] items-center justify-center bg-[#15101c] px-4"><b key={rushHud.clip} className="animate-quip text-xl leading-snug font-extrabold text-balance text-gold">{CLIP[rushHud.clip - 1][1] || dealt.champLine}</b></span><span className="absolute top-[calc(9%+12px)] right-3 rounded-full border-3 border-ink bg-paper px-4 py-2 font-extrabold">ข้าม</span></>
             : rushHud.rank ? <span className="chunky absolute inset-x-3 top-[30%] block animate-stamp text-[clamp(2.2rem,10vw,4.6rem)] leading-tight text-white" role="alert">กดได้ {rushHud.taps} ครั้ง<br />เข้าเป็นคนที่ {rushHud.rank}<br /><span className="text-gold">{gotSeat(rushHud.rank) ? 'ได้เบาะเลย!' : 'เบาะหมดแล้ว!'}</span></span>
             : <><span className="rush-goal"><span>กดให้ถึง <b>{pass}</b> ครั้ง</span><span className="rush-clock" data-low={rushHud.left < 1.6}><i style={{ transform: `scaleX(${rushHud.left / RUSH_TIME})` }} /><b>{rushHud.left.toFixed(1)} วิ</b></span></span><Thermometer taps={rushHud.taps} total={dealt.taps} /><span data-inset="bottom" className="absolute inset-x-0 bottom-0 block"><span className="deck block"><span className="key key-dash key-rush" data-hot={rushHud.go} aria-disabled={!rushHud.go}><span><b>{rushHud.go ? 'รัวเลย!' : 'รอประตูเปิด'}</b><small>{gotSeat(rankFor(rushHud.taps, dealt.taps)) ? 'ได้นั่งแล้ว รัวต่อเอาที่ 1' : `อีก ${pass - rushHud.taps} ครั้งได้นั่ง`}</small></span><kbd>A</kbd></span></span></span></>}
         </button>

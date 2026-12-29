@@ -10,7 +10,7 @@ import { Figure, G, part, type Pose } from './figure.ts';
 
 type Panel = { c: CanvasRenderingContext2D; t: THREE.CanvasTexture; i: number };
 export type Face = 'normal' | 'panic' | 'touched' | 'awkward';
-export type Mode = { name: 'start' } | { name: 'platform' } | { name: 'board'; rush: Rush } | { name: 'play'; game: Game } | { name: 'kicked' | 'exit'; game: Game } | { name: 'result'; title: TitleId };
+export type Mode = { name: 'start' } | { name: 'platform'; champ: string } | { name: 'board'; rush: Rush } | { name: 'play'; game: Game } | { name: 'kicked' | 'exit'; game: Game } | { name: 'result'; title: TitleId };
 
 const PURPLE = '#6d35a8', DEEP = '#4a1f73', GOLD = '#e7b321', SEAT = '#ff86b3', SEAT_DARK = '#e8619a', STEEL = mat('#c3c8cf', { metalness: 0.55, roughness: 0.3 }), SEAT_GAP = 1.42, SEAT_Z = -0.35;
 export const seatX = (i: number) => (i - (SEATS - 1) / 2) * SEAT_GAP;
@@ -101,7 +101,7 @@ export class TrainScene {
   }
 
   setMode(mode: Mode) {
-    if (mode.name === 'platform') dealCrowd();
+    if (mode.name === 'platform') dealCrowd(mode.champ);
     this.mode = mode; this.since = 0; this.face = 'normal'; this.lostShoe = false; this.pass = 1;
     const x0 = mode.name === 'platform' || mode.name === 'board' ? PLATFORM_X : 0; this.sun.position.x = x0 - 4; this.sun.target.position.x = x0;
     if (mode.name === 'start' || mode.name === 'play' || mode.name === 'platform') { this.me.fresh = true; this.me.root.rotation.set(0, 0, 0); const p = mode.name === 'start' ? V(seatX(2), 0, SEAT_Z) : mode.name === 'platform' ? V(PLATFORM_X, 0, 2.4) : this.standAt(); this.me.root.position.copy(p); this.seated = false; for (const f of this.figures.values()) f.root.visible = false; this.figures.forEach(f => { f.fresh = true; }); this.leaving.clear(); }

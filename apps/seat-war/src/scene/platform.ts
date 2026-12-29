@@ -41,24 +41,25 @@ export function buildPlatform(scene: THREE.Object3D, label: Label) {
   };
 }
 
-/** คนรอรถ: [ตัวละคร, ที่ยืน x, z] ยายอยู่ไกลสุดแต่ถึงก่อนใคร */
+/** คนรอรถ: [ตัวละคร, ที่ยืน x, z] ช่องแรกคือตัวเต็งที่กล้องซูมหา */
 const x = (doll: string) => EXTRAS.find(e => e.doll === doll) ?? EXTRAS[0];
 const CROWD: [string, Character, number, number][] = [
   ['p0', PRIORITY[0], 4.6, 2.2],
   ['r0', RIDERS[0], -1.55, 0.9], ['r1', RIDERS[1], 1.6, 0.7], ['r2', RIDERS[2], -2.9, 1.7], ['r3', RIDERS[3], 2.9, 1.8], ['r4', RIDERS[4], -2.7, -0.2], ['r5', RIDERS[5], 2.8, -0.2],
-  ['r6', RIDERS[6], -4.3, 0.7], ['r7', RIDERS[7], 4.3, 0.4], ['x0', x('chef'), -5.600, 1.7], ['x1', x('genz'), 6.8, 2.9], ['x2', x('farang'), -4.4, 2.9],
+  ['r6', RIDERS[6], -4.3, 0.7], ['r7', RIDERS[7], 3.5, 0.9], ['x0', x('chef'), -5.600, 1.7], ['x1', x('genz'), 6.8, 2.9], ['x2', x('farang'), -4.4, 2.9],
 ];
 
-/** สุ่มคนรอรถใหม่: ใครยืนตรงไหน กล้องจะส่องเจอหน้าไม่ซ้ำ (ยายอยู่ที่เดิม คลิปซูมหา) */
+/** สุ่มคนรอรถใหม่: ตัวเต็งไปยืนช่องที่กล้องซูม คนอื่นสลับที่กัน */
 let crowd = CROWD;
 const shuffle = <T,>(a: T[]) => { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
-export function dealCrowd() {
-  const riders = shuffle(RIDERS.map((who, i): [string, Character] => ['r' + i, who])), extras = shuffle(EXTRAS.map((who, i): [string, Character] => ['x' + i, who]));
-  let r = 0, e = 0;
-  crowd = CROWD.map(([key, who, sx, sz]) => key[0] === 'r' ? [...riders[r++], sx, sz] : key[0] === 'x' ? [...extras[e++], sx, sz] : [key, who, sx, sz]);
+export function dealCrowd(champ: string) {
+  const riders = RIDERS.map((who, i): [string, Character] => ['r' + i, who]), extras = EXTRAS.map((who, i): [string, Character] => ['x' + i, who]);
+  const grandma: [string, Character] = ['p0', PRIORITY[0]], star = [grandma, ...riders, ...extras].find(([, who]) => who.doll === champ) ?? grandma;
+  const r = shuffle(riders.filter(a => a !== star)), e = shuffle(extras.filter(a => a !== star));
+  crowd = CROWD.map(([key, , sx, sz], i) => [...(i === 0 ? star : key[0] === 'x' ? e.pop()! : r.pop()!), sx, sz]);
 }
 
-/** กล้องของคลิปเปิด: ส่องหน้าทีละคน, ซูมยาย, รถเข้า, ป้ายที่นั่งเหลือ  null = จบคลิปแล้ว */
+/** กล้องของคลิปเปิด: ส่องหน้าทีละคน, ซูมตัวเต็ง, รถเข้า, ป้ายที่นั่งเหลือ  null = จบคลิปแล้ว */
 export function clipCamera(t: number, aspect: number): { from: THREE.Vector3; to: THREE.Vector3 } | null {
   const at = (x: number, y: number, z: number) => V(PLATFORM_X + x, y, z), wide = Math.max(1, 1 / aspect);
   if (t >= BOARD.ready) return null;

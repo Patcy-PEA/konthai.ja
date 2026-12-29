@@ -129,6 +129,7 @@ test('คืน 6: พลาดตอนผู้จัดการมอง เ
 test('คืน 7: ช่วงป้าบุก เกจวิ่งไวกว่าปกติ', () => {
   const peak = on => { const g = quiet(7); g.tag = TAGS[0]; if (on) g.alertIn = 0; run(g, 0.1); g.greedy[1].phase = 'hooked'; g.greedy[1].target = 4; g.press(4); g.greedy.forEach((p, i) => { if (i !== 1) { p.phase = 'stunned'; p.t = 99; } }); run(g, 0.5); return g.peak; };
   assert.ok(peak(true) > peak(false) * 1.3);
+  const g = quiet(7); g.alertIn = 0; const a = run(g, 0.1); assert.equal(a.find(e => e.type === 'alert')?.kind, 'rush'); assert.equal(g.tag.off, 90); assert.equal(g.next.off, 90); assert.equal(run(g, 6).find(e => e.type === 'calm')?.kind, 'rush'); assert.equal(g.alert, 0);
 });
 test('ทุกฉายาได้จริง', () => {
   const z = { fooled: 9, maxFool: 2, saved: 9, stolen: 9, grabbed: 0, catTag: 0, clutch: 0, bells: 0, darkSaves: 0, slaps: 0, helped: 0, dogs: 0, passAt: 55 };

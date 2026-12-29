@@ -99,6 +99,7 @@ function pickNight(n) {
 const passText = $('passText').innerHTML, step = d => { pickNight(night.n + d); newGame(); shop.sign.visible = false; };
 $('prev').onclick = () => step(-1); $('next').onclick = () => step(1);
 function newGame() {
+  document.body.classList.remove('rush');
   g = createGame({ night }); g.slots.forEach(s => putFood(s.i, s.food)); photo = null; photoRank = 0; wantPhoto = 0; freeze = 0; lastTick = 0; cats.forEach(c => { c.visible = c.paws.visible = false; c.rotation.set(0, 0, 0); }); dogs.forEach(d => { d.visible = false; d.k = 0; }); pointing = 0; $('scratch').hidden = true; hot = 0; bright = 1; guest = null; Object.values(guests).forEach(p => { p.root.visible = false; });
   $('savedMax').textContent = night.endless ? '' : '/' + night.goal; $('foolMax').textContent = night.endless ? '' : '/' + night.foolGoal; loadTag();
 }
@@ -108,7 +109,7 @@ function startShift() {
   coach(taught ? 'กดค้าง รอช่วงเขียว แล้วลากไปแปะอีกชิ้น' : 'กดค้างรอวงแหวนเข้าช่วงเขียว แล้วลากไปปล่อยอีกชิ้น!', taught ? 3 : 0); $('ghost').hidden = taught;
 }
 function endShift(win) {
-  playing = false; A.playMusic(false); A.tension(0); coach(''); $('ghost').hidden = true; $('bell').hidden = true; shop.sign.visible = true; if (night.endless) store.set('longest', Math.max(store.get('longest', 0), g.elapsed)); big(night.endless && !g.hearts ? 'มือหมดแล้ว!' : night.endless ? 'หมดกะ!' : win ? 'รอดกะ!' : g.hearts ? 'หมดเวลา!' : 'มือหมดแล้ว!', !win);
+  playing = false; document.body.classList.remove('rush'); A.playMusic(false); A.tension(0); coach(''); $('ghost').hidden = true; $('bell').hidden = true; shop.sign.visible = true; if (night.endless) store.set('longest', Math.max(store.get('longest', 0), g.elapsed)); big(night.endless && !g.hearts ? 'มือหมดแล้ว!' : night.endless ? 'หมดกะ!' : win ? 'รอดกะ!' : g.hearts ? 'หมดเวลา!' : 'มือหมดแล้ว!', !win);
   win ? A.sfx.win() : A.sfx.lose(); setTimeout(() => A.say(win ? L.SAY.win : L.SAY.lose, 1.1), 700);
   won = win; if (win && night.n === unlocked && NIGHTS[night.n]) { unlocked++; store.set('unlocked', unlocked); }
   $('again').textContent = night.endless ? 'เข้ากะอีกรอบ' : !win ? 'แก้มือคืนนี้' : `ต่อ${nightLabel(NIGHTS[night.n])}`;
@@ -193,7 +194,12 @@ const ON = {
   catLeft({ n }) { catOut(n); },
   tricked({ slot, cut }) { flyTo(slot, guests.fake.root.position.clone().add(new THREE.Vector3(0, 1, 0.7)), 3); A.sfx.stolen(); big(L.BIG.tricked, true); talk('fake', L.THANKS.fake, true); pop('pop minus two', `-${cut}\n-${TRICK.time} วินาที`, slotTop(slot, 1), { life: 1.4 }); if (guest) { guest.mode = 'happy'; guest.t = 1.5; } },
   scold() { pop('pop minus', `ผู้จัดการเห็น! -${SCOLD} วิ`, slotTop(4, 1.4), { life: 1.4 }); },
-  alert({ type }) { big(L.BIG[type], true); A.sfx.tug(); },
+  alert({ kind }) {
+    big(L.BIG[kind], true); A.sfx.tug(); if (kind !== 'rush') return;
+    document.body.classList.add('rush'); loadTag(); A.playMusic(true, true); A.sfx.grabbed(); A.say(L.SAY.rush, 1.3, 1.5); shake = 0.35; if (!calm) navigator.vibrate?.([50, 40, 50, 40, 90]);
+    [...GREEDY].sort(() => Math.random() - 0.5).slice(0, 3).forEach((d, i) => setTimeout(() => talk(d.id, pick(L.HYPE[90]), true), 150 + i * 260));
+  },
+  calm({ kind }) { if (kind !== 'rush') return; document.body.classList.remove('rush'); loadTag(); A.playMusic(true, !!hot); },
   bonus() { A.sfx.helped(); $('time').parentElement.classList.add('plus'); setTimeout(() => $('time').parentElement.classList.remove('plus'), 1600); big(`แปะครบ! +${night.bonus} วิ`); coach(g.stats.fooled >= night.foolGoal ? 'ผ่านกะแล้ว! หลอกเก็บแต้มต่อจนหมดเวลา' : `เหลือหลอกอีก ${night.foolGoal - g.stats.fooled} คนถึงผ่านกะ`, 3.5); if (g.timeLeft > 15) { hot = 0; A.playMusic(true); } },
   passed() { coach('ผ่านกะแล้ว! หลอกเก็บแต้มต่อจนหมดเวลา', 3.5); },
   over({ win }) { endShift(win); },
@@ -215,7 +221,9 @@ canvas.addEventListener('contextmenu', e => e.preventDefault());
 
 /* ---------- วาดแต่ละเฟรม ---------- */
 const look = new THREE.Vector3(), reachTo = new THREE.Vector3(), handGoal = new THREE.Vector3(), armEnd = new THREE.Vector3(), dir = new THREE.Vector3(), Y = new THREE.Vector3(0, 1, 0);
+let surge = 0;
 function drawPeople(dt, t) {
+  surge += ((playing && g.alert > 0 && night.alert.type === 'rush' ? 1 : 0) - surge) * (1 - Math.exp(-7 * dt));
   GREEDY.forEach((d, i) => {
     const p = people[d.id], r = g.greedy[i], o = { look: look.copy(glove.position) };
     if (r.target !== null && r.phase !== 'idle') { const q = slotPos(r.target); reachTo.set(q.x + (i - 2) * 0.2, 0.95, q.z - 0.1 + (i % 2) * 0.24); o.reach = { to: reachTo, side: q.x + (i - 2) * 0.01 >= p.root.position.x ? 1 : -1 }; o.lean = 0.34 + q.z * 0.1; }
@@ -227,6 +235,9 @@ function drawPeople(dt, t) {
     if (r.phase === 'stunned') { const late = r.t < 0.7; reachTo.y = 0.36; o.look = look.set(p.root.position.x, 0, 4); Object.assign(o, late ? { reach: null, lean: 0.05, mood: 1, dizzy: 0.7 } : { lean: (o.lean ?? 0) + 0.16, dizzy: 1, open: 0.7, speed: 20 }); }
     if (r.phase === 'pull') Object.assign(o, { reach: { to: reachTo.copy(glove.position).setX(glove.position.x + (i - 2) * 0.14), both: true }, lean: 0.1, open: 1, mood: 1, speed: 24, shake: 1 });
     if (r.phase === 'door' || r.phase === 'dog') Object.assign(o, { spin: Math.PI * (i % 2 ? 1 : -1), reach: null, open: 0.3 });
+    // ป้าบุก: ทั้งแก๊งดันเข้ามาชิดเคาน์เตอร์ กระเด้งรัวๆ
+    p.root.position.z = (d.back ? -2.75 : -1.6) + surge * 0.45; p.root.position.y = (d.back ? 0.62 : 0) + (calm ? 0 : surge * Math.abs(Math.sin(t * 12 + i * 1.3)) * 0.22);
+    if (surge > 0.5 && r.phase === 'idle') Object.assign(o, { lean: 0.3, open: 0.9, mood: 0.8, speed: 18 });
     p.update(dt, t, o);
   });
   if (guest) {
@@ -275,7 +286,7 @@ function drawHud() {
   $('bellText').textContent = away > 0 ? `แปะรัวๆ! ${away.toFixed(1)}` : g.bell >= BELL.need ? 'กดให้ทุกคนหันหลัง!' : `หลอกอีก ${BELL.need - g.bell} คน`;
   // แถบบอกว่าตอนนี้ควรทำอะไร เหลือเวลาเท่าไหร่
   const dark = g.dark > 0; const alert = g.alert > 0 && !(away > 0 || dark); $('now').hidden = !playing || !(away > 0 || dark || alert); $('now').classList.toggle('warn', alert);
-  if (!$('now').hidden) { const [b, d, i] = $('now').children, left = alert ? g.alert / night.alert.time : away > 0 ? away / (doggo ? DOG.time : BELL.time) : g.dark / DARK.time, sec = alert ? g.alert : away > 0 ? away : g.dark, head = alert ? (night.alert.type === 'manager' ? 'ผู้จัดการมองอยู่!' : 'ป้าบุก! คว้าไวขึ้น') : doggo ? 'ทุกคนมัวแต่ดูหมา!' : away > 0 ? 'ทุกคนหันหลังแล้ว!' : 'ไฟดับ! ป้ามองไม่เห็นป้าย'; $('now').classList.toggle('dark', !alert && !(away > 0)); if (b.textContent !== head) b.textContent = head; d.textContent = `${!alert ? 'แตะของ แปะรัวๆ เลย' : night.alert.type === 'manager' ? 'ห้ามพลาด' : 'รีบชิ่งให้ไว'} ${sec.toFixed(1)}`; i.style.transform = `scaleX(${Math.min(1, left)})`; }
+  if (!$('now').hidden) { const [b, d, i] = $('now').children, left = alert ? g.alert / night.alert.time : away > 0 ? away / (doggo ? DOG.time : BELL.time) : g.dark / DARK.time, sec = alert ? g.alert : away > 0 ? away : g.dark, head = alert ? (night.alert.type === 'manager' ? 'ผู้จัดการมองอยู่!' : 'ป้าบุก! 90% ทั้งร้าน') : doggo ? 'ทุกคนมัวแต่ดูหมา!' : away > 0 ? 'ทุกคนหันหลังแล้ว!' : 'ไฟดับ! ป้ามองไม่เห็นป้าย'; $('now').classList.toggle('dark', !alert && !(away > 0)); if (b.textContent !== head) b.textContent = head; d.textContent = `${!alert ? 'แตะของ แปะรัวๆ เลย' : night.alert.type === 'manager' ? 'ห้ามพลาด' : 'คะแนน ×5 รีบชิ่ง'} ${sec.toFixed(1)}`; i.style.transform = `scaleX(${Math.min(1, left)})`; }
   const key = [g.stats.saved, g.stats.fooled, g.bell, g.score, g.hearts, late].join(); if (key === hudKey) return; hudKey = key;
   $('saved').textContent = g.stats.saved; $('fooled').textContent = g.stats.fooled; const full = g.bell >= BELL.need; if (full && $('bell').disabled && playing) { A.sfx.ready(); if (!store.get('metBell', false)) { store.set('metBell', true); coach('กระดิ่งพร้อม! กดแล้วทุกคนหันไปดูประตู', 3.5); } } $('bell').disabled = !full; $('bell').style.setProperty('--v', g.bell / BELL.need);
   $('score').textContent = g.score.toLocaleString('en-US'); $('score').classList.toggle('minus', g.score < 0); $('time').parentElement.classList.toggle('late', late);

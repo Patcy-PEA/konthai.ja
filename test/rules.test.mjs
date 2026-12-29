@@ -21,7 +21,7 @@ test('แปะเฉยๆ โดยไม่หลอก โดนฉกแล
 test('กดค้างแล้วลากไปแปะอีกอัน คนที่ติดกับโดนหลอก', () => {
   const g = fresh(); lure(g, 3); const n = g.greedy.filter(p => p.phase === 'hooked').length;
   g.move(5); run(g, 0.1); g.release(); const e = g.drain().find(e => e.type === 'stick');
-  assert.ok(n >= 3); assert.equal(e.fooled.length, n); assert.equal(e.points, n * n * 100 * e.tag.mult * (e.clutch ? 2 : 1));
+  assert.ok(n >= 3); assert.equal(e.fooled.length, n); assert.equal(e.points, n * n * 100 * e.tag.mult * (e.clutch ? 1.2 : 1));
 });
 test('ป้ายลดเยอะ หลอกได้คะแนนเบิ้ล แต่เกจมือสั่นไวกว่า', () => {
   const go = tag => { const g = fresh(); g.tag = tag; g.press(3); run(g, 0.9); const d = g.danger; g.peak = (g.zone.lo + g.zone.hi) / 2; g.greedy.forEach(p => { if (p.phase === 'idle') p.phase = 'stunned'; p.t = 9; }); g.move(5); g.release(); const e = g.drain().find(x => x.type === 'stick'); return { per: e.points / e.fooled.length ** 2, d }; };
@@ -91,7 +91,7 @@ test('ยิ่งนานยิ่งยาก ล่อเท่าเดิ�
   assert.ok(go(70) > go(0) * 1.3);
   const g = fresh(); g.started = true; assert.equal(run(g, 55).filter(e => e.type === 'harder').length, 2);
 });
-test('จุดเป๊ะ: ในช่วงเขียวหลอกติด กลางช่วงได้ ×2 นอกช่วงหลอกไม่ติดและโดนฉก', () => {
+test('จุดเป๊ะ: ในช่วงเขียวหลอกติด กลางช่วงได้โบนัส นอกช่วงหลอกไม่ติดและโดนฉก', () => {
   const go = at => { const g = fresh(); lure(g, 3, at); g.move(5); g.release(); const e = g.drain().find(x => x.type === 'stick'); run(g, 1.6); return { e, g }; };
   assert.equal(go(0.5).e.clutch, true); const edge = go(0.05); assert.equal(edge.e.clutch, false); assert.ok(edge.e.fooled.length);
   for (const [at, why] of [[-0.3, 'early'], [1.15, 'late']]) { const { e, g } = go(at); assert.equal(e.miss, why); assert.equal(e.fooled.length, 0); assert.equal(g.stats.stolen, 1); }

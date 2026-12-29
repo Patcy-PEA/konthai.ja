@@ -73,7 +73,7 @@
     <h3>อยากได้คะแนนเยอะ</h3>
     <p><b>หลอกทีเดียวหลายคน ด้วยป้ายลดเยอะๆ</b></p>
     <table><tr><th>ป้าย</th><td>20%</td><td>50%</td><td>70%</td><td>90%</td></tr><tr><th>คูณ</th><td>×1</td><td>×2</td><td>×3</td><td>×5</td></tr><tr><th>หลอก 1 คน</th><td>100</td><td>200</td><td>300</td><td>500</td></tr><tr><th>หลอก 5 คน</th><td>2,500</td><td>5,000</td><td>7,500</td><td>12,500</td></tr></table>
-    <p>ชิ่งตรงกลางช่วงเขียวเป๊ะๆ ได้อีก ×2 ส่วนหลอกติดกันไม่โดนฉก ได้คอมโบเพิ่มทีละ 10%</p>
+    <p>ชิ่งตรงกลางช่วงเขียวเป๊ะๆ ได้อีก ×1.2 ส่วนหลอกติดกันไม่โดนฉก ได้คอมโบเพิ่มทีละ 10%</p>
     <p>ป้าย 20% รีบยิงทิ้งตอนป้ามึน เก็บ 90% ไว้หลอกยกร้าน</p>
   </section>
   <div class="acts"><button id="rulesBack" class="plain">กลับ</button><button id="ready" class="tag stay">เข้าใจแล้ว เข้ากะ</button></div>
@@ -89,17 +89,22 @@
   <div class="acts"><button id="back" class="tag">กลับ</button></div>
 </main>
 <main id="pause" hidden>
-  <h2>พักกะแป๊บ</h2>
-  <button id="resume" class="tag">เล่นต่อ</button>
-  <button id="restart" class="plain">เริ่มกะใหม่</button>
-  <button id="quit" class="plain">ออกจากกะ</button>
-  <p>ถ้าออกหรือเริ่มใหม่ กะนี้ไม่นับคะแนน</p>
+  <div class="sign">
+    <h2>พักแป๊บ<small>เดี๋ยวพนักงานกลับมา (มั้ง)</small></h2>
+    <p id="pauseInfo"></p>
+    <button id="resume"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3.5v17L20.5 12z"/></svg>เล่นต่อ</button>
+    <div class="two">
+      <button id="restart"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5V1L6.5 6 12 11V7.6a5.7 5.7 0 1 1-5.7 5.7H3.7A8.3 8.3 0 1 0 12 5z"/></svg>เริ่มใหม่</button>
+      <button id="quit"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 3h10v5h-2.6V5.6H6.6v12.8h4.8V16H14v5H4zM15.5 7.5 21 12l-5.5 4.5v-3.2H9.5v-2.6h6z"/></svg>ออกจากกะ</button>
+    </div>
+    <small>ออกหรือเริ่มใหม่ กะนี้ไม่นับคะแนน</small>
+  </div>
 </main>
 <main id="end" hidden>
   <canvas id="card" role="img"></canvas>
   <div class="acts"><button id="again" class="tag">เข้ากะอีกรอบ</button><hr><button id="share" class="plain">แชร์</button><button id="save" class="plain">เซฟ</button><button id="log2" class="plain">สถิติ</button><button id="how2" class="plain">กติกา</button></div>
 </main>
-<nav><button id="hold">พัก</button><a href="../../" aria-label="กลับหน้ารวมเกม">‹ เกมอื่น</a><button id="mute"></button></nav>
+<nav><button id="hold" class="round" aria-label="พักเกม หรือออกจากกะ"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 4h4.5v16H6zM13.5 4H18v16h-4.5z"/></svg></button><a href="../../" aria-label="กลับหน้ารวมเกม">‹ เกมอื่น</a><button id="mute"></button></nav>
 <script type="module" src="main.js"></script>
 </body>
 </html>

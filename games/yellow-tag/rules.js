@@ -25,8 +25,8 @@ export const RUSH = { rage: 1.1, react: 0.8 }; // ช่วงป้าบุก
 export const BELL = { need: 8, time: 2.6 };   // หลอกครบกี่คนถึงกดกริ่งได้ และหันไปนานแค่ไหน
 // โดนหักคะแนน ติดลบได้: bare = แปะตรงๆ ไม่ได้หลอกใครแล้วโดนฉก, stolen = หลอกได้บ้างแต่ยังโดนฉก (คูณตามป้าย)
 export const LOSE = { bare: 300, stolen: 100, grabbed: 500, cat: 200 };
-// จุดเป๊ะบนวงแหวน: ต้องลากหนีตอนเกจอยู่ในช่วงนี้ถึงหลอกติด core = สัดส่วนตรงกลางที่ได้ ×2
-export const PERFECT = { from: 0.3, spread: 0.3, width: [0.28, 0.2], core: 0.4 };
+// จุดเป๊ะบนวงแหวน: ต้องลากหนีตอนเกจอยู่ในช่วงนี้ถึงหลอกติด core = สัดส่วนตรงกลางที่ได้โบนัส bonus เท่า
+export const PERFECT = { from: 0.3, spread: 0.3, width: [0.28, 0.2], core: 0.4, bonus: 1.2 };
 // ยิ่งนานยิ่งยาก: ตัวคูณ [ต้นกะ, ท้ายกะ] ของเวลาที่ป้าหันทัน ความไวคว้ามือ และเวลามึน
 export const RAMP = { full: 75, react: [1.12, 0.88], rage: [0.9, 1.5], stun: [1.12, 0.88], steps: [28, 52] };
 export const DOG = { from: 15, gap: 14, peeks: 3, show: 1.5, hide: 0.9, time: 2.8 };  // หมาโผล่แว้บๆ ที่ประตู ชี้ทันตอนโผล่ ทุกคนหันไปดู
@@ -169,7 +169,7 @@ export function createGame({ night = NIGHT, rng = Math.random } = {}) {
     if (n) {
       g.combo++; g.stats.fooled += n; g.bell = Math.min(BELL.need, g.bell + n); g.stats.maxFool = Math.max(g.stats.maxFool, n);
       if (clutch) g.stats.clutch++;
-      points = Math.round(n * n * 100 * tag.mult * (clutch ? 2 : 1) * (1 + 0.1 * (g.combo - 1)));
+      points = Math.round(n * n * 100 * tag.mult * (clutch ? PERFECT.bonus : 1) * (1 + 0.1 * (g.combo - 1)));
       g.score += points; g.stats.best = Math.max(g.stats.best, points);
     }
     checkWin();

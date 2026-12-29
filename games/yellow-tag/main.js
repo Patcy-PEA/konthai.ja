@@ -1,11 +1,18 @@
 import * as THREE from 'three';
-import { createGame, slotPos, COL, ROW, GREEDY, NEEDY, NIGHTS, BELL, BULLY, PRICEY, PRICEY_STOCK, TRICK, SCOLD, DARK, DOG, TITLES, titleFor } from './rules.js';
+import { createGame, slotPos, COL, ROW, GREEDY, NEEDY, NIGHTS, PERFECT, BELL, BULLY, PRICEY, PRICEY_STOCK, TRICK, SCOLD, DARK, DOG, TITLES, titleFor } from './rules.js';
 import { Person, food, eyeMat, catPaws, goldRing, makeCat, makeDog, makeHand, makeStore, mat, priceGun, yellowTag } from './models.js';
 import { drawCard } from './card.js';
 import * as A from './audio.js';
 import * as L from './lines.js';
 
-const $ = id => document.getElementById(id), pick = a => a[Math.floor(Math.random() * a.length)];
+const $ = id => document.getElementById(id);
+// สุ่มแบบสับไพ่: ใช้ครบทุกคำก่อนถึงวนใหม่ และไม่ออกซ้ำติดกัน
+const decks = new WeakMap();
+function pick(a) {
+  const d = decks.get(a) ?? { left: [], last: null }; decks.set(a, d);
+  if (!d.left.length) { d.left = [...a].sort(() => Math.random() - 0.5); if (d.left.length > 1 && d.left.at(-1) === d.last) d.left.reverse(); }
+  return (d.last = d.left.pop());
+}
 const store = { get: (k, d) => { try { return JSON.parse(localStorage.getItem('yellowtag2:' + k)) ?? d; } catch { return d; } }, set: (k, v) => { try { localStorage.setItem('yellowtag2:' + k, JSON.stringify(v)); } catch { /* โหมดส่วนตัวบางเครื่องเขียนไม่ได้ */ } } };
 const PULL = 80; // ต้องลากไกลกี่พิกเซลถึงนับว่าเตะออก
 const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -89,6 +96,13 @@ function big(text, bad) { const b = $('big'); b.textContent = text; b.className 
 function coach(text, sec = 3.6) { $('coach').textContent = text; $('coach').hidden = !text; clearTimeout(coach.t); if (text && sec) coach.t = setTimeout(() => { $('coach').hidden = true; }, sec * 1000); }
 const ring = document.createElement('div'); ring.className = 'ring'; ring.hidden = true; fx.append(ring);
 const count = document.createElement('div'); count.className = 'count'; count.hidden = true; fx.append(count);
+// เล่นด้วยนิ้ว: ยกวงแหวนลอยเหนือนิ้ว ไม่งั้นมือบังช่วงเขียว ชิดขอบบนเมื่อไหร่เลี่ยงไปข้างๆ แทน
+let finger = false;
+function gauge() {
+  const [x, y] = project(glove.position); if (!finger) return [x, y, 86];
+  const top = Math.max(150, y - 132), side = y - top < 110 ? (x < W / 2 ? 118 : -118) : 0;
+  return [THREE.MathUtils.clamp(x + side, 64, W - 64), top, 74];
+}
 const pin = document.createElement('div'); pin.className = 'need-pin'; pin.hidden = true; pin.innerHTML = '<b>♥ จำเป็น</b><small>ล่อป้าก่อน แล้วแปะ</small><u><i></i></u>'; fx.append(pin);
 const alarms = slots.map(() => { const e = document.createElement('div'); e.className = 'alarm'; e.innerHTML = '<i>🖐️</i><b>ตี!</b>'; e.hidden = true; fx.append(e); return e; });
 
@@ -118,7 +132,7 @@ function startShift() {
 }
 function endShift(win) {
   playing = false; if (!photo) wantPhoto = 0.001; document.body.classList.remove('rush'); A.playMusic(false); A.tension(0); coach(''); $('ghost').hidden = true; $('bell').hidden = true; shop.sign.visible = true; if (night.endless) store.set('longest', Math.max(store.get('longest', 0), g.elapsed)); big(night.endless && !g.hearts ? 'มือหมดแล้ว!' : night.endless ? 'หมดกะ!' : win ? 'รอดกะ!' : g.hearts ? 'หมดเวลา!' : 'มือหมดแล้ว!', !win);
-  win ? A.sfx.win() : A.sfx.lose(); setTimeout(() => A.say(win ? L.SAY.win : L.SAY.lose, 1.1), 700);
+  win ? A.sfx.win() : A.sfx.lose(); setTimeout(() => A.say(pick(win ? L.SAY.win : L.SAY.lose), 1.1), 700);
   won = win; if (win && night.n === unlocked && NIGHTS[night.n]) { unlocked++; store.set('unlocked', unlocked); }
   $('again').textContent = night.endless ? 'เข้ากะอีกรอบ' : !win ? 'แก้มือคืนนี้' : `ต่อ${nightLabel(NIGHTS[night.n])}`;
   const title = titleFor(g.stats, win), best = Math.max(store.get('best', 0), g.score), got = new Set(store.get('titles', [])); got.add(title); store.set('best', best); store.set('titles', [...got]); keepStats(title, win);
@@ -160,19 +174,20 @@ const ON = {
   stick({ slot, tag, fooled, at, thieves, miss, clutch, points, combo }) {
     const s = slots[slot], t = yellowTag(tag); t.position.set(0.1, 0.72, 0.2); t.rotation.set(0.3, -0.15, 0); s.item?.add(t); tween(0.14, k => t.scale.setScalar(2 - k)); A.sfx.stick(); loadTag(); recoil = 1; if (g.tag.off >= 70) setTimeout(() => talk(pick(GREEDY).id, pick(L.HYPE[g.tag.off] ?? L.HYPE[70])), 500);
     if (!calm) navigator.vibrate?.(18);
-    const n = fooled.length; if (miss) { big(L.BIG[miss], true); if (!taught || !store.get('metZone', false)) { store.set('metZone', true); coach('รอวงแหวนเข้าช่วงสีเขียวก่อน ค่อยลากหนีแล้วปล่อย', 4); } } if (!n) return;
+    const n = fooled.length; if (miss) { big(pick(L.BIG[miss]), true); if (!taught || !store.get('metZone', false)) { store.set('metZone', true); coach('รอวงแหวนเข้าช่วงสีเขียวก่อน ค่อยลากหนีแล้วปล่อย', 4); } } if (!n) return;
     for (const [id, o] of saying) { o.el.remove(); pops.delete(o); saying.delete(id); }
     freeze = n >= 3 && !calm ? 0.09 : 0; shake = Math.max(shake, n * 0.05); A.sfx.bonk(n);
-    big(combo >= 3 && combo % 3 === 0 ? L.BIG.combo : clutch ? L.BIG.clutch : L.BIG.fool[n]);
-    pop('pop', '+' + points.toLocaleString('en-US'), slotTop(slot, 1.2), { life: 1.1, rise: 60 }); if (tag.mult > 1) pop('pop mult', `${n} คน × ป้าย ${tag.off}% = ×${tag.mult}`, slotTop(slot, 0.4), { life: 1.2, rise: 50 });
+    const streak = combo >= 3 && combo % 3 === 0, cheer = pick(streak ? L.BIG.combo : clutch ? L.BIG.clutch : L.BIG.fool[n]); big(cheer);
+    pop('pop', '+' + points.toLocaleString('en-US'), slotTop(slot, 1.2), { life: 1.1, rise: 60 }); const from = [`${n} คน ${(n * n * 100).toLocaleString('en-US')}`, tag.mult > 1 && `ป้าย ${tag.mult}`, clutch && `เป๊ะ ${PERFECT.bonus}`, combo > 1 && `ต่อเนื่อง ${(1 + 0.1 * (combo - 1)).toFixed(1)}`].filter(Boolean); if (from.length > 1) pop('pop mult', from.join(' × '), slotTop(slot, 0.4), { life: 1.8, rise: 50 });
     if (at !== null) for (let i = 0; i < n; i++) pop('star', pick(['💥', '💫', '⭐']), slotTop(at, 1), { life: 0.8, rise: 70, dx: (i - (n - 1) / 2) * 42 });
     setTimeout(() => talk(pick(fooled), pick(L.FOOLED), true), 260);
-    if (n >= 5) A.say(L.SAY.five, 1.2); snap(n, 0.28);
+    if (n >= 5 || streak) A.say(cheer.replace(/!.*/, ''), 1.2); // พูดคำเดียวกับที่ขึ้นจอ
+    snap(n, 0.28);
     if (!taught) { taught = true; store.set('taught', true); $('ghost').hidden = true; coach(thieves.length ? 'หลอกได้แล้ว! ล่อให้ครบทุกคน จะได้ไม่มีใครเหลือมาฉก' : 'เก่ง! ตอนเขามึน รีบแปะชิ้นอื่นรัวๆ เลย', 4); }
   },
   saved({ slot, helped }) {
     if (helped) { flyTo(slot, guests[helped].root.position.clone().add(new THREE.Vector3(0, 1, 0.7)), 3); A.sfx.helped(); talk(helped, L.THANKS[helped]); pop('pop', '+1,000 ♥', slotTop(slot, 1), { life: 1.3, rise: 60 }); if (guest) { guest.mode = 'happy'; guest.t = 1.5; } return; }
-    flyTo(slot, new THREE.Vector3(-4.6, 2.2, 5)); A.sfx.saved(); pop('pop', 'แปะติด!', slotTop(slot, 0.8), { life: 0.7 });
+    flyTo(slot, new THREE.Vector3(-4.6, 2.2, 5)); A.sfx.saved(); pop('pop', pick(L.BIG.saved), slotTop(slot, 0.8), { life: 0.7 });
   },
   tug({ slot }) { A.sfx.tug(); if (!store.get('metTug', false)) { store.set('metTug', true); coach('มีคนฉก! แตะที่ของ ตีมือเลย', 3); } if (!calm) navigator.vibrate?.(25); const it = slots[slot].item; if (it) tween(0.65, k => { if (g.slots[slot].state === 'tug') { it.position.x = Math.sin(k * 70) * 0.09; it.position.z = -k * 0.35; } else it.position.set(0, 0, 0); }); },
   slap({ slot, by, time }) { A.sfx.slap(); shake = 0.22; recoil = 1; big(pick(L.BIG.slap)); pop(time ? 'pop two' : 'pop', time ? `+100\n+${time} วินาที` : '+100', slotTop(slot, 1), { life: time ? 1.1 : 0.8 }); putFood(slot, g.slots[slot].food); by.forEach(id => { people[id].hurt = 2.2; talk(id, pick(L.SLAPPED), true); }); { const [x, y] = project(slotTop(slot, 0.5)), h = document.createElement('div'); h.className = 'slap'; h.style.left = x + 'px'; h.style.top = y + 'px'; h.innerHTML = '<i>🖐️</i><u>💥</u>'; fx.append(h); setTimeout(() => h.remove(), 560); } point.set(slotPos(slot).x, 0.35, slotPos(slot).z); snap(3.4, 0.12); },
@@ -183,7 +198,7 @@ const ON = {
   light() { bright = 1; A.sfx.light(); big(L.BIG.light); },
   stolen({ slot, id, cut }) { flyTo(slot, people[id].root.position.clone().add(new THREE.Vector3(0, 0.7, 0.4)), 2); A.sfx.stolen(); talk(id, pick(L.STOLE)); pop('pop minus two', `-${cut.toLocaleString('en-US')}\n-1 วินาที`, slotTop(slot, 0.9), { life: 1.2 }); },
   refill({ slot }) { putFood(slot, g.slots[slot].food, true); },
-  grabbed({ cut }) { if (cut) pop('pop minus', '-' + cut.toLocaleString('en-US'), glove.position.clone().setY(1.6), { life: 1.3 }); shake = 0.5; lurch = 1; A.tension(0); A.sfx.grabbed(); big(pick(L.BIG.grabbed), true); A.say(L.SAY.grabbed, 1.3, 1.5); if (!calm) navigator.vibrate?.([60, 40, 120]); snap(4.5, 0.55); },
+  grabbed({ cut }) { if (cut) pop('pop minus', '-' + cut.toLocaleString('en-US'), glove.position.clone().setY(1.6), { life: 1.3 }); shake = 0.5; lurch = 1; A.tension(0); A.sfx.grabbed(); big(pick(L.BIG.grabbed), true); A.say(pick(L.SAY.grabbed), 1.3, 1.5); if (!calm) navigator.vibrate?.([60, 40, 120]); snap(4.5, 0.55); },
   catTag({ n, cut }) {
     const cat = cats[n], paws = cat.paws;
     big(pick(L.BIG.cat), true); A.say(L.SAY.cat); A.sfx.scratch(); pop('pop minus', `-${cut}`, cat.position.clone().setY(1.3), { life: 1.2 }); snap(3.5, 0.24);
@@ -227,7 +242,7 @@ function locate(e) {
   point.x = THREE.MathUtils.clamp(point.x, -4, 4); point.z = THREE.MathUtils.clamp(point.z, -1, 5);
   const c = Math.round(point.x / COL) + 1, r = Math.round(point.z / ROW); return c < 0 || c > 2 || r < 0 || r > 2 ? null : r * 3 + c;
 }
-canvas.addEventListener('pointerdown', e => { if (!playing || paused || pid !== null || e.button) return; A.unlock(); pid = e.pointerId; canvas.setPointerCapture(pid); g.press(locate(e)); });
+canvas.addEventListener('pointerdown', e => { if (!playing || paused || pid !== null || e.button) return; A.unlock(); pid = e.pointerId; finger = e.pointerType !== 'mouse'; canvas.setPointerCapture(pid); g.press(locate(e)); });
 canvas.addEventListener('pointermove', e => { if (!playing || (pid !== null && e.pointerId !== pid)) return; const s = locate(e); g.move(s); });
 canvas.addEventListener('pointerup', e => { if (e.pointerId !== pid) return; pid = null; if (playing) { g.move(locate(e)); g.release(); } if (e.pointerType === 'touch') setTimeout(() => { if (pid === null) seen = false; }, 350); });
 canvas.addEventListener('pointercancel', e => { if (e.pointerId === pid) { pid = null; g?.cancel(); } });
@@ -304,11 +319,11 @@ function drawOverlay(dt, t) {
   const come = playing && !paused && !!g.bully && thug?.mode === 'walk'; $('bully').hidden = !come; if (!come) $('trail').classList.replace('on', 'fade'); const hits = !!night.bully?.hits, label = hits && g.bully ? `✋ ตี ${g.bully.hp}` : ''; $('bully').classList.toggle('whack', hits); if ($('bully').textContent !== label) $('bully').textContent = label; if (come) { bully.headPos(thugAt); thugAt.y -= 0.9; const [x, y] = project(thugAt), w = $('bully').offsetWidth / 2, bx = THREE.MathUtils.clamp(x, w + 6, W - w - 6), by = THREE.MathUtils.clamp(y + 30, 190, H - 120), [doorX, doorY] = project(DOOR), aim = Math.atan2(doorY - by - w, doorX - bx); $('bully').style.transform = `translate(${bx - w + tug.dx}px,${by + tug.dy}px) rotate(${hits ? 0 : aim}rad)`; }
   const call = playing && g.dog?.up && !g.dog.seen && !g.greedy.some(p => p.phase === 'door'); $('dog').hidden = !call; if (call) { DOGAT.copy(dogs[g.dog.n].position); const [x, y] = project(v.copy(DOGAT).setY(DOGAT.y + (W < H ? 2.6 : 2.5)).clone()); const tall = W < H, n = g.dog.n; $('dog').style.transform = `translate(${tall ? (n ? W - 66 : 66) : x + (n ? 120 : 0)}px,${tall ? (W < 360 ? 222 : 132) : Math.max(40, y)}px) translate(-50%,-50%)`; }
   alarms.forEach((e, i) => { const on = playing && g.slots[i].state === 'tug'; e.hidden = !on; if (on) { const [x, y] = project(slotTop(i, 0.5)); e.style.transform = `translate(${x}px,${y}px) translate(-50%,-62%) rotate(${-14 + Math.abs(Math.sin(t * 13)) * 34}deg)`; } });
-  const stuck = g.greedy.filter(p => p.phase === 'hooked').length; count.hidden = !g.holding; if (g.holding) { const [x, y] = project(glove.position); const w = g.timing(), now = stuck && w >= 0 && w < 2; count.textContent = !stuck ? 'ล่ออยู่' : now ? `ชิ่งเลย! ${stuck}/5` : w === 2 ? 'เลยแล้ว!' : `ติดกับ ${stuck}/5`; count.classList.toggle('full', now); count.classList.toggle('late', !!stuck && w === 2); count.style.transform = `translate(${THREE.MathUtils.clamp(x, 60, W - 60)}px,${y - 86}px) translate(-50%,-50%)`; }
+  const stuck = g.greedy.filter(p => p.phase === 'hooked').length; count.hidden = !g.holding; if (g.holding) { const [x, y, up] = gauge(); const w = g.timing(), now = stuck && w >= 0 && w < 2; count.textContent = !stuck ? 'ล่ออยู่' : now ? `ชิ่งเลย! ${stuck}/5` : w === 2 ? 'เลยแล้ว!' : `ติดกับ ${stuck}/5`; count.classList.toggle('full', now); count.classList.toggle('late', !!stuck && w === 2); count.style.transform = `translate(${THREE.MathUtils.clamp(x, 60, W - 60)}px,${y - up}px) translate(-50%,-50%)`; }
   slots.forEach((s, i) => {
     s.pad.visible = g.holding && g.hover === i && g.slots[i].state === 'ready';
   });
-  ring.hidden = !(g.holding && g.hover !== null || g.holding && g.peak > 0); if (!ring.hidden) { const w = g.timing(); ring.style.setProperty('--lo', g.zone.lo); ring.style.setProperty('--hi', g.zone.hi); ring.classList.toggle('go', w === 0 || w === 1); const [x, y] = project(glove.position); ring.style.transform = `translate(${x}px,${y}px)`; ring.style.setProperty('--v', g.peak); ring.style.setProperty('--c', w === 2 ? '#ff3b30' : w < 0 ? '#ffd60a' : '#2fd67b'); }
+  ring.hidden = !(g.holding && g.hover !== null || g.holding && g.peak > 0); if (!ring.hidden) { const w = g.timing(); ring.style.setProperty('--lo', g.zone.lo); ring.style.setProperty('--hi', g.zone.hi); ring.classList.toggle('go', w === 0 || w === 1); const [x, y] = gauge(); ring.style.transform = `translate(${x}px,${y}px)`; ring.style.setProperty('--v', g.peak); ring.style.setProperty('--c', w === 2 ? '#ff3b30' : w < 0 ? '#ffd60a' : '#2fd67b'); }
   if (!$('ghost').hidden) { const k = (t % 2.8) / 2.8, a = project(slotTop(3, 0.3)), b = project(slotTop(5, 0.3)), m = THREE.MathUtils.smoothstep(k, 0.55, 0.75); $('ghost').hidden = false; $('ghost').firstElementChild.style.transform = `translate(${a[0] + (b[0] - a[0]) * m}px,${a[1] + (b[1] - a[1]) * m}px) scale(${k < 0.08 || k > 0.86 ? 1.4 : 0.9})`; $('ghost').style.opacity = g.holding || k > 0.94 ? 0 : 1; }
 }
 let hudKey = '';
@@ -352,7 +367,7 @@ function frame(ms) {
 /* ---------- พักกะ ---------- */
 function pause(on) {
   if (!playing || paused === on) return; paused = on; $('pause').hidden = !on; pid = null;
-  if (on) { g.cancel(); A.silence(); $('resume').focus({ preventScroll: true }); } else A.playMusic(true, !!hot);
+  if (on) { $('pauseInfo').innerHTML = `<b>เหลือ ${Math.ceil(g.timeLeft)} วิ</b><b>${g.score.toLocaleString('en-US')} แต้ม</b>`; g.cancel(); A.silence(); $('resume').focus({ preventScroll: true }); } else A.playMusic(true, !!hot);
 }
 // ออกกลางคัน กะนี้ไม่นับสถิติ
 function quit() {
@@ -383,7 +398,7 @@ $('ready').onclick = () => { store.set('readRules', true); $('rules').hidden = t
 $('again').onclick = () => { if (won && NIGHTS[night.n]) pickNight(night.n + 1); startShift(); };
 $('record').onclick = () => showStats('start', true);
 $('log').onclick = () => showStats('start'); $('log2').onclick = () => showStats('end');
-const muteLabel = () => { $('mute').textContent = A.isMuted() ? 'เปิดเสียง' : 'ปิดเสียง'; }; $('mute').onclick = () => { A.unlock(); A.toggleMute(); muteLabel(); }; muteLabel();
+const SPEAKER = 'M3 9v6h4l5.5 5V4L7 9z', muteLabel = () => { const off = A.isMuted(), b = $('mute'); b.className = 'round'; b.setAttribute('aria-label', off ? 'เปิดเสียง' : 'ปิดเสียง'); b.innerHTML = `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${SPEAKER}"/><path fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" d="${off ? 'M16 9.5l5 5M21 9.5l-5 5' : 'M15.5 9a4.2 4.2 0 0 1 0 6M18 6.2a8.2 8.2 0 0 1 0 11.6'}"/></svg>`; b.style.color = off ? '#ff8d84' : 'var(--tag)'; }; $('mute').onclick = () => { A.unlock(); A.toggleMute(); muteLabel(); }; muteLabel();
 const cardBlob = () => new Promise(r => $('card').toBlob(r, 'image/png'));
 const cardFile = b => new File([b], 'yellow-tag.png', { type: 'image/png' });
 const isIOS = /iP(hone|ad|od)/.test(navigator.userAgent) || (/Mac/.test(navigator.userAgent) && navigator.maxTouchPoints > 1);

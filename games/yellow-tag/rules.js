@@ -5,7 +5,7 @@
 export const NIGHTS = [
   { n: 1, name: 'กะแรก', time: 75, goal: 10, foolGoal: 30, bonus: 6, hearts: 3 },
   { n: 2, name: 'สิ้นเดือน', intro: 'สิ้นเดือน! ป้ายลดเยอะมาบ่อย ป้าคว้าไวขึ้น', time: 75, goal: 15, foolGoal: 40, bonus: 6, hearts: 3, weights: [0.12, 0.28, 0.36, 0.24], rage: 1.25 },
-  { n: 3, name: 'แมวพาเพื่อนมา', intro: 'แมวสองตัว + ป้ามหาภัย! ลากเส้นเตะป้าออก หรือแปะของกรอบทอง เรียก รปภ. ได้ครั้งเดียว', time: 75, goal: 14, foolGoal: 40, bonus: 6, hearts: 3, cats: 2, rage: 1.35, bully: { first: 9, every: 12, walk: 2.6, times: 2 } },
+  { n: 3, name: 'แมวพาเพื่อนมา', intro: 'แมวสองตัว + ป้ามหาภัย! ลากจุดเหลืองเตะป้าออก หรือแปะของกรอบทอง เรียก รปภ. ได้ครั้งเดียว', time: 75, goal: 14, foolGoal: 40, bonus: 6, hearts: 3, cats: 2, rage: 1.35, bully: { first: 9, every: 12, walk: 2.6, times: 2 } },
   { n: 4, name: 'ไฟติดๆ ดับๆ', intro: 'คืนนี้ไฟดับบ่อย! ดับปุ๊บ แปะรัวๆ ปั๊บ', time: 75, goal: 15, foolGoal: 41, bonus: 6, hearts: 3, darkEvery: 14, rage: 1.35 },
   { n: 5, name: 'ป้าปลอมตัว', intro: 'ป้าปลอมเป็นคนจำเป็น! หัวมีโรลม้วนผม อย่าแปะให้', time: 75, goal: 15, foolGoal: 42, bonus: 6, hearts: 3, fakes: true, rage: 1.4 },
   { n: 6, name: 'ผู้จัดการมาคุม', intro: 'ผู้จัดการแวะมาดูเป็นพักๆ ตอนเขามอง ห้ามพลาด', time: 75, goal: 16, foolGoal: 43, bonus: 6, hearts: 3, alert: { type: 'manager', every: 14, time: 5 }, rage: 1.45 },

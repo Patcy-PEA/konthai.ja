@@ -33,6 +33,11 @@ LOOK.backpacker = { skin: '#f0c4a4', cloth: () => mat('#6f8f3f'), fat: 0.95, ext
   part(h, ball, '#d08a3c', [0, 0.17, -0.1], [0.57, 0.48, 0.5]); part(h, cyl, '#e9d9ae', [0, 0.36, -0.02], [0.82, 0.05, 0.8]); part(h, ball, '#e9d9ae', [0, 0.4, -0.02], [0.5, 0.34, 0.48]);
   part(b, cube, '#d2622a', [0, 0.95, -0.75], [1.05, 1.7, 0.6]); part(b, cyl, '#3f6fa8', [0, 1.95, -0.75], [0.2, 1.2, 0.2], [0, 0, Math.PI / 2]); [-1, 1].forEach(s => part(b, cube, '#8f3f18', [s * 0.36, 0.85, 0.46], [0.15, 1.1, 0.06], [-0.1, 0, 0]));
 } };
+LOOK.superstar = { skin: '#efc19a', cloth: () => mat('#f7f4fb'), fat: 0.96, extra(h, b) {   // พระเอกซุปตาร์ (ตัวละครสมมติ) สูทขาว ผมเสย แว่นดำ
+  part(h, ball, '#1b120e', [0, 0.2, -0.1], [0.58, 0.5, 0.52]); part(h, ball, '#1b120e', [0.08, 0.6, 0.18], [0.42, 0.24, 0.34], [0, 0, -0.25]);
+  [-1, 1].forEach(s => part(h, cube, '#17191c', [s * 0.2, 0.05, 0.55], [0.3, 0.16, 0.06])); part(h, cube, '#17191c', [0, 0.09, 0.56], [0.12, 0.04, 0.04]); part(h, cube, '#ffffff', [0, -0.27, 0.53], [0.22, 0.06, 0.03]);
+  [-1, 1].forEach(s => part(b, cube, '#1f2c52', [s * 0.2, 1.05, 0.5], [0.12, 0.6, 0.05], [0, 0, s * 0.35])); part(b, ball, '#d4141c', [0.34, 1.08, 0.5], 0.1);
+} };
 LOOK.runner = { skin: '#b57c54', cloth: () => mat('#22b3c7'), fat: 0.9, extra(h, b) {
   part(h, ball, '#17120f', [0, 0.18, -0.12], [0.55, 0.46, 0.49]); part(h, cyl, '#ff5c8a', [0, 0.24, 0], [0.55, 0.14, 0.55]); part(b, cube, '#fffdf6', [0, 0.8, 0.46], [0.6, 0.5, 0.04], [-0.05, 0, 0]);
   [-1, 1].forEach(s => part(h, ball, '#fffdf6', [s * 0.55, -0.06, 0.05], 0.09));
@@ -88,7 +93,7 @@ LOOK.gossip2 = { ...LOOK.gossip, skin: '#e3b48f', cloth: () => mat('#f2a7c3'), f
 
 /** ย่อทุกคนเท่ากัน เล็กลง = ใส่เบาะและคนได้มากขึ้น */
 const BODY = 0.8;
-const PANTS: Record<string, string> = { student: '#1f2c52', uni: '#22262e', streamer: '#5f7fae', genz: '#c9b48a', office: '#2b2f3a', farang: '#d0643c', nurse: '#5fb8b4', engineer: '#3f5f8f', creator: '#f0e6d8', gossip: '#7a4a7f', grandma: '#5c3f7d', kid: '#2f5fa8', mom: '#46608a', vendor: '#7a3b2a', bully: '#171215', boss: '#2b1a22', guard: '#24365e', lung: '#4a4a50', uncle: '#7c6a4d', runner: '#17191c' };
+const PANTS: Record<string, string> = { student: '#1f2c52', uni: '#22262e', streamer: '#5f7fae', genz: '#c9b48a', office: '#2b2f3a', farang: '#d0643c', nurse: '#5fb8b4', engineer: '#3f5f8f', creator: '#f0e6d8', gossip: '#7a4a7f', grandma: '#5c3f7d', kid: '#2f5fa8', mom: '#46608a', vendor: '#7a3b2a', bully: '#171215', boss: '#2b1a22', guard: '#24365e', lung: '#4a4a50', uncle: '#7c6a4d', runner: '#17191c', superstar: '#f7f4fb' };
 
 export interface Pose {
   x: number; y?: number; z: number; turn?: number; sit?: boolean; speed?: number;

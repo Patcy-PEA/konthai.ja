@@ -10,7 +10,7 @@ import { Figure, G, part, type Pose } from './figure.ts';
 
 type Panel = { c: CanvasRenderingContext2D; t: THREE.CanvasTexture; i: number };
 export type Face = 'normal' | 'panic' | 'touched' | 'awkward';
-export type Mode = { name: 'start' } | { name: 'platform'; champ: string } | { name: 'board'; rush: Rush } | { name: 'play'; game: Game } | { name: 'kicked' | 'exit'; game: Game } | { name: 'result'; title: TitleId };
+export type Mode = { name: 'start' } | { name: 'platform'; cast: string[] } | { name: 'board'; rush: Rush } | { name: 'play'; game: Game } | { name: 'kicked' | 'exit'; game: Game } | { name: 'result'; title: TitleId };
 
 const PURPLE = '#6d35a8', DEEP = '#4a1f73', GOLD = '#e7b321', SEAT = '#ff86b3', SEAT_DARK = '#e8619a', STEEL = mat('#c3c8cf', { metalness: 0.55, roughness: 0.3 }), SEAT_GAP = 1.42, SEAT_Z = -0.35;
 export const seatX = (i: number) => (i - (SEATS - 1) / 2) * SEAT_GAP;
@@ -101,7 +101,7 @@ export class TrainScene {
   }
 
   setMode(mode: Mode) {
-    if (mode.name === 'platform') dealCrowd(mode.champ);
+    if (mode.name === 'platform') dealCrowd(mode.cast);
     this.mode = mode; this.since = 0; this.face = 'normal'; this.lostShoe = false; this.pass = 1;
     const x0 = mode.name === 'platform' || mode.name === 'board' ? PLATFORM_X : 0; this.sun.position.x = x0 - 4; this.sun.target.position.x = x0;
     if (mode.name === 'start' || mode.name === 'play' || mode.name === 'platform') { this.me.fresh = true; this.me.root.rotation.set(0, 0, 0); const p = mode.name === 'start' ? V(seatX(2), 0, SEAT_Z) : mode.name === 'platform' ? V(PLATFORM_X, 0, 2.4) : this.standAt(); this.me.root.position.copy(p); this.seated = false; for (const f of this.figures.values()) f.root.visible = false; this.figures.forEach(f => { f.fresh = true; }); this.leaving.clear(); }
@@ -199,7 +199,9 @@ export class TrainScene {
       // คู่แข่ง: คนที่ยังไม่ได้นั่งยืนรอ พอเบาะว่างจะมีคนหนึ่งเดินเข้าหา ยิ่งช้ายิ่งใกล้
       const wait = this.portrait ? [[-3.3, 4.4], [-2.7, 6.9]] : [[-7.1, 0.5], [-8.4, 1.5], [-9.6, 0.6], [-10.6, 1.6]], idle = RIDERS.map((_, i) => i).filter(i => !game.seats.some(s => s.by === 'rider' && s.who === i)), o = game.offer;
       idle.filter(i => i !== o?.rival).slice(0, wait.length).forEach((who, k) => { const [x, z] = wait[k]; put('r' + who, RIDERS[who], { x, z, turn: 0.35, speed: 2.6, phone: !glare && k === 1, look: glare ? meAt : o ? V(seatX(o.seat), 2, 0) : front, mood: glare || o ? 0.8 : 0, open: kicked || curse ? 1 : 0, wave: kicked || curse }, V(-12, 0, z)); });
-      if (o) { const side = o.seat < SEATS / 2 ? -1 : 1, k = Math.min(1, o.t / o.ttl), from = V(side * (this.portrait ? 5.4 : 6.4), 0, 2), to = seatX(o.seat) + side * 0.6; put('r' + o.rival, RIDERS[o.rival], { x: from.x + (to - from.x) * k, z: 2 - k * 0.7, turn: -side * 0.7, speed: 6, look: V(seatX(o.seat), 1.5, 0), mood: 1, open: 0.5, lean: 0.25, hands: [0, 2.6, 1.1] }, from); }
+      if (o) { const side = o.seat < SEATS / 2 ? -1 : 1, k = Math.min(1, o.t / o.ttl), from = V(side * (this.portrait ? 5.4 : 6.4), 0, 2), to = seatX(o.seat) + side * 0.6; const go: Pose = { x: from.x + (to - from.x) * k, z: 2 - k * 0.7, turn: -side * 0.7, speed: 6, look: V(seatX(o.seat), 1.5, 0), mood: 1, open: 0.5, lean: 0.25, hands: [0, 2.6, 1.1] };
+        // สายโหน: ห้อยราวเหวี่ยงตัวมา
+        put('r' + o.rival, RIDERS[o.rival], RIDERS[o.rival].act === 'hang' ? { ...go, y: 1.9 + Math.abs(Math.sin(t * 6)) * 0.35, roll: Math.sin(t * 6) * 0.5, lean: 0, hands: undefined, wave: true, open: 1 } : go, from); }
       if (v && game.seat !== null) {
         const key = (v.real ? 'p' : 'f') + v.who, dir = game.seat < SEATS / 2 ? 1 : -1; this.visitKey = key;
         put(key, (v.real ? PRIORITY : FAKES)[v.who], { x: seatX(game.seat) + dir * 1.25, z: 1.6, turn: -dir * 0.3, speed: 3.6, look: V(seatX(game.seat) - dir * 1.5, 4, 5), mood: v.real ? -0.8 : 0, open: v.real ? 0.5 : 0.1, lean: v.real ? 0.12 : 0 }, V(dir * 8, 0, 1.75));

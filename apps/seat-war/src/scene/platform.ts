@@ -1,7 +1,7 @@
 // ชานชาลา: ฉากอ่านตั๋วก่อนขึ้นรถ แล้วแย่งกันเข้าประตู วางห่างจากโบกี้ในฉากเดียวกัน
 import * as THREE from 'three';
 import { mat } from '@dolls';
-import { EXTRAS, PLATFORM_SIGNS, POSTERS as PLATFORM_POSTERS, PRIORITY, RIDERS, type Character } from '../data/gameData.ts';
+import { EXTRAS, INTRO_AT, INTRO_EACH, INTRO_N, PLATFORM_SIGNS, POSTERS as PLATFORM_POSTERS, PRIORITY, RIDERS, type Character } from '../data/gameData.ts';
 import { BOARD, crowdAt, type Rush } from '../game/rush.ts';
 import { G, part, type Pose } from './figure.ts';
 
@@ -49,22 +49,26 @@ const CROWD: [string, Character, number, number][] = [
   ['r6', RIDERS[6], -4.3, 0.7], ['r7', RIDERS[7], 3.5, 0.9], ['x0', x('chef'), -5.600, 1.7], ['x1', x('genz'), 6.8, 2.9], ['x2', x('farang'), -4.4, 2.9],
 ];
 
-/** สุ่มคนรอรถใหม่: ตัวเต็งไปยืนช่องที่กล้องซูม คนอื่นสลับที่กัน */
+/** สุ่มคนรอรถใหม่: คนที่จะแนะนำตัวอยู่ช่องแรกๆ ตามลำดับ ที่เหลือสุ่มเติม */
 let crowd = CROWD;
 const shuffle = <T,>(a: T[]) => { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
-export function dealCrowd(champ: string) {
-  const riders = RIDERS.map((who, i): [string, Character] => ['r' + i, who]), extras = EXTRAS.map((who, i): [string, Character] => ['x' + i, who]);
-  const grandma: [string, Character] = ['p0', PRIORITY[0]], star = [grandma, ...riders, ...extras].find(([, who]) => who.doll === champ) ?? grandma;
-  const r = shuffle(riders.filter(a => a !== star)), e = shuffle(extras.filter(a => a !== star));
-  crowd = CROWD.map(([key, , sx, sz], i) => [...(i === 0 ? star : key[0] === 'x' ? e.pop()! : r.pop()!), sx, sz]);
+export function dealCrowd(cast: string[]) {
+  const all: [string, Character][] = [['p0', PRIORITY[0]], ...RIDERS.map((who, i): [string, Character] => ['r' + i, who]), ...EXTRAS.map((who, i): [string, Character] => ['x' + i, who])];
+  const stars = cast.map(doll => all.find(([, who]) => who.doll === doll) ?? all[0]), rest = shuffle(all.filter(a => a[0] !== 'p0' && !stars.includes(a)));
+  const people = [...stars, ...rest];
+  crowd = CROWD.map(([, , sx, sz], i) => [...people[i], sx, sz]);
 }
 
-/** กล้องของคลิปเปิด: ส่องหน้าทีละคน, ซูมตัวเต็ง, รถเข้า, ป้ายที่นั่งเหลือ  null = จบคลิปแล้ว */
+/** ที่ยืนแนะนำตัว หน้าฝูงชน ไม่มีใครบัง */
+const STAGE_Z = -1.2;
+const introAt = (t: number) => (t >= INTRO_AT && t < BOARD.short ? Math.min(INTRO_N - 1, Math.floor((t - INTRO_AT) / INTRO_EACH)) : -1);
+
+/** กล้องของคลิปเปิด: กวาดดูฝูงชน, แนะนำตัวทีละคน, รถเข้า, ป้ายที่นั่งเหลือ  null = จบคลิปแล้ว */
 export function clipCamera(t: number, aspect: number): { from: THREE.Vector3; to: THREE.Vector3 } | null {
   const at = (x: number, y: number, z: number) => V(PLATFORM_X + x, y, z), wide = Math.max(1, 1 / aspect);
   if (t >= BOARD.ready) return null;
-  if (t < -3.4) { const x = -4.6 + clamp((t + 6) / 2.6) * 7.6; return { from: at(x - 0.8, 3.1, -7.2), to: at(x, 2.9, 1) }; }
-  if (t < BOARD.short) { const k = clamp((t + 3.4) / 2.2); return { from: at(5.9 - k * 0.25, 2.9, -3.8 + k * 1.6), to: at(4.35, 2.6, 2.2) }; }
+  if (t < INTRO_AT) { const x = -4.6 + clamp((t - BOARD.clip) / (INTRO_AT - BOARD.clip)) * 7.6; return { from: at(x - 0.8, 3.1, -7.2), to: at(x, 2.9, 1) }; }
+  if (t < BOARD.short) { const k = ((t - INTRO_AT) % INTRO_EACH) / INTRO_EACH; return { from: at(0.9 - k * 0.3, 3.3, STAGE_Z - 6 + k * 0.9), to: at(0, 2.8, STAGE_Z) }; }
   if (t < 1.7) { const k = clamp((t + 1.2) / 2.9); return { from: at(-9 + k * 3, 6.5 - k, 13 + wide * 3), to: at(0, 3, -1) }; }
   const k = clamp((t - 1.7) / 1.3), d = Math.max(7, 4.4 / (0.536 * aspect)) * (0.8 + k * 0.4); return { from: at(0, 6.1, -2 + d), to: at(0, 6.1 - k * 0.6, -2) };
 }
@@ -81,7 +85,8 @@ export function boardPoses(rush: Rush | null) {
   };
   const myZ = MY_Z + (-1.7 - MY_Z) * Math.min(1, rush?.at ?? 0);
   const people = crowd.map(([key, who, sx, sz], i) => ({ key, who, pose: { ...run(sx, sz, going ? crowdAt(i, rush) : 0, i), phone: !rush && i % 3 === 1 } }));
-  if (rush && t < BOARD.short) { const g = people[0].pose; g.shake = 0.5; g.open = 0.15; g.lean = 0.12; }
+  const star = rush ? introAt(t) : -1;
+  if (star >= 0) Object.assign(people[star].pose, { x: PLATFORM_X, z: STAGE_Z, turn: Math.PI, speed: 18, look: V(PLATFORM_X + 0.8, 3.2, -7), mood: 0.6, open: 0.5, wave: star % 2 === 0, phone: false });
   // เบียดกัน: คนที่วิ่งอยู่โยกชนไหล่กัน ใครอยู่ใกล้เราโดนกระแทกกระเด็นออกข้าง
   if (rush && rush.canRun) people.forEach(({ pose: p }, i) => {
     if (!p.lean) return; const dx = p.x - PLATFORM_X, dz = p.z - myZ, side = dx < 0 ? -1 : 1, near = Math.max(0, 1 - Math.hypot(dx, dz) / 2.6), hit = near * rush.shove;

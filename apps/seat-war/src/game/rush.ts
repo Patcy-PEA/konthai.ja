@@ -1,7 +1,7 @@
 import { RUSH_SEATS, RUSH_STEP, RUSH_TAPS, RUSH_TIME } from '../data/gameData.ts';
 
 /** จังหวะบนชานชาลา (วินาที): คลิปเต็ม/คลิปย่อเริ่มที่, รถเข้าที่ 0, รถจอด, จบคลิป, ประตูเริ่มเปิด, เริ่มกดได้ */
-export const BOARD = { clip: -6, short: -1.2, stop: 1.6, ready: 3, open: 3.7, run: 4.1 };
+export const BOARD = { clip: -10.2, short: -1.2, stop: 1.6, ready: 3, open: 3.7, run: 4.1 };
 export const CROWD_SIZE = 12;
 /** กดก่อนประตูเปิด = ชนประตู เสียเวลาไปเท่านี้ */
 const TRIP = 0.6;

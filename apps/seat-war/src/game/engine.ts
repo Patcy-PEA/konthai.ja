@@ -1,6 +1,6 @@
 // กติกาล้วนๆ ไม่แตะหน้าจอ ทดสอบได้ด้วย npm test ที่ root
 import { gotSeat } from './rush.ts';
-import { RED_GROUP, RED_SEATS, PRANK_AT, PRANK_TIME, PRANKS, RUSH_SEATS, DESTINATIONS, EXIT_WINDOW, TIRED_AFTER, WARM_SEAT, CALM_EVERY, COMBO_MAX, COMBO_STEP, DECOYS, FAKES, FAST_DASH, POINTS, PRIORITY, RIDERS, STATIONS, STATION_TIME, type DecoyId, type TitleId } from '../data/gameData.ts';
+import { RED_GROUP, RED_SEATS, PRANK_AT, PRANK_TIME, PRANKS, RUSH_SEATS, DESTINATIONS, EXIT_WINDOW, TIRED_AFTER, WARM_SEAT, CALM_EVERY, COMBO_MAX, COMBO_STEP, DECOYS, FAKES, FAST_DASH, POINTS, PRIORITY, RIDERS, STAR_CHANCE, STAR_RIVALS, STATIONS, STATION_TIME, type DecoyId, type TitleId } from '../data/gameData.ts';
 
 export const SEATS = 6;
 export const TOTAL_TIME = STATIONS.length * STATION_TIME;
@@ -15,7 +15,7 @@ export interface Stats { yields: number; noYield: number; caught: number; badSea
 export type PointKey = keyof typeof POINTS;
 export type GameEvent =
   | { type: 'station'; index: number; slid: boolean; asleep: boolean }
-  | { type: 'offer'; decoy: boolean }
+  | { type: 'offer'; decoy: boolean; rival: number }
   | { type: 'visit'; real: boolean }
   | { type: 'prank'; who: number }
   | { type: 'points'; key: PointKey; score: number; karma: number; combo: number }
@@ -148,7 +148,9 @@ export function createGame(rng: () => number = Math.random, dest = DESTINATIONS[
     } else if ((gap -= dt) <= 0) {
       const decoy = rng() < cfg().decoySeat ? DECOYS[pick(DECOYS.length)] : null, seat = pick(SEATS), was = g.seats[seat];
       g.seats[seat] = decoy ? { by: 'decoy', what: decoy } : { by: 'empty' };
-      g.offer = { seat, decoy, rival: newRider(was.by === 'rider' ? was.who : -1).who, t: 0, ttl: cfg().seatTime }; emit({ type: 'offer', decoy: !!decoy });
+      const stars = STAR_RIVALS.filter(i => !g.seats.some(s => s.by === 'rider' && s.who === i) && !(was.by === 'rider' && was.who === i));
+      const rival = stars.length && rng() < STAR_CHANCE ? stars[pick(stars.length)] : newRider(was.by === 'rider' ? was.who : -1).who;
+      g.offer = { seat, decoy, rival, t: 0, ttl: cfg().seatTime }; emit({ type: 'offer', decoy: !!decoy, rival });
     }
   }
 

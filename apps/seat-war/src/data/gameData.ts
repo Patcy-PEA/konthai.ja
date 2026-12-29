@@ -178,7 +178,10 @@ export interface Sprite { src: string; height: number; frames?: number; fps?: nu
 export interface Character { doll: string; scale?: number; sprite?: Sprite }
 
 export const PLAYER: Character = { doll: 'student' };
-export const RIDERS: Character[] = [{ doll: 'creator' }, { doll: 'rider' }, { doll: 'gossip' }, { doll: 'lung' }, { doll: 'vendor', scale: 0.92 }, { doll: 'bully', scale: 0.95 }, { doll: 'auntie', scale: 0.95 }, { doll: 'office' }, { doll: 'auntie2', scale: 0.95 }, { doll: 'lung2' }, { doll: 'gossip2' }];
+export const RIDERS: (Character & { call?: string; act?: 'hang' })[] = [{ doll: 'creator' }, { doll: 'rider' }, { doll: 'gossip' }, { doll: 'lung' }, { doll: 'vendor', scale: 0.92 }, { doll: 'bully', scale: 0.95 }, { doll: 'auntie', scale: 0.95 }, { doll: 'office' }, { doll: 'auntie2', scale: 0.95 }, { doll: 'lung2' }, { doll: 'gossip2' },
+  { doll: 'superstar', call: 'กรี๊ด! พระเอกซุปตาร์ก็แย่งเบาะ' }, { doll: 'runner', call: 'นักโหนมาแล้ว! ข้ามหัวละนะ', act: 'hang' }];
+/** คู่แข่งสายเด่น (ลำดับใน RIDERS) โผล่มาแย่งบ่อยกว่าคนอื่น */
+export const STAR_RIVALS = [11, 12], STAR_CHANCE = 0.4;
 
 export interface VisitorKind extends Character { say: string[] }
 /** คนที่ต้องลุกให้ */
@@ -214,16 +217,19 @@ export const WALL_STICKERS = ['ห้ามกิน\nทุเรียน', '�
 /** ป้ายบนชานชาลาตอนอ่านตั๋ว: ชื่อสถานี ป้ายเสาซ้ายขวา และไฟวิ่งเหนือประตูรถ */
 export const PLATFORM_SIGNS = { name: STATIONS[0].name, pillars: ['ยืนหลังเส้นเหลือง\nใจอยู่บนเบาะแล้ว', 'ให้คนในออกก่อน\n(ในฝัน)'], led: `เหลือ ${RUSH_SEATS} ที่นั่ง` };
 
-/** ตัวเต็งประจำตา: กล้องซูมหาตอนคลิปเปิด [ตุ๊กตา, ชื่อ, คำประจำตัว] ตัวเลขแชมป์สุ่มใหม่ทุกตา */
+/** ผู้ท้าชิงที่คลิปเปิดแนะนำตัว [ตุ๊กตา, ชื่อ, คำประจำตัว] ตาละ INTRO_N คน ตัวเลขแชมป์สุ่มใหม่ */
 export const CHAMPS: [string, string, string][] = [
   ['grandma', 'ยายไว', 'ไม่เคยได้ยืน'], ['auntie', 'ป้าโรลม้วนผม', 'ใช้ถุงตลาดจองที่'], ['lung', 'ลุงพุงนำ', 'เอาพุงเข้าก่อน ตัวค่อยตาม'],
   ['vendor', 'เจ๊ส้มตำ', 'กลิ่นปลาร้าเปิดทาง'], ['rider', 'พี่วินสายปาด', 'ปาดซ้ายตั้งแต่บันไดเลื่อน'], ['office', 'พี่ออฟฟิศสายเสมอ', 'ซ้อมทุกเช้า ไม่เคยเข้างานทัน'],
   ['gossip', 'เจ๊ข่าวไว', 'รู้ก่อนว่าประตูไหนว่าง'], ['creator', 'น้องคอนเทนต์', 'ไลฟ์ไปเบียดไป'], ['chef', 'เชฟมือไว', 'พลิกตัวเร็วกว่าพลิกกระทะ'],
+  ['superstar', 'พระเอกซุปตาร์', 'ยิ้มทีเดียว คนหลีกทางทั้งขบวน'], ['runner', 'นักโหนเหรียญทอง', 'ไม่เคยแตะพื้นรถ'], ['bully', 'พี่เสื้อดำ', 'มองตาเดียว เบาะว่างเอง'],
   ['genz', 'น้อง Gen Z', 'นั่งก่อน ค่อยขอโทษ'], ['farang', 'ฝรั่งหลงทาง', 'ไม่รู้จะไปไหน แต่ได้นั่งก่อน'],
 ];
 
+/** แนะนำตัวกี่คน คนละกี่วิ เริ่มวินาทีที่เท่าไร */
+export const INTRO_N = 6, INTRO_EACH = 1.3, INTRO_AT = -9;
 /** คลิปเปิดก่อนรถเข้า: [เริ่มวินาทีที่, คำบรรยาย] (0 = รถเริ่มเข้าสถานี) */
-export const CLIP: [number, string][] = [[-6, 'ผู้ท้าชิง 13 คน เบาะ 5 ที่'], [-3.4, ''], [-1.2, 'มาแล้ว... ขบวนในตำนาน'], [1.7, 'กลั้นหายใจ แล้วเตรียมเบียด']];
+export const CLIP: [number, string][] = [[INTRO_AT - 1.2, 'ผู้ท้าชิง 13 คน เบาะ 5 ที่'], ...Array.from({ length: INTRO_N }, (_, i): [number, string] => [INTRO_AT + i * INTRO_EACH, '']), [-1.2, 'มาแล้ว... ขบวนในตำนาน'], [1.7, 'กลั้นหายใจ แล้วเตรียมเบียด']];
 export const POSTERS = ['หาย! เบาะนั่ง\nเจอแล้วโทรกลับ', 'รักกันจริง\nต้องลุกให้นั่ง', 'รับสมัคร\nคนจองที่'];
 
 /** วินาทีที่มีรถขบวนอื่นวิ่งสวนเฉียดหน้าต่าง */

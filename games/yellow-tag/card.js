@@ -1,4 +1,4 @@
-import { TITLE, BOSS } from './lines.js';
+import { TITLE, comment } from './lines.js';
 const W = 1080, H = 1440, INK = '#17323b', RED = '#d4141c';
 const words = new Intl.Segmenter('th', { granularity: 'word' });
 function wrap(c, text, x, y, max, lh, limit = 3) {
@@ -17,7 +17,7 @@ export function drawCard(cv, { stats: s, score, win, title, best, night, photo }
   c.fillStyle = INK; f(500, 38); c.fillText(TITLE[title][1], 60, 856);
   const rows = [['หลอกคนได้', `${s.fooled}/${night.foolGoal}`], ['แปะติด', `${s.saved}/${night.goal}`], ['ตาเด็ดสุด', s.best.toLocaleString('en-US')], ['โดนฉก', `${s.stolen} ชิ้น`], ['ตีมือทัน', `${s.slaps} ที`], ['มือโดนคว้า', `${s.grabbed} ที`], ['ครบเป้าใน', s.passAt ? `${s.passAt.toFixed(1)} วิ` : 'ไม่ครบ'], ['ช่วยคนจำเป็น', `${s.helped} คน`]];
   rows.forEach(([a, b], i) => { const x = i % 2 ? 560 : 60, y = 940 + Math.floor(i / 2) * 64; f(500, 36); c.fillStyle = INK; c.fillText(a, x, y); f(800, 42); c.textAlign = 'right'; c.fillText(b, x + 460, y); c.textAlign = 'left'; c.fillStyle = '#17323b33'; c.fillRect(x, y + 17, 460, 3); });
-  c.fillStyle = INK; f(500, 34); c.fillText('ความเห็นผู้จัดการ', 60, 1200); f(800, 42); wrap(c, `"${BOSS.find(([w]) => w(s))[1](s)}"`, 60, 1250, W - 120, 50, 2);
+  c.fillStyle = INK; f(500, 34); c.fillText('ความเห็นผู้จัดการ', 60, 1200); f(800, 42); wrap(c, `"${comment(s, win)}"`, 60, 1250, W - 120, 50, 2);
   c.fillStyle = INK; c.fillRect(0, 1318, W, 122); c.fillStyle = '#ffd60a'; f(800, 70); c.fillText(score.toLocaleString('en-US'), 60, 1404); f(500, 32); c.textAlign = 'right'; c.fillText(`สูงสุด ${best.toLocaleString('en-US')}`, W - 60, 1398);
   // ตรายาง
   c.save(); c.translate(865, 610); c.rotate(-0.2); c.strokeStyle = c.fillStyle = win ? '#12805c' : RED; c.lineWidth = 10; c.fillStyle = '#fffaf0ee'; c.fillRect(-160, -62, 320, 124); c.strokeRect(-160, -62, 320, 124); c.fillStyle = c.strokeStyle; f(800, 70); c.textAlign = 'center'; c.fillText(win ? 'รอดกะ' : 'โดนเด้ง', 0, 26); c.restore();

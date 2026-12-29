@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { TITLE, HINT } from '../games/yellow-tag/lines.js';
+import { TITLE, HINT, PRAISE, BOSS, comment } from '../games/yellow-tag/lines.js';
 import { createGame, titleFor, TITLES, CURE, BELL, TAGS, DOG } from '../games/yellow-tag/rules.js';
 
 const seeded = (s = 1) => () => ((s = Math.imul(s ^ (s >>> 15), 1 | s) + 0x6D2B79F5 | 0) >>> 0) / 2 ** 32;
@@ -95,6 +95,10 @@ test('จุดเป๊ะ: ในช่วงเขียวหลอกติ
   const go = at => { const g = fresh(); lure(g, 3, at); g.move(5); g.release(); const e = g.drain().find(x => x.type === 'stick'); run(g, 1.6); return { e, g }; };
   assert.equal(go(0.5).e.clutch, true); const edge = go(0.05); assert.equal(edge.e.clutch, false); assert.ok(edge.e.fooled.length);
   for (const [at, why] of [[-0.3, 'early'], [1.15, 'late']]) { const { e, g } = go(at); assert.equal(e.miss, why); assert.equal(e.fooled.length, 0); assert.equal(g.stats.stolen, 1); }
+});
+test('ความเห็นผู้จัดการ: ผ่านกะได้คำชม ไม่ผ่านได้คำบ่น', () => {
+  const s = { ...createGame().stats, stolen: 4, grabbed: 1 }, all = l => l.filter(([w]) => w(s)).map(([, f]) => f(s));
+  for (let i = 0; i < 50; i++) { assert.ok(all(PRAISE).includes(comment(s, true))); assert.equal(comment(s, false), all(BOSS)[0]); }
 });
 test('ทุกฉายาได้จริง', () => {
   const z = { fooled: 9, maxFool: 2, saved: 9, stolen: 9, grabbed: 0, catTag: 0, clutch: 0, bells: 0, darkSaves: 0, slaps: 0, helped: 0, dogs: 0, passAt: 55 };

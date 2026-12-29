@@ -157,3 +157,7 @@ h1 span{display:block;white-space:nowrap}
 #book .locked b{color:var(--paper);letter-spacing:2px}
 #book small{display:block;font-size:.88rem}
 #stats #back{position:sticky;bottom:8px}
+/* เว้นระยะรอบปุ่มเข้ากะกับปุ่มกติกา */
+#go{margin-bottom:16px}
+#start .acts{margin-top:12px}
+@media (max-height:560px){#go{margin-bottom:5px}#start .acts{margin-top:2px}}

@@ -55,7 +55,7 @@ function resize() {
   const d = eye.distanceTo(aim), need = 2 * Math.atan(3.95 / d / a) * 180 / Math.PI; shop.step.visible = W < H; cam.fov = Math.max(40, need); cam.updateProjectionMatrix(); viewShift();
 }
 // หน้าแรกบนจอแนวตั้งที่กว้าง เลื่อนฉากลง ให้ชื่อเกมอยู่เหนือหัวป้าๆ
-function viewShift() { if (intro && W <= H && W >= 600) cam.setViewOffset(W, H, 0, -H * 0.27, W, H); else cam.clearViewOffset(); }
+function viewShift() { if (intro && W <= H && W >= 600) cam.setViewOffset(W, H, 0, -H * 0.2, W, H); else cam.clearViewOffset(); }
 addEventListener('resize', resize); resize();
 function hangBell() { $('bell').style.setProperty('--bx', W < H ? '50%' : project(new THREE.Vector3(4.0, 3, -6))[0] + 'px'); }
 // หมาหน้าประตู k = โผล่มาแค่ไหน แนวตั้งโผล่ขึ้นมาหลังหัวป้า แนวนอนโผล่ออกมาข้างๆ

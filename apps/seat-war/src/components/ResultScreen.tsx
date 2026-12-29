@@ -1,10 +1,9 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { MASTER, SHARE, STATIONS, TITLES } from '../data/gameData.ts';
 import type { TrainScene } from '../scene/train.ts';
 import { drawCard, PHOTO, saveCard, shareCard } from '../utils/card.ts';
 import type { Result } from './GameBoard.tsx';
 import { HubLink } from './Corner.tsx';
-import { PlayButton } from './PlayButton.tsx';
 
 async function copy(text: string) {
   try { await navigator.clipboard.writeText(text); return true; } catch {
@@ -18,7 +17,6 @@ const STAMP: Partial<Record<Result['title'], string>> = { kicked: 'โดนไ�
 export function ResultScreen({ scene, result, high, record, onPlay }: { scene: TrainScene; result: Result; high: number; record: boolean; onPlay: () => void }) {
   const [card, setCard] = useState<{ blob: Blob; url: string } | null>(null), [note, setNote] = useState<{ at: number; text: string }>({ at: -1, text: '' }), title = TITLES[result.title];
   const passed = !STAMP[result.title] && result.score >= result.target, stamp = STAMP[result.title] ?? (passed ? 'ผ่านด่าน' : 'แต้มไม่ถึง');
-  const big = useRef<HTMLDialogElement>(null);
   useEffect(() => {
     let url = '', gone = false; scene.setMode({ name: 'result', title: result.title });
     void drawCard({ name: title.name, line: title.line, stamp, passed, score: result.score, target: result.target, record, high, route: 'ศึกชิงเบาะรถไฟฟ้า', color: result.color, mission: result.mission, status: passed ? 'สำเร็จ!' : STAMP[result.title] ? 'พัง!' : 'เกือบรอด', ending: result.ending, comment: MASTER[result.title][Math.floor(Math.random() * MASTER[result.title].length)], photo: scene.shoot(PHOTO.w, PHOTO.h),
@@ -28,21 +26,17 @@ export function ResultScreen({ scene, result, high, record, onPlay }: { scene: T
   // วาดครั้งเดียวตอนจบตา
   }, [scene, result]); // eslint-disable-line
   const text = SHARE(title.name, result.score, result.dest, result.yields, result.scolded, location.origin + location.pathname);
-  const acts: [string, () => Promise<string>][] = [['เซฟรูป', () => saveCard(card!.blob)], ['แชร์รูป', () => shareCard(card!.blob, text)], ['ก๊อปข้อความ', async () => (await copy(text) ? 'ก๊อปแล้ว' : 'ก๊อปไม่ได้')]];
+  const acts: [string, () => Promise<string>][] = [['แชร์', () => shareCard(card!.blob, text)], ['เซฟ', () => saveCard(card!.blob)], ['ก๊อปข้อความ', async () => (await copy(text) ? 'ก๊อปแล้ว' : 'ก๊อปไม่ได้')]];
+  // จัดหน้าต่างแบบเดียวกับจอจบกะของเกมป้ายเหลือง
   return (
-    <div className="absolute inset-0 bg-[#3a1761b3]">
-      <section className="result absolute">
-        {card && <button type="button" className="result-zoom" aria-label="ขยายใบสรุป" onClick={() => big.current?.showModal()}><img src={card.url} width={1080} height={1800} className="result-card" alt={`ใบเตือนผู้โดยสาร ฉายา ${title.name} คะแนน ${result.score} ${stamp}`} /><span aria-hidden="true">แตะดูใบใหญ่</span></button>}
-        <div className="flex w-full gap-2">
-          {acts.map(([name, fn], i) => <button key={name} type="button" disabled={!card} onClick={async () => { const t = await fn(); setNote({ at: i, text: t }); setTimeout(() => setNote(n => (n.at === i ? { at: -1, text: '' } : n)), 2200); }} className="min-h-12 flex-1 rounded-xl border-3 border-ink bg-paper px-1 leading-tight font-extrabold whitespace-nowrap active:translate-y-0.5">{note.at === i ? note.text : name}</button>)}
-        </div>
-      </section>
+    <div className="end">
+      {card ? <img src={card.url} width={1080} height={1800} className="result-card" alt={`ใบเตือนผู้โดยสาร ฉายา ${title.name} คะแนน ${result.score} ${stamp}`} /> : <div className="flex-1" />}
+      <div className="acts">
+        <button type="button" autoFocus className="tag" onClick={onPlay}>แก้มืออีกที</button>
+        <hr />
+        {acts.map(([name, fn], i) => <button key={name} type="button" className="plain" disabled={!card} onClick={async () => { const t = await fn(); setNote({ at: i, text: t }); setTimeout(() => setNote(n => (n.at === i ? { at: -1, text: '' } : n)), 2200); }}>{note.at === i ? note.text : name}</button>)}
+      </div>
       <HubLink />
-      <dialog ref={big} className="big-card" aria-label="ใบสรุปขนาดใหญ่" onClick={() => big.current?.close()}>
-        {card && <img src={card.url} width={1080} height={1800} alt={`ใบเตือนผู้โดยสาร ฉายา ${title.name} คะแนน ${result.score} ${stamp}`} />}
-        <button type="button" autoFocus>ปิด</button>
-      </dialog>
-      <PlayButton onClick={onPlay}>แก้มืออีกที</PlayButton>
     </div>
   );
 }

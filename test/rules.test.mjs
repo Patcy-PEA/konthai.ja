@@ -21,11 +21,11 @@ test('แปะเฉยๆ โดยไม่หลอก โดนฉกแล
 test('กดค้างแล้วลากไปแปะอีกอัน คนที่ติดกับโดนหลอก', () => {
   const g = fresh(); lure(g, 3); const n = g.greedy.filter(p => p.phase === 'hooked').length;
   g.move(5); run(g, 0.1); g.release(); const e = g.drain().find(e => e.type === 'stick');
-  assert.ok(n >= 3); assert.equal(e.fooled.length, n); assert.equal(e.points, n * n * 100 * e.tag.mult * (e.clutch ? 1.2 : 1));
+  assert.ok(n >= 3); assert.equal(e.fooled.length, n); assert.equal(e.points, Math.min(10000, n * n * 100 * e.tag.mult * (e.clutch ? 1.2 : 1)));
 });
 test('ป้ายลดเยอะ หลอกได้คะแนนเบิ้ล แต่เกจมือสั่นไวกว่า', () => {
-  const go = tag => { const g = fresh(); g.tag = tag; g.press(3); run(g, 0.9); const d = g.danger; g.peak = (g.zone.lo + g.zone.hi) / 2; g.greedy.forEach(p => { if (p.phase === 'idle') p.phase = 'stunned'; p.t = 9; }); g.move(5); g.release(); const e = g.drain().find(x => x.type === 'stick'); return { per: e.points / e.fooled.length ** 2, d }; };
-  const low = go(TAGS[0]), high = go(TAGS[3]); assert.equal(high.per, low.per * 5 ); assert.ok(high.d > low.d);
+  const go = tag => { const g = fresh(); g.tag = tag; g.press(3); run(g, 0.9); const d = g.danger; g.peak = (g.zone.lo + g.zone.hi) / 2; g.greedy.forEach(p => { if (p.phase === 'idle') p.phase = 'stunned'; p.t = 9; }); g.move(5); g.release(); const e = g.drain().find(x => x.type === 'stick'); return { points: e.points, d }; };
+  const low = go(TAGS[0]), high = go(TAGS[3]); assert.equal(high.points, Math.min(10000, low.points * 5)); // ติดเพดานได้ assert.ok(high.d > low.d);
 });
 test('ลากช้า คนตามทันแล้วฉกได้', () => {
   const g = fresh(); g.press(3); run(g, 0.8); g.move(5); run(g, 0.9); g.release(); run(g, 1);

@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { createGame, slotPos, COL, ROW, GREEDY, NEEDY, NIGHTS, PERFECT, BELL, BULLY, PRICEY, PRICEY_STOCK, TRICK, SCOLD, DARK, DOG, TITLES, titleFor } from './rules.js';
+import { createGame, slotPos, COL, ROW, GREEDY, NEEDY, NIGHTS, PERFECT, MAX_POINTS, BELL, BULLY, PRICEY, PRICEY_STOCK, TRICK, SCOLD, DARK, DOG, TITLES, titleFor } from './rules.js';
 import { Person, food, eyeMat, catPaws, goldRing, makeCat, makeDog, makeHand, makeStore, mat, priceGun, yellowTag } from './models.js';
 import { drawCard } from './card.js';
 import * as A from './audio.js';
@@ -178,7 +178,7 @@ const ON = {
     for (const [id, o] of saying) { o.el.remove(); pops.delete(o); saying.delete(id); }
     freeze = n >= 3 && !calm ? 0.09 : 0; shake = Math.max(shake, n * 0.05); A.sfx.bonk(n);
     const streak = combo >= 3 && combo % 3 === 0, cheer = pick(streak ? L.BIG.combo : clutch ? L.BIG.clutch : L.BIG.fool[n]); big(cheer);
-    pop('pop', '+' + points.toLocaleString('en-US'), slotTop(slot, 1.2), { life: 1.1, rise: 60 }); const from = [`${n} คน ${(n * n * 100).toLocaleString('en-US')}`, tag.mult > 1 && `ป้าย ${tag.mult}`, clutch && `เป๊ะ ${PERFECT.bonus}`, combo > 1 && `ต่อเนื่อง ${(1 + 0.1 * (combo - 1)).toFixed(1)}`].filter(Boolean); if (from.length > 1) pop('pop mult', from.join(' × '), slotTop(slot, 0.4), { life: 1.8, rise: 50 });
+    pop('pop', '+' + points.toLocaleString('en-US'), slotTop(slot, 1.2), { life: 1.1, rise: 60 }); const from = [`${n} คน ${(n * n * 100).toLocaleString('en-US')}`, tag.mult > 1 && `ป้าย ${tag.mult}`, clutch && `เป๊ะ ${PERFECT.bonus}`, combo > 1 && `ต่อเนื่อง ${(1 + 0.1 * (combo - 1)).toFixed(1)}`].filter(Boolean); if (from.length > 1) pop('pop mult', from.join(' × ') + (points === MAX_POINTS ? ' (เต็มเพดาน)' : ''), slotTop(slot, 0.4), { life: 1.8, rise: 50 });
     if (at !== null) for (let i = 0; i < n; i++) pop('star', pick(['💥', '💫', '⭐']), slotTop(at, 1), { life: 0.8, rise: 70, dx: (i - (n - 1) / 2) * 42 });
     setTimeout(() => talk(pick(fooled), pick(L.FOOLED), true), 260);
     if (n >= 5 || streak) A.say(cheer.replace(/!.*/, ''), 1.2); // พูดคำเดียวกับที่ขึ้นจอ

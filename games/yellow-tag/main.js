@@ -78,7 +78,7 @@ addEventListener('resize', resize); resize();
 function hangBell() { $('bell').style.setProperty('--bx', W < H ? '50%' : project(new THREE.Vector3(4.0, 3, -6))[0] + 'px'); }
 const DOOR = new THREE.Vector3(0, 0, -6.4); // ป้าโดนเตะปลิวไปที่ประตูร้าน
 // หมาโผล่ k = โผล่มาแค่ไหน แว้บ 0 กับ 2 โผล่ข้างแผงคนละฝั่ง แว้บ 1 อยู่หน้าประตู
-let dogSide = -1, barkIn = 0; const DOGZ = 1.5;
+let dogSide = -1; const DOGZ = 1.5;
 function placeDog(d, n) {
   const tall = W < H, k = d.k; if (n === 1) { tall ? d.position.set(2.25, 2.3 - (1 - k) * 2.6, -5.5) : d.position.set((g.needy?.side === 1 ? 5.6 : 3.9) * (0.35 + 0.65 * k), -0.35, -4.6); d.scale.set(tall ? -1 : 1, 1, 1).multiplyScalar(tall ? 1.05 : 1.25); return; }
   const s = n ? -dogSide : dogSide, x0 = project(v.set(0, 0.5, DOGZ))[0], half = Math.min(4.7, W / 2 / (project(v.set(1, 0.5, DOGZ))[0] - x0)); d.position.set(s * (half + 0.15 + (1 - k) * 2.2), -0.1, DOGZ); d.scale.set(-s, 1, 1).multiplyScalar(1.35);
@@ -261,7 +261,7 @@ const ON = {
     });
   },
   dog({ n }) {
-    if (!n) { dogSide = g.needy ? -g.needy.side : Math.random() < 0.5 ? -1 : 1; A.say(L.SAY.dogCome, 1.25, 1.3); big(L.BIG.dogCome); } A.sfx.woof(); barkIn = 0.8; // ร้องทุกครั้งที่โผล่ แล้วเห่าซ้ำจนกว่าจะชี้
+    if (!n) { dogSide = g.needy ? -g.needy.side : Math.random() < 0.5 ? -1 : 1; A.say(L.SAY.dogCome, 1.25, 1.3); big(L.BIG.dogCome); } A.sfx.woof(); // เห่าทุกครั้งที่โผล่
     pop('say', 'โฮ่ง! โฮ่ง!', () => v.copy(dogs[n].position).add(new THREE.Vector3(0, 2.1, 0)).clone(), { life: 1.2, rise: 6 });
     if (!n && !store.get('metDog', false)) { store.set('metDog', true); coach('หมามาแล้ว! แตะมือใหญ่ชี้หมาให้ทัน', 3.5); }
   },
@@ -425,7 +425,6 @@ function frame(ms) {
   const slow = freeze > 0 ? dt * 0.15 : dt; drawPeople(slow, clock); drawThug(slow, clock); drawCop(slow, clock); drawHand(dt, clock);
   catPool.forEach(cat => { const w = cat.walk; if (!w) return; w.t += dt; const k = Math.min(1, w.t / 1.1); cat.position.x = w.from + (w.to - w.from) * k; cat.position.y = 0.43 + Math.abs(Math.sin(w.t * 11)) * 0.06; cat.legs.forEach((l, i) => { l.rotation.z = Math.sin(w.t * 11 + (i === 1 || i === 2 ? Math.PI : 0)) * 0.6; }); if (k === 1) w.done(); });
   cats.forEach((cat, n) => { if (cat.visible) { cat.head.rotation.z = Math.sin(clock * 1.6 + n) * 0.1; cat.tail.rotation.x = 1.57 + Math.sin(clock * 3 + n) * 0.15; } });
-  if (playing && !paused && g.dog?.up && !g.dog.seen && (barkIn -= dt) <= 0) { barkIn = 0.8; A.sfx.woof(); }
   dogs.forEach((d, n) => {
     const show = playing && g.dog && (g.dog.seen || (g.dog.up && g.dog.n === n)); d.k += ((show ? 1 : 0) - d.k) * (1 - Math.exp(-(show ? 13 : 9) * dt)); d.visible = d.k > 0.04; if (!d.visible) return;
     placeDog(d, n); d.head.rotation.z = Math.sin(clock * 3 + n) * 0.14; d.tail.rotation.x = Math.sin(clock * 18 + n) * 0.6; d.tongue.scale.y = 0.13 + Math.sin(clock * 12 + n) * 0.03;

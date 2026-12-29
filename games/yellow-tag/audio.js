@@ -1,5 +1,5 @@
-// เสียงสังเคราะห์ทั้งหมด ไม่มีไฟล์เสียง
-let ac, master, music, noise, muted = localStorage.getItem('thaionly:mute') === '1', timer, step = 0, next = 0, hurry = false, tens;
+// เสียงสังเคราะห์ ยกเว้นเสียงหมา (bark.wav)
+let ac, master, music, noise, muted = localStorage.getItem('thaionly:mute') === '1', timer, step = 0, next = 0, hurry = false, tens, barkBuf, barkSrc;
 export const isMuted = () => muted;
 export function unlock() {
   if (!ac) {
@@ -7,10 +7,14 @@ export function unlock() {
     master = ac.createGain(); master.gain.value = muted ? 0 : 0.8; master.connect(ac.destination);
     music = ac.createGain(); music.gain.value = 0.3; music.connect(master);
     noise = ac.createBuffer(1, ac.sampleRate, ac.sampleRate); const d = noise.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+    fetch(new URL('bark.wav', import.meta.url)).then(r => r.arrayBuffer()).then(b => ac.decodeAudioData(b)).then(b => { barkBuf = b; }).catch(() => {});
   }
   if (ac.state !== 'running') ac.resume();
 }
 export function toggleMute() { muted = !muted; localStorage.setItem('thaionly:mute', muted ? '1' : '0'); if (master) master.gain.value = muted ? 0 : 0.8; if (muted) window.speechSynthesis?.cancel(); return muted; }
+function clip(dur) {
+  if (!barkBuf) return; barkSrc?.stop(); barkSrc = ac.createBufferSource(); barkSrc.buffer = barkBuf; barkSrc.connect(master); barkSrc.start(0, 0, dur);
+}
 function tone(f0, f1, dur, { type = 'sine', vol = 0.3, at = 0, out = master } = {}) {
   if (!ac) return; const t = ac.currentTime + at, o = ac.createOscillator(), g = ac.createGain();
   o.type = type; o.frequency.setValueAtTime(f0, t); o.frequency.exponentialRampToValueAtTime(Math.max(20, f1), t + dur);
@@ -38,9 +42,8 @@ export const sfx = {
   grabbed() { tone(900, 1500, 0.18, { type: 'sawtooth', vol: 0.2 }); tone(1500, 160, 0.8, { type: 'sawtooth', vol: 0.2, at: 0.16 }); hiss(300, 0.5, { vol: 0.6, at: 0.85 }); tone(90, 40, 0.4, { vol: 0.7, at: 0.85 }); },
   cat() { tone(520, 980, 0.18, { type: 'sawtooth', vol: 0.14 }); tone(980, 430, 0.4, { type: 'sawtooth', vol: 0.14, at: 0.17 }); },
   scratch() { hiss(5200, 0.5, { vol: 0.9, q: 0.6 }); tone(700, 1500, 0.16, { type: 'sawtooth', vol: 0.22 }); tone(1500, 500, 0.4, { type: 'sawtooth', vol: 0.2, at: 0.15 }); [0.34, 0.42, 0.5].forEach(at => hiss(3200, 0.09, { vol: 1, q: 2, at })); },
-  bark() { [0, 0.24].forEach(at => { tone(420, 170, 0.12, { type: 'sawtooth', vol: 0.3, at }); hiss(900, 0.08, { vol: 0.4, at }); }); },
-  // หมาเซเว่น เห่าดังชัด 3 ที
-  woof() { [0, 0.2, 0.52].forEach(at => { tone(520, 190, 0.15, { type: 'sawtooth', vol: 0.8, at }); tone(1040, 380, 0.11, { type: 'square', vol: 0.3, at }); hiss(1300, 0.11, { vol: 1, q: 0.8, at }); }); },
+  bark() { clip(0.75); }, // ชี้หมา: บ๊อกเดียว
+  woof() { clip(); },     // หมาเซเว่นโผล่: เสียงหมาจริง 2 วิ
   promo() { [523, 659, 784, 1047, 784, 1047].forEach((f, i) => tone(f, f, 0.13, { type: 'square', vol: 0.16, at: i * 0.08 })); hiss(5000, 0.4, { vol: 0.3, at: 0.4 }); },
   slap() { [0, 0.13, 0.25, 0.36].forEach((at, i) => { hiss(2600 - i * 150, 0.08, { vol: 1 - i * 0.18, q: 0.7, at }); tone(700, 120, 0.07, { type: 'square', vol: 0.2 - i * 0.04, at }); }); },
   tug() { [0, 0.12, 0.24].forEach(at => tone(340, 520, 0.09, { type: 'square', vol: 0.12, at })); },

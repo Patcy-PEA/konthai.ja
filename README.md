@@ -7,7 +7,7 @@
 - `npm run dev` เปิดที่ http://localhost:5210 และ `npm test` ทดสอบกติกากับความยาก
 - เปิดเกมด้วย `?dev` แล้วโหลด `test/drive.js` เพื่อให้บอตเล่นผ่านหน้าจอจริง
 
-ใช้ three.js (MIT) และฟอนต์ Kanit (OFL) เก็บไว้ในโปรเจกต์
+ใช้ three.js (MIT) และฟอนต์ Kanit (OFL) เก็บไว้ในโปรเจกต์ เสียงหมาตัดจาก [Barking Dog Inside](https://bigsoundbank.com/barking-dog-inside-s0112.html) โดย Joseph SARDIN (CC0)
 
 ## เกมที่รอทำ
 

@@ -89,6 +89,8 @@ function basket(g, color) {
   const b = new THREE.Group(), m = mat(color, { roughness: 0.45 }); b.scale.z = 0.76; g.add(b);
   add(b, wallGeo, weave[color], 0, 0.2); add(b, rimGeo, m, 0, 0.38, 0, 1, 1.57); add(b, baseGeo, m, 0, 0.04);
 }
+// กรอบทองรอบตะกร้าของแพง
+export function goldRing() { const r = new THREE.Mesh(new THREE.TorusGeometry(0.98, 0.07, 8, 40), mat('#ffc400', { emissive: '#8a6200', metalness: 0.5, roughness: 0.25 })); r.rotation.x = Math.PI / 2; r.scale.y = 0.76; r.position.y = 0.42; return r; }
 export function food(kind, label = true) {
   const g = new THREE.Group(), f = new THREE.Group(); BUILD[kind](f); f.position.y = PILE.includes(kind) ? 0.1 : 0.2; f.scale.setScalar(PILE.includes(kind) ? 1 : 0.8); g.add(f);
   if (label) basket(g, BASKET[FOOD_KEYS.indexOf(kind) % BASKET.length]);

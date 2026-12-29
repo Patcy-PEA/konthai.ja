@@ -5,7 +5,7 @@
 export const NIGHTS = [
   { n: 1, name: 'กะแรก', time: 75, goal: 10, foolGoal: 30, bonus: 6, hearts: 3 },
   { n: 2, name: 'สิ้นเดือน', intro: 'สิ้นเดือน! ป้ายลดเยอะมาบ่อย ป้าคว้าไวขึ้น', time: 75, goal: 15, foolGoal: 40, bonus: 6, hearts: 3, weights: [0.12, 0.28, 0.36, 0.24], rage: 1.25 },
-  { n: 3, name: 'แมวพาเพื่อนมา', intro: 'แมวมาสองตัว แถมป้ามหาภัยบุกชกของ! ลากดึงป้าออกให้ทัน', time: 75, goal: 14, foolGoal: 40, bonus: 6, hearts: 3, cats: 2, rage: 1.35, bully: { first: 9, every: 12, walk: 2.6, times: 2 } },
+  { n: 3, name: 'แมวพาเพื่อนมา', intro: 'แมวสองตัว + ป้ามหาภัย! ลากดึงป้าออก หรือแปะของกรอบทอง เรียก รปภ. ได้ครั้งเดียว', time: 75, goal: 14, foolGoal: 40, bonus: 6, hearts: 3, cats: 2, rage: 1.35, bully: { first: 9, every: 12, walk: 2.6, times: 2 } },
   { n: 4, name: 'ไฟติดๆ ดับๆ', intro: 'คืนนี้ไฟดับบ่อย! ดับปุ๊บ แปะรัวๆ ปั๊บ', time: 75, goal: 15, foolGoal: 41, bonus: 6, hearts: 3, darkEvery: 14, rage: 1.35 },
   { n: 5, name: 'ป้าปลอมตัว', intro: 'ป้าปลอมเป็นคนจำเป็น! หัวมีโรลม้วนผม อย่าแปะให้', time: 75, goal: 15, foolGoal: 42, bonus: 6, hearts: 3, fakes: true, rage: 1.4 },
   { n: 6, name: 'ผู้จัดการมาคุม', intro: 'ผู้จัดการแวะมาดูเป็นพักๆ ตอนเขามอง ห้ามพลาด', time: 75, goal: 16, foolGoal: 43, bonus: 6, hearts: 3, alert: { type: 'manager', every: 14, time: 5 }, rage: 1.45 },
@@ -43,6 +43,11 @@ export const TAGS = [
 
 export const FOODS = ['krapao', 'curry', 'sandwich', 'bread', 'cake', 'chips', 'soda', 'veg', 'meat', 'pea', 'beans', 'pie', 'friedrice', 'foithong', 'redcurry', 'spaghetti', 'steak', 'truffle'];
 
+// ของแพง: แปะติดในคืนที่มีป้ามหาภัย ได้ รปภ. มาไล่ป้าให้ 1 ครั้ง
+export const PRICEY = ['spaghetti', 'steak', 'truffle'];
+export const PRICEY_STOCK = { rate: 0.08, bonus: 100 };   // ของแพงออกไม่บ่อย บนชั้นมีได้ทีละชิ้น
+export const GUARD = { after: 0.8 };        // ป้าเดินมากี่วิ รปภ. ถึงเข้าชาร์จ (ให้ทันเห็นตัว)
+
 export const COL = 2.05, ROW = 1.72;
 export const slotPos = i => ({ x: (i % 3 - 1) * COL, z: Math.floor(i / 3) * ROW });
 
@@ -66,12 +71,13 @@ export function createGame({ night = NIGHT, rng = Math.random } = {}) {
     holding: false, hover: null, danger: 0, peak: 0, zone: { lo: 0, hi: 0 }, lock: 0,
     slots: Array.from({ length: 9 }, (_, i) => ({ i, food: null, state: 'ready', t: 0 })),
     greedy: GREEDY.map(d => ({ ...d, phase: 'idle', target: null, interest: 0, lag: 0, t: 0 })),
-    bell: 0, dark: 0, darkAt: DARK.from + rng() * DARK.span, cats: Array(night.cats ?? 1).fill(null), catIn: [14, 18], dog: null, dogIn: DOG.from, heat: 0, level: 0, needy: null, needyIn: 7, needySeen: 0, alert: 0, alertIn: night.alert?.every ?? Infinity, bully: null, bullyCount: 0, bullyIn: night.bully?.first ?? Infinity,
+    bell: 0, dark: 0, darkAt: DARK.from + rng() * DARK.span, cats: Array(night.cats ?? 1).fill(null), catIn: [14, 18], dog: null, dogIn: DOG.from, heat: 0, level: 0, needy: null, needyIn: 7, needySeen: 0, alert: 0, alertIn: night.alert?.every ?? Infinity, bully: null, bullyCount: 0, guard: false, guardUsed: false, bullyIn: night.bully?.first ?? Infinity,
     stats: { fooled: 0, maxFool: 0, best: 0, saved: 0, stolen: 0, grabbed: 0, catTag: 0, clutch: 0, missed: 0, bells: 0, darkSaves: 0, slaps: 0, helped: 0, dogs: 0, lost: 0, time: 0, passAt: 0 },
     events: [],
   };
   g.next = drawTag();
-  const bag = [...FOODS];
+  const cheap = FOODS.filter(f => !PRICEY.includes(f));
+  const bag = [...cheap];
   for (const s of g.slots) s.food = bag.splice(Math.floor(rng() * bag.length), 1)[0];
 
   const emit = (type, data = {}) => g.events.push({ type, ...data });
@@ -180,10 +186,10 @@ export function createGame({ night = NIGHT, rng = Math.random } = {}) {
     emit('ding'); return true;
   };
   // ดึงป้ามหาภัยออกจากแผง
-  g.pull = () => {
+  g.pull = (by = 'you') => {
     if (g.over || !g.bully) return false;
     const { slot } = g.bully; g.bully = null; g.bullyIn = night.bully.every; g.score += BULLY.gain;
-    emit('pulled', { slot }); return true;
+    emit('pulled', { slot, by }); return true;
   };
   // หมาเซเว่น: ชี้ปุ๊บ ทุกคนหันไปดูหมา
   g.point = () => {
@@ -235,10 +241,16 @@ export function createGame({ night = NIGHT, rng = Math.random } = {}) {
         if (g.dark) g.stats.darkSaves++;
         if (helped) { g.stats.helped++; g.score += 1000; g.needy = null; g.needyIn = 8; }
         emit('saved', { slot: s.i, helped });
+        if (PRICEY.includes(s.food)) {
+          // ชิ้นแรกในคืนที่มีป้ามหาภัย ได้ รปภ. (ครั้งเดียว) นอกนั้นได้โบนัสแต้ม
+          if (!g.guardUsed && (g.bully || g.bullyCount < night.bully?.times)) { g.guard = g.guardUsed = true; emit('guard'); }
+          else { g.score += PRICEY_STOCK.bonus; emit('pricey', { slot: s.i }); }
+        }
         checkWin();
       } else if (s.state === 'gone' && s.t <= 0) {
         // ของใหม่ไม่ซ้ำกับที่วางอยู่ ชั้นจะได้ไม่จำเจ
-        s.food = pick(FOODS.filter(f => !g.slots.some(o => o.food === f))); s.state = 'ready'; s.t = 0;
+        const rare = rng() < PRICEY_STOCK.rate && !g.slots.some(o => PRICEY.includes(o.food));
+        s.food = pick(rare ? PRICEY : cheap.filter(f => !g.slots.some(o => o.food === f))); s.state = 'ready'; s.t = 0;
         emit('refill', { slot: s.i });
       }
     }
@@ -289,6 +301,7 @@ export function createGame({ night = NIGHT, rng = Math.random } = {}) {
   function tickBully(dt) {
     const b = g.bully;
     if (b) {
+      if (g.guard && b.max - b.t >= GUARD.after) { g.guard = false; g.pull('guard'); return; }
       if ((b.t -= dt) > 0) return;
       const s = g.slots[b.slot]; g.bully = null; g.bullyIn = night.bully.every; s.state = 'gone'; s.t = REFILL; g.combo = 0;
       g.timeLeft = Math.max(0, g.timeLeft - BULLY.time); emit('bullyHit', { slot: s.i, cut: fine(BULLY.cut) }); return;

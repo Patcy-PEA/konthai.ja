@@ -150,5 +150,5 @@ h1 span{display:block;white-space:nowrap}
 /* ปุ่มเข้ากะเป็นป้ายแดง */
 #go{background:var(--red);color:#fff;border-color:#fff;outline-color:var(--red)}
 @media (max-aspect-ratio:1/1){#start header{padding-top:12px}}
-/* จอแนวตั้งที่กว้าง: ชื่อเกมบรรทัดเดียว วางต่ำลงมาใต้หน้าป้าๆ */
-@media (max-aspect-ratio:1/1) and (min-width:600px){#start header{margin:auto 0 18px}h1{font-size:min(10.5vw,6rem)}h1 span{display:inline-block}.t2{margin:0}}
+/* จอแนวตั้งที่กว้าง: วางชื่อเกมต่ำลงมาใต้หน้าป้าๆ */
+@media (max-aspect-ratio:1/1) and (min-width:600px){#start{padding-bottom:16px;gap:9px}#start header{margin:auto 0 8px}h1{font-size:min(10.5vw,10vh,6rem)}}

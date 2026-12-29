@@ -1,11 +1,11 @@
 // กติกาล้วนๆ ไม่มีภาพ ไม่มีเสียง: ฉากกับเทสต์ใช้ตัวเดียวกัน
 // weights = โอกาสออกป้าย 20/50/70/90%, rage = ป้าคว้ามือไวขึ้นกี่เท่า, cats = แมวกี่ตัว, darkEvery = ไฟดับซ้ำทุกกี่วิ
-// bully = ป้ามหาภัยเดินมาชกของ ต้องดึงออกก่อนถึง (every = เว้นกี่วิ, walk = เวลาเดินมาถึง)
+// bully = ป้ามหาภัยเดินมาชกของ ต้องดึงออกก่อนถึง (every = เว้นกี่วิ, walk = เวลาเดินมาถึง, times = มากี่รอบต่อกะ)
 // fakes = มีป้าปลอมตัวเป็นคนจำเป็น, alert = ช่วงพิเศษที่มาเป็นรอบๆ, endless = เล่นจนมือหมดหรือเวลาหมด (gain = วิที่ได้ต่อชิ้น)
 export const NIGHTS = [
   { n: 1, name: 'กะแรก', time: 75, goal: 10, foolGoal: 30, bonus: 6, hearts: 3 },
   { n: 2, name: 'สิ้นเดือน', intro: 'สิ้นเดือน! ป้ายลดเยอะมาบ่อย ป้าคว้าไวขึ้น', time: 75, goal: 15, foolGoal: 40, bonus: 6, hearts: 3, weights: [0.12, 0.28, 0.36, 0.24], rage: 1.25 },
-  { n: 3, name: 'แมวพาเพื่อนมา', intro: 'แมวมาสองตัว แถมป้ามหาภัยบุกชกของ! ลากดึงป้าออกให้ทัน', time: 75, goal: 14, foolGoal: 40, bonus: 6, hearts: 3, cats: 2, rage: 1.35, bully: { first: 9, every: 12, walk: 2.6 } },
+  { n: 3, name: 'แมวพาเพื่อนมา', intro: 'แมวมาสองตัว แถมป้ามหาภัยบุกชกของ! ลากดึงป้าออกให้ทัน', time: 75, goal: 14, foolGoal: 40, bonus: 6, hearts: 3, cats: 2, rage: 1.35, bully: { first: 9, every: 12, walk: 2.6, times: 2 } },
   { n: 4, name: 'ไฟติดๆ ดับๆ', intro: 'คืนนี้ไฟดับบ่อย! ดับปุ๊บ แปะรัวๆ ปั๊บ', time: 75, goal: 15, foolGoal: 41, bonus: 6, hearts: 3, darkEvery: 14, rage: 1.35 },
   { n: 5, name: 'ป้าปลอมตัว', intro: 'ป้าปลอมเป็นคนจำเป็น! หัวมีโรลม้วนผม อย่าแปะให้', time: 75, goal: 15, foolGoal: 42, bonus: 6, hearts: 3, fakes: true, rage: 1.4 },
   { n: 6, name: 'ผู้จัดการมาคุม', intro: 'ผู้จัดการแวะมาดูเป็นพักๆ ตอนเขามอง ห้ามพลาด', time: 75, goal: 16, foolGoal: 43, bonus: 6, hearts: 3, alert: { type: 'manager', every: 14, time: 5 }, rage: 1.45 },
@@ -66,7 +66,7 @@ export function createGame({ night = NIGHT, rng = Math.random } = {}) {
     holding: false, hover: null, danger: 0, peak: 0, zone: { lo: 0, hi: 0 }, lock: 0,
     slots: Array.from({ length: 9 }, (_, i) => ({ i, food: null, state: 'ready', t: 0 })),
     greedy: GREEDY.map(d => ({ ...d, phase: 'idle', target: null, interest: 0, lag: 0, t: 0 })),
-    bell: 0, dark: 0, darkAt: DARK.from + rng() * DARK.span, cats: Array(night.cats ?? 1).fill(null), catIn: [14, 18], dog: null, dogIn: DOG.from, heat: 0, level: 0, needy: null, needyIn: 7, needySeen: 0, alert: 0, alertIn: night.alert?.every ?? Infinity, bully: null, bullyIn: night.bully?.first ?? Infinity,
+    bell: 0, dark: 0, darkAt: DARK.from + rng() * DARK.span, cats: Array(night.cats ?? 1).fill(null), catIn: [14, 18], dog: null, dogIn: DOG.from, heat: 0, level: 0, needy: null, needyIn: 7, needySeen: 0, alert: 0, alertIn: night.alert?.every ?? Infinity, bully: null, bullyCount: 0, bullyIn: night.bully?.first ?? Infinity,
     stats: { fooled: 0, maxFool: 0, best: 0, saved: 0, stolen: 0, grabbed: 0, catTag: 0, clutch: 0, missed: 0, bells: 0, darkSaves: 0, slaps: 0, helped: 0, dogs: 0, lost: 0, time: 0, passAt: 0 },
     events: [],
   };
@@ -293,9 +293,9 @@ export function createGame({ night = NIGHT, rng = Math.random } = {}) {
       const s = g.slots[b.slot]; g.bully = null; g.bullyIn = night.bully.every; s.state = 'gone'; s.t = REFILL; g.combo = 0;
       g.timeLeft = Math.max(0, g.timeLeft - BULLY.time); emit('bullyHit', { slot: s.i, cut: fine(BULLY.cut) }); return;
     }
-    if ((g.bullyIn -= dt) > 0) return;
+    if (g.bullyCount >= night.bully?.times || (g.bullyIn -= dt) > 0) return;
     const spots = g.slots.filter(s => s.state === 'ready' && !g.catOn(s.i) && s.i !== g.hover);
-    if (spots.length) { g.bully = { slot: pick(spots).i, t: night.bully.walk, max: night.bully.walk }; emit('bully', { slot: g.bully.slot }); }
+    if (spots.length) { g.bullyCount++; g.bully = { slot: pick(spots).i, t: night.bully.walk, max: night.bully.walk }; emit('bully', { slot: g.bully.slot }); }
   }
 
   function tickDog(dt) {

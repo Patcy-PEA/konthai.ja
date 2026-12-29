@@ -123,6 +123,9 @@ test('คืน 3: ป้ามหาภัยเดินมาชกของ 
   const b = quiet(3); b.bullyIn = 0; run(b, 0.1); const s = b.bully.slot, t = b.timeLeft; const hit = run(b, 2.7);
   assert.ok(hit.some(e => e.type === 'bullyHit' && e.slot === s)); assert.equal(b.score, -300); assert.ok(t - b.timeLeft > 4.6);
 });
+test('คืน 3: ป้ามหาภัยมาแค่ 2 รอบต่อกะ', () => {
+  const g = quiet(3); g.bullyIn = 0; let n = 0; for (let i = 0; i < 70 * 60; i++) { g.tick(1 / 60); n += g.drain().filter(e => e.type === 'bully').length; g.pull(); } assert.equal(n, 2);
+});
 test('คืน 4: ไฟดับซ้ำได้หลายรอบ', () => { const g = quiet(4); g.darkAt = 5; let n = 0; for (let i = 0; i < 50 * 60; i++) { g.tick(1 / 60); n += g.drain().filter(e => e.type === 'dark').length; } assert.ok(n >= 3); });
 test('คืน 5: คนแรกตัวจริง คนที่สองตัวปลอม แปะให้ตัวปลอมโดนหัก ไม่นับว่าแปะติด', () => {
   const g = quiet(5); g.needyIn = 0; run(g, 0.1); assert.notEqual(g.needy.id, 'fake'); g.needy = null; g.needyIn = 0; run(g, 0.1); assert.equal(g.needy.id, 'fake');

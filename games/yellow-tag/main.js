@@ -109,7 +109,7 @@ function endShift(win) {
 // สถิติเก็บในเครื่องนี้: 5 รอบที่ดีที่สุดกับยอดสะสม
 function keepStats(title, win) {
   const l = store.get('log', { top: [], runs: 0, wins: 0, fooled: 0, best: 0 });
-  l.runs++; l.wins += win ? 1 : 0; l.fooled += g.stats.fooled; l.best = Math.max(l.best, g.stats.best);
+  l.runs++; l.wins += win ? 1 : 0; l.fooled += g.stats.fooled; l.slaps = (l.slaps ?? 0) + g.stats.slaps; l.best = Math.max(l.best, g.stats.best);
   l.top = [...l.top, { score: g.score, title, win, at: Date.now() }].sort((a, b) => b.score - a.score).slice(0, 5); store.set('log', l);
 }
 function showStats(from, toBook) {
@@ -117,7 +117,7 @@ function showStats(from, toBook) {
   $('bookHead').textContent = `สมุดฉายา ${got.size}/${TITLES.length}`;
   $('book').innerHTML = all.map(({ id }) => got.has(id) ? `<li><b>${L.TITLE[id][0]}</b>${L.TITLE[id][1]}<small>ได้จาก: ${L.HINT[id]}</small></li>` : `<li class="locked"><b>???</b>ใบ้ให้: ${L.HINT[id]}</li>`).join('');
   const l = store.get('log', { top: [], runs: 0, wins: 0, fooled: 0, best: 0 }), n = x => x.toLocaleString('en-US');
-  $('totals').innerHTML = [['เล่น', n(l.runs), 'รอบ'], ['ผ่านกะ', n(l.wins), 'รอบ'], ['หลอกไปแล้ว', n(l.fooled), 'คน'], ['หลอกทีเดียวได้สูงสุด', n(l.best), 'แต้ม']].map(([a, b, c]) => `<div><dt>${a}</dt><dd><b>${b}</b> ${c}</dd></div>`).join('');
+  $('totals').innerHTML = [['เล่น', n(l.runs), 'รอบ'], ['ผ่านกะ', n(l.wins), 'รอบ'], ['หลอกไปแล้ว', n(l.fooled), 'คน'], ['ตีมือไปแล้ว', n(l.slaps ?? 0), 'ที'], ['หลอกทีเดียวได้สูงสุด', n(l.best), 'แต้ม']].map(([a, b, c]) => `<div><dt>${a}</dt><dd><b>${b}</b> ${c}</dd></div>`).join('');
   const last = Math.max(0, ...l.top.map(r => r.at));
   $('top').innerHTML = l.top.map(r => `<li class="${r.at === last && from === 'end' ? 'new' : ''}"><b>${n(r.score)}</b><div>${L.TITLE[r.title]?.[0] ?? ''}<small>${r.win ? 'ผ่านกะ' : 'ไม่ผ่าน'} ${new Date(r.at).toLocaleDateString('th-TH', { day: 'numeric', month: 'short' })}</small></div></li>`).join('') || '<li><div>ยังไม่มีสถิติ เข้ากะก่อนสักรอบ</div></li>';
   $(from).hidden = true; $('stats').hidden = false; $('stats').scrollTop = toBook ? $('bookHead').offsetTop - 14 : 0; document.body.classList.add('reading'); $('back').onclick = () => { $('stats').hidden = true; $(from).hidden = false; document.body.classList.remove('reading'); };
@@ -149,7 +149,7 @@ const ON = {
     flyTo(slot, new THREE.Vector3(-4.6, 2.2, 5)); A.sfx.saved(); pop('pop', 'แปะติด!', slotTop(slot, 0.8), { life: 0.7 });
   },
   tug({ slot }) { A.sfx.tug(); if (!store.get('metTug', false)) { store.set('metTug', true); coach('มีคนฉก! แตะที่ของ ตีมือเลย', 3); } if (!calm) navigator.vibrate?.(25); const it = slots[slot].item; if (it) tween(0.65, k => { if (g.slots[slot].state === 'tug') { it.position.x = Math.sin(k * 70) * 0.09; it.position.z = -k * 0.35; } else it.position.set(0, 0, 0); }); },
-  slap({ slot, by }) { A.sfx.slap(); shake = 0.22; recoil = 1; big(pick(L.BIG.slap)); pop('pop', '+100', slotTop(slot, 1), { life: 0.8 }); putFood(slot, g.slots[slot].food); by.forEach(id => { people[id].hurt = 2.2; talk(id, pick(L.SLAPPED), true); }); { const [x, y] = project(slotTop(slot, 0.5)), h = document.createElement('div'); h.className = 'slap'; h.style.left = x + 'px'; h.style.top = y + 'px'; h.innerHTML = '<i>🖐️</i><u>💥</u>'; fx.append(h); setTimeout(() => h.remove(), 560); } point.set(slotPos(slot).x, 0.35, slotPos(slot).z); snap(3.4, 0.12); },
+  slap({ slot, by, time }) { A.sfx.slap(); shake = 0.22; recoil = 1; big(pick(L.BIG.slap)); pop(time ? 'pop two' : 'pop', time ? `+100\n+${time} วินาที` : '+100', slotTop(slot, 1), { life: time ? 1.1 : 0.8 }); putFood(slot, g.slots[slot].food); by.forEach(id => { people[id].hurt = 2.2; talk(id, pick(L.SLAPPED), true); }); { const [x, y] = project(slotTop(slot, 0.5)), h = document.createElement('div'); h.className = 'slap'; h.style.left = x + 'px'; h.style.top = y + 'px'; h.innerHTML = '<i>🖐️</i><u>💥</u>'; fx.append(h); setTimeout(() => h.remove(), 560); } point.set(slotPos(slot).x, 0.35, slotPos(slot).z); snap(3.4, 0.12); },
   needy({ id }) { const p = guests[id], side = g.needy.side; guest = { p, id, side, mode: 'in', t: 0 }; Object.values(guests).forEach(o => { o.root.visible = o === p; }); p.root.position.x = side * 6; A.sfx.needy(); setTimeout(() => { if (g.needy?.id === id) talk(id, L.NEED[id]); }, 600); if (!store.get('metNeedy', false)) { store.set('metNeedy', true); coach('ล่อป้าไปทางอื่น แล้วแปะในกรอบชมพู +1,000', 4.5); } },
   needyLeft({ id }) { talk(id, L.SAD[id]); if (guest) { guest.mode = 'sad'; guest.t = 1.9; } },
   ding() { doorOpen = 1; A.sfx.ding(); big(L.BIG.ding); for (const [i, d] of [...GREEDY].sort(() => Math.random() - 0.5).slice(0, 2).entries()) setTimeout(() => talk(d.id, pick(L.DOOR)), 350 + i * 500); setTimeout(() => { doorOpen = 0; }, BELL.time * 1000); snap(3.2, 0.7); },

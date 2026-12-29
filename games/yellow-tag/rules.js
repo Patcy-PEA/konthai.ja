@@ -2,6 +2,7 @@
 export const NIGHT = { time: 75, goal: 7, foolGoal: 10, bonus: 6, hearts: 3 };
 export const CURE = 0.75;        // วินาทีที่ป้ายต้องรอดมือคนก่อนนับว่าได้
 export const STEAL_PENALTY = 1;  // วินาทีที่หายไปเมื่อโดนฉก
+export const SLAP_BONUS = 1;     // วินาทีที่ได้เมื่อตีมือทัน เฉพาะป้ายที่หลอกคนได้ ไม่งั้นแปะมั่วแล้วตบวนได้ไม่จบ
 export const TUG = 0.65;         // ช่วงยื้อของ แตะทันได้ของคืน
 export const NEEDY = ['student', 'mom', 'guard'];
 export const BELL = { need: 8, time: 2.6 };   // หลอกครบกี่คนถึงกดกริ่งได้ และหันไปนานแค่ไหน
@@ -91,8 +92,8 @@ export function createGame({ night = NIGHT, rng = Math.random } = {}) {
   function slap(i) {
     const s = g.slots[i], by = g.greedy.filter(p => p.phase === 'tug' && p.target === i);
     if (s.help && g.needy) g.needy.busy = false;
-    s.state = 'ready'; s.t = 0; g.stats.slaps++; g.score += 100;
-    by.forEach(p => Object.assign(p, { phase: 'stunned', t: 1.5 })); emit('slap', { slot: i, by: by.map(p => p.id) });
+    s.state = 'ready'; s.t = 0; g.stats.slaps++; g.score += 100; const time = s.bare ? 0 : SLAP_BONUS; g.timeLeft += time;
+    by.forEach(p => Object.assign(p, { phase: 'stunned', t: 1.5 })); emit('slap', { slot: i, time, by: by.map(p => p.id) });
   }
   g.move = slot => { if (g.holding) g.hover = slot; };
   g.cancel = () => {

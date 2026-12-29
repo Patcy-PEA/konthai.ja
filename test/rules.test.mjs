@@ -51,6 +51,10 @@ test('ตีมือทันตอนยื้อ ได้ของคืน 
   const g = fresh(); g.press(4); g.release(); run(g, 0.7); assert.equal(g.slots[4].state, 'tug');
   g.press(4); run(g, 1); assert.equal(g.stats.slaps, 1); assert.equal(g.stats.stolen, 0); assert.equal(g.stats.saved, 0); assert.equal(g.slots[4].state, 'ready'); assert.equal(g.holding, false);
 });
+test('ตีมือทันได้เวลา 1 วิ เฉพาะป้ายที่หลอกคนได้', () => {
+  const go = bare => { const g = fresh(); g.started = true; Object.assign(g.slots[4], { state: 'tug', bare }); const t = g.timeLeft; g.press(4); return [g.timeLeft - t, g.drain().find(e => e.type === 'slap').time]; };
+  assert.deepEqual(go(false), [1, 1]); assert.deepEqual(go(true), [0, 0]);
+});
 test('ใกล้คนจำเป็นก็ต้องล่อป้าก่อน ไม่งั้นโดนฉก', () => {
   const g = fresh(); g.started = true; g.needyIn = 0; run(g, 0.1); const j = g.needy.col;
   g.press(j); g.release(); run(g, 1.5); assert.equal(g.stats.stolen, 1); assert.equal(g.stats.helped, 0); assert.ok(g.needy && !g.needy.busy);

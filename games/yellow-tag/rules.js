@@ -1,5 +1,5 @@
 // กติกาล้วนๆ ไม่มีภาพ ไม่มีเสียง: ฉากกับเทสต์ใช้ตัวเดียวกัน
-export const NIGHT = { time: 75, goal: 10, foolGoal: 25, bonus: 6, hearts: 3 };
+export const NIGHT = { time: 75, goal: 10, foolGoal: 30, bonus: 6, hearts: 3 };
 export const CURE = 0.75;        // วินาทีที่ป้ายต้องรอดมือคนก่อนนับว่าได้
 export const STEAL_PENALTY = 1;  // วินาทีที่หายไปเมื่อโดนฉก
 export const SLAP_BONUS = 1;     // วินาทีที่ได้เมื่อตีมือทัน เฉพาะป้ายที่หลอกคนได้ ไม่งั้นแปะมั่วแล้วตบวนได้ไม่จบ

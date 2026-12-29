@@ -101,6 +101,12 @@ test('จุดเป๊ะ: ในช่วงเขียวหลอกติ
   assert.equal(go(0.5).e.clutch, true); const edge = go(0.05); assert.equal(edge.e.clutch, false); assert.ok(edge.e.fooled.length);
   for (const [at, why] of [[-0.3, 'early'], [1.15, 'late']]) { const { e, g } = go(at); assert.equal(e.miss, why); assert.equal(e.fooled.length, 0); assert.equal(g.stats.stolen, 1); }
 });
+test('มุกเจ้านายออกตามสิ่งที่ทำ', () => {
+  const none = createGame().stats, busy = { ...none, fooled: 15, late: 2, saved: 15 };
+  for (const win of [true, false]) for (const t of ['เหนื่อยเหมือนเดิม', 'ตั้งแต่เมื่อวาน', 'ใจล้วนๆ']) {
+    assert.ok(comments(busy, win).some(l => l.includes(t))); assert.ok(!comments(none, win).some(l => l.includes(t)));
+  }
+});
 test('ความเห็นผู้จัดการ: สุ่มจากคลังของผลนั้น ไม่ออกซ้ำติดกัน', () => {
   const s = { ...createGame().stats, stolen: 4, grabbed: 1 };
   for (const win of [true, false]) { let prev = ''; for (let i = 0; i < 60; i++) { const t = comment(s, win); assert.ok(comments(s, win).includes(t)); assert.notEqual(t, prev); prev = t; } }

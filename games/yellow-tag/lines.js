@@ -96,6 +96,12 @@ export const HINT = {
   okay: 'ผ่านกะแบบธรรมดาๆ',
   trainee: 'ไม่ผ่านกะ แบบไม่มีอะไรให้จำ',
 };
+// มุกเจ้านายที่ใช้ได้ทั้งผ่านและไม่ผ่านกะ
+const EITHER = [
+  [s => s.fooled >= 15, () => 'วันนี้เหนื่อยหน่อยนะ พรุ่งนี้ก็เหนื่อยเหมือนเดิม'],         // หลอกคนมาทั้งกะ
+  [s => s.early + s.late >= 2, () => 'สั่งงานวันนี้ แต่ขอเสร็จตั้งแต่เมื่อวานนะจ๊ะ'],          // ชิ่งผิดจังหวะ
+  [s => s.saved >= 15, () => 'โอทีไม่มีให้ แต่ใจพี่ให้เต็มร้อยนะ (ใจล้วนๆ)'],                  // แปะติดเยอะ
+];
 // ความเห็นผู้จัดการตามสิ่งที่ทำจริง แนวเหมือนจะชมแต่แอบกัด ไม่ผ่านกะเอาข้อแรกที่ตรง
 export const BOSS = [
   [s => s.catTag, s => `รักสัตว์ดีนะ แปะราคาให้แมวตั้ง ${s.catTag} รอบ ใส่ใจเกินหน้าที่`],
@@ -135,5 +141,5 @@ const LOSE_LINES = [
 ];
 // สุ่มจากข้อที่ตรงกับที่ทำจริงรวมกับคลังกลาง ไม่ออกซ้ำกับรอบก่อน
 let last = '';
-export const comments = (s, win) => [...(win ? PRAISE : BOSS).filter(([w]) => w(s)).map(([, f]) => f(s)), ...(win ? WIN_LINES : LOSE_LINES)];
+export const comments = (s, win) => [...[...(win ? PRAISE : BOSS), ...EITHER].filter(([w]) => w(s)).map(([, f]) => f(s)), ...(win ? WIN_LINES : LOSE_LINES)];
 export const comment = (s, win) => { const l = comments(s, win).filter(t => t !== last); return (last = l[Math.floor(Math.random() * l.length)]); };

@@ -41,7 +41,7 @@ export const TAGS = [
   { off: 90, mult: 5, lure: 1.5, rage: 1.65, weight: 0.09 },
 ];
 
-export const FOODS = ['krapao', 'curry', 'sandwich', 'bread', 'cake', 'chips', 'soda', 'veg', 'meat', 'pea', 'beans', 'pie', 'friedrice', 'foithong', 'redcurry'];
+export const FOODS = ['krapao', 'curry', 'sandwich', 'bread', 'cake', 'chips', 'soda', 'veg', 'meat', 'pea', 'beans', 'pie', 'friedrice', 'foithong', 'redcurry', 'spaghetti', 'steak', 'truffle'];
 
 export const COL = 2.05, ROW = 1.72;
 export const slotPos = i => ({ x: (i % 3 - 1) * COL, z: Math.floor(i / 3) * ROW });

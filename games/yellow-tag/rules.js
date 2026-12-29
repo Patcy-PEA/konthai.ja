@@ -32,7 +32,7 @@ export const RUSH = { rage: 1.1, react: 0.8 }; // ช่วงป้าบุก
 export const PROMO = { time: 2.5, lead: 0.35, gap: 0.24, tug: 0.95, gain: 200, cut: 200 };
 export const BELL = { need: 8, time: 2.6 };   // หลอกครบกี่คนถึงกดกริ่งได้ และหันไปนานแค่ไหน
 // โดนหักคะแนน ติดลบได้: bare = แปะตรงๆ ไม่ได้หลอกใครแล้วโดนฉก, stolen = หลอกได้บ้างแต่ยังโดนฉก (คูณตามป้าย)
-export const LOSE = { bare: 2000, stolen: 100, grabbed: 500, cat: 1000 };
+export const LOSE = { bare: 1800, stolen: 100, grabbed: 500, cat: 1000 };
 // แมวแวะมาไม่บ่อย: visits = รวมต่อคืน (หารตามจำนวนตัว), gap = เว้นกี่วิ, stay = นอนกี่วิ
 export const CAT = { visits: 3, gap: 18, stay: 7 };
 // จุดเป๊ะบนวงแหวน: ต้องลากหนีตอนเกจอยู่ในช่วงนี้ถึงหลอกติด core = สัดส่วนตรงกลางที่ได้โบนัส bonus เท่า

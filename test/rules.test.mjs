@@ -81,8 +81,8 @@ test('แมวไม่ไปนอนแถวคนจำเป็น แล�
   }
 });
 test('ล่อพลาดโดนหักคะแนนตามป้าย และติดลบได้', () => {
-  const g = fresh(); g.score = 5000; g.tag = TAGS[3]; g.press(4); g.release(); let ev = run(g, 1.5); assert.equal(ev.find(e => e.type === 'stolen').cut, 2000); assert.equal(g.score, 3000);
-  g.press(3); ev = run(g, 6); assert.equal(ev.find(e => e.type === 'grabbed').cut, 500); assert.equal(g.score, 2500);
+  const g = fresh(); g.score = 5000; g.tag = TAGS[3]; g.press(4); g.release(); let ev = run(g, 1.5); assert.equal(ev.find(e => e.type === 'stolen').cut, 1800); assert.equal(g.score, 3200);
+  g.press(3); ev = run(g, 6); assert.equal(ev.find(e => e.type === 'grabbed').cut, 500); assert.equal(g.score, 2700);
   const h = fresh(); lure(h, 3); h.tag = TAGS[3]; h.greedy[4].phase = 'idle'; h.greedy[4].interest = 0; h.greedy[4].react = 0.1; h.move(5); h.release(); assert.equal(run(h, 1.5).find(e => e.type === 'stolen').cut, 500);
   g.score = 120; g.cats[0] = { slot: 4, t: 5 }; g.lock = 0; g.press(4); g.release(); assert.equal(g.score, -880); assert.equal(g.drain().find(e => e.type === 'catTag').cut, 1000);
 });

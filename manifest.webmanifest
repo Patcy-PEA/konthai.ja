@@ -1,0 +1,29 @@
+{
+  "name": "Konthai.ja",
+  "short_name": "Konthai.ja",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#241a2e",
+  "theme_color": "#241a2e",
+  "icons": [
+    {
+      "src": "games/yellow-tag/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "games/yellow-tag/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "games/yellow-tag/icon-maskable.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ]
+}

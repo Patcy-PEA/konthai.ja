@@ -16,7 +16,7 @@
 <div id="fx" aria-hidden="true"></div>
 <div id="hud" hidden>
   <div class="clock"><b id="time">75.0</b><span>หมดกะ</span></div>
-  <div class="goals"><p><b id="saved">0</b><span id="savedMax"></span> รอด  <b id="fooled">0</b><span id="foolMax"></span> หลอก</p><p class="tags"><b id="tagNow"></b> ถัดไป <span id="tagNext"></span></p></div>
+  <div class="goals"><p><b id="saved">0</b><span id="savedMax"></span> แปะติด  <b id="fooled">0</b><span id="foolMax"></span> หลอก</p><p class="tags"><b id="tagNow"></b> ถัดไป <span id="tagNext"></span></p></div>
   <div class="right"><b id="score">0</b><span id="hands"></span></div>
 </div>
 <p id="coach" hidden></p>
@@ -48,13 +48,13 @@
   <ul>
     <li><i>🔫</i><div><b>ล่อแล้วแปะ</b>กดค้างที่ของให้ป้ายื่นมือมา ลากหนีไปอีกชิ้นที่ไม่มีมือใคร แล้วปล่อย</div></li>
     <li><i>🟢</i><div><b>จุดเป๊ะ</b>ลากหนีตอนวงแหวนอยู่ในช่วงเขียวเท่านั้นถึงหลอกติด เร็วไปหรือช้าไป ป้ารู้ทันแล้วมาฉก ช่วงเขียวย้ายที่ทุกครั้ง</div></li>
-    <li><i>🎯</i><div><b>ผ่านกะ</b>ใน 75 วิ แปะรอด 18 ชิ้น และหลอกให้ได้ 15 คน ต้องครบทั้งสองอย่าง คะแนนไม่มีผลกับการผ่าน</div></li>
-    <li><i>⏰</i><div><b>แปะครบ 18 ชิ้น</b>ได้เวลาเพิ่ม 6 วิ แล้วเก็บแต้มต่อจนหมดเวลา</div></li>
+    <li><i>🎯</i><div><b>ผ่านกะ</b>ใน 75 วิ ต้องครบสองอย่าง<br>แปะติด 7 ชิ้น = ป้ายที่แปะแล้วไม่โดนฉก<br>หลอก 10 คน = ป้าที่ยื่นมือมาแล้วคว้าลม<br>ล่อเป็นทีเดียวได้ทั้งคู่ คะแนนไม่มีผลกับการผ่าน</div></li>
+    <li><i>⏰</i><div><b>แปะติดครบ 7 ชิ้น</b>ได้เวลาเพิ่ม 6 วิ แล้วเก็บแต้มต่อจนหมดเวลา</div></li>
     <li><i>🖐️</i><div><b>โดนฉก</b>เห็นรูปมือเด้ง รีบแตะตีมือ ได้ของคืน +100 ถ้าไม่ทัน เสีย 1 วิ และโดนหัก แปะตรงๆ ไม่ได้หลอกใคร หัก 300 หลอกได้แต่ยังโดนฉก หัก 100 คูณป้าย คะแนนติดลบได้</div></li>
     <li><i>😱</i><div><b>ล่อนานไป</b>วงแหวนเต็มเมื่อไหร่โดนคว้ามือ หัก 500 ครบ 3 ทีจบเกม</div></li>
     <li><i>🔔</i><div><b>กระดิ่งหน้าประตู</b>หลอกครบ 8 คนกดได้ ทุกคนหันหลัง รีบแปะรัวๆ</div></li>
     <li><i>💡</i><div><b>ไฟดับ</b>ป้ามองไม่เห็นป้าย แปะรัวๆ ได้เลย</div></li>
-    <li><i>💗</i><div><b>คนจำเป็น</b>ล่อป้าไปทางอื่น แล้วแปะในกรอบชมพู ถ้ารอดได้ +1,000</div></li>
+    <li><i>💗</i><div><b>คนจำเป็น</b>ล่อป้าไปทางอื่น แล้วแปะในกรอบชมพู ถ้าไม่โดนฉกได้ +1,000</div></li>
     <li><i>🐕</i><div><b>แก๊งหมาหน้าประตู</b>หมาแอบโผล่แว้บๆ รีบแตะ “ชี้หมา!” ให้ทัน ทุกคนหันไปดู แล้วแปะรัวๆ</div></li>
     <li><i>🔥</i><div><b>ยิ่งนานยิ่งยาก</b>ป้าหันไวขึ้น คว้ามือไวขึ้นเรื่อยๆ ช่วงเขียวก็แคบลง</div></li>
     <li><i>🐈</i><div><b>ห้ามแปะแมว!</b>แปะโดน แมวโดดมาข่วน หัก 200</div></li>
@@ -78,11 +78,18 @@
   <ul id="book"></ul>
   <button id="back" class="tag">กลับ</button>
 </main>
+<main id="pause" hidden>
+  <h2>พักกะแป๊บ</h2>
+  <button id="resume" class="tag">เล่นต่อ</button>
+  <button id="restart" class="plain">เริ่มกะใหม่</button>
+  <button id="quit" class="plain">ออกจากกะ</button>
+  <p>ถ้าออกหรือเริ่มใหม่ กะนี้ไม่นับคะแนน</p>
+</main>
 <main id="end" hidden>
   <canvas id="card" role="img"></canvas>
   <div class="acts"><button id="again" class="tag">เข้ากะอีกรอบ</button><button id="save" class="plain">เซฟใบเตือน</button><button id="log2" class="plain">สถิติ</button><button id="how2" class="plain">กติกา</button></div>
 </main>
-<nav><a href="../../" aria-label="กลับหน้ารวมเกม">‹ เกมอื่น</a><button id="mute"></button></nav>
+<nav><button id="hold">พัก</button><a href="../../" aria-label="กลับหน้ารวมเกม">‹ เกมอื่น</a><button id="mute"></button></nav>
 <script type="module" src="main.js"></script>
 </body>
 </html>

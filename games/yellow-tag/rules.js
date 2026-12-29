@@ -1,5 +1,5 @@
 // กติกาล้วนๆ ไม่มีภาพ ไม่มีเสียง: ฉากกับเทสต์ใช้ตัวเดียวกัน
-export const NIGHT = { time: 75, goal: 18, foolGoal: 15, bonus: 6, hearts: 3 };
+export const NIGHT = { time: 75, goal: 7, foolGoal: 10, bonus: 6, hearts: 3 };
 export const CURE = 0.75;        // วินาทีที่ป้ายต้องรอดมือคนก่อนนับว่าได้
 export const STEAL_PENALTY = 1;  // วินาทีที่หายไปเมื่อโดนฉก
 export const TUG = 0.65;         // ช่วงยื้อของ แตะทันได้ของคืน
@@ -33,7 +33,7 @@ export const GREEDY = [
   { id: 'uncle', x: 0, back: 0, slow: 1.15, react: 0.58, fav: 'curry' },
   { id: 'boss', x: 1.95, back: 0, slow: 0.95, react: 0.42, fav: 'meat' },
   { id: 'creator', x: -1.0, back: 1, slow: 1.05, react: 0.52, fav: 'cake' },
-  { id: 'rider', x: 1.0, back: 1, slow: 0.8, react: 0.34, fav: 'krapao' },
+  { id: 'gossip', x: 1.0, back: 1, slow: 0.8, react: 0.34, fav: 'krapao' },
 ];
 
 export function createGame({ night = NIGHT, rng = Math.random } = {}) {
@@ -237,7 +237,8 @@ export function createGame({ night = NIGHT, rng = Math.random } = {}) {
   function tickNeedy(dt) {
     if (g.needy) { if (!g.needy.busy && (g.needy.t -= dt) <= 0) { emit('needyLeft', { id: g.needy.id }); g.needy = null; g.needyIn = 8; } return; }
     if ((g.needyIn -= dt) > 0) return;
-    const n = g.needySeen++, side = n % 2 ? -1 : 1;
+    const n = g.needySeen++; let side = n % 2 ? -1 : 1;
+    if (g.cat && g.cat.slot % 3 === side + 1) side = -side; // แมวนอนแถวนั้นอยู่ ไปยืนอีกฝั่ง
     g.needy = { id: NEEDY[n % 3], side, col: side + 1, t: 9, max: 9, busy: false }; emit('needy', { id: g.needy.id });
   }
 
@@ -258,7 +259,7 @@ export function createGame({ night = NIGHT, rng = Math.random } = {}) {
   function tickCat(dt) {
     if (g.cat) { if ((g.cat.t -= dt) <= 0) { g.cat = null; g.catIn = 7; emit('catLeft'); } return; }
     if ((g.catIn -= dt) > 0) return;
-    const spots = g.slots.filter(s => s.state === 'ready' && s.i !== g.hover);
+    const spots = g.slots.filter(s => s.state === 'ready' && s.i !== g.hover && s.i % 3 !== g.needy?.col); // ไม่ไปนอนแถวคนจำเป็น
     if (spots.length) { g.cat = { slot: pick(spots).i, t: 7 }; emit('cat', { slot: g.cat.slot }); }
   }
 
@@ -281,7 +282,7 @@ export const TITLES = [
   { id: 'legend', when: (s, w) => w && s.stolen <= 5 && !s.grabbed },
   { id: 'clutch', when: s => s.clutch >= 6 },
   { id: 'dark', when: s => s.darkSaves >= 5 },
-  { id: 'fast', when: (s, w) => w && s.passAt <= 32 },
+  { id: 'fast', when: (s, w) => w && s.passAt <= 14 },
   { id: 'hand', when: s => s.grabbed >= 3 },
   { id: 'slap', when: s => s.slaps >= 6 },
   { id: 'kind', when: s => s.helped >= 4 },

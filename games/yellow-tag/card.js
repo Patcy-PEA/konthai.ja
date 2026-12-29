@@ -15,7 +15,7 @@ export function drawCard(cv, { stats: s, score, win, title, best, night, photo }
   c.fillStyle = INK; f(500, 34); c.fillText('ขอมอบฉายา', 60, 704);
   c.fillStyle = RED; let z = 86; do f(800, z--); while (c.measureText(TITLE[title][0]).width > W - 120); c.fillText(TITLE[title][0], 58, 794);
   c.fillStyle = INK; f(500, 38); c.fillText(TITLE[title][1], 60, 856);
-  const rows = [['หลอกคนได้', `${s.fooled}/${night.foolGoal}`], ['แปะรอดมือป้า', `${s.saved}/${night.goal}`], ['ตาเด็ดสุด', s.best.toLocaleString('en-US')], ['โดนฉก', `${s.stolen} ชิ้น`], ['มือโดนคว้า', `${s.grabbed} ที`], ['ครบเป้าใน', s.passAt ? `${s.passAt.toFixed(1)} วิ` : 'ไม่ครบ']];
+  const rows = [['หลอกคนได้', `${s.fooled}/${night.foolGoal}`], ['แปะติด', `${s.saved}/${night.goal}`], ['ตาเด็ดสุด', s.best.toLocaleString('en-US')], ['โดนฉก', `${s.stolen} ชิ้น`], ['มือโดนคว้า', `${s.grabbed} ที`], ['ครบเป้าใน', s.passAt ? `${s.passAt.toFixed(1)} วิ` : 'ไม่ครบ']];
   rows.forEach(([a, b], i) => { const x = i % 2 ? 560 : 60, y = 950 + Math.floor(i / 2) * 74; f(500, 36); c.fillStyle = INK; c.fillText(a, x, y); f(800, 42); c.textAlign = 'right'; c.fillText(b, x + 460, y); c.textAlign = 'left'; c.fillStyle = '#17323b33'; c.fillRect(x, y + 20, 460, 3); });
   c.fillStyle = INK; f(500, 34); c.fillText('ความเห็นผู้จัดการ', 60, 1186); f(800, 42); wrap(c, `"${BOSS.find(([w]) => w(s))[1](s)}"`, 60, 1240, W - 120, 54, 2);
   c.fillStyle = INK; c.fillRect(0, 1318, W, 122); c.fillStyle = '#ffd60a'; f(800, 70); c.fillText(score.toLocaleString('en-US'), 60, 1404); f(500, 32); c.textAlign = 'right'; c.fillText(`สูงสุด ${best.toLocaleString('en-US')}`, W - 60, 1398);

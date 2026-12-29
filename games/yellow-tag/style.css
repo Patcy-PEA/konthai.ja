@@ -2,7 +2,7 @@ html,body{height:100%;overflow:hidden;overscroll-behavior:none;user-select:none;
 #view{position:fixed;inset:0;width:100%;height:100%;touch-action:none;cursor:none}
 #fx{position:fixed;inset:0;overflow:hidden;pointer-events:none}
 #fx>*{position:absolute;left:0;top:0;will-change:transform}
-#hud{position:fixed;inset:max(10px,env(safe-area-inset-top)) 10px auto;display:flex;justify-content:center;gap:8px;pointer-events:none;align-items:stretch}
+#hud{position:fixed;inset:max(10px,env(safe-area-inset-top)) 10px auto;display:flex;justify-content:center;gap:8px;pointer-events:none;align-items:stretch;z-index:4}
 #hud>div{background:var(--glass);padding:6px 12px;line-height:1.25}
 .clock{text-align:center;min-width:98px;border-bottom:4px solid var(--tag)}
 .clock b{display:block;font-size:2rem;font-weight:800;color:var(--tag);font-variant-numeric:tabular-nums;line-height:1.1}
@@ -22,7 +22,7 @@ html,body{height:100%;overflow:hidden;overscroll-behavior:none;user-select:none;
 #hands i{font-style:normal;filter:grayscale(1);opacity:.35}
 nav{position:fixed;left:10px;right:10px;bottom:max(10px,env(safe-area-inset-bottom));display:flex;justify-content:space-between;pointer-events:none;z-index:5}
 nav>*{pointer-events:auto;background:var(--glass);color:var(--paper);padding:9px 14px;text-decoration:none;font-size:.9rem;min-height:44px}
-.playing nav a{visibility:hidden}
+.playing nav a,body:not(.playing) #hold{display:none}
 #coach{position:fixed;left:50%;bottom:76px;transform:translateX(-50%);width:max-content;max-width:calc(100% - 24px);background:var(--ink);border:2px solid var(--tag);padding:8px 16px;text-align:center;pointer-events:none}
 #ghost{position:fixed;left:0;top:0;pointer-events:none}
 #ghost i{position:absolute;width:52px;height:52px;margin:-26px;border:5px solid var(--tag);border-radius:50%;background:#ffd60a55;box-shadow:0 0 0 3px var(--ink)}
@@ -84,7 +84,7 @@ main{position:fixed;inset:0;display:flex;flex-direction:column;align-items:cente
 #now b{display:block;font-size:1.05rem;font-weight:800}
 #now span{display:block;font-size:1.4rem;font-weight:800;color:var(--tag)}
 #now i{position:absolute;left:0;bottom:0;height:6px;width:100%;background:var(--tag);transform-origin:left}
-@media (min-aspect-ratio:1/1){#hud{left:16px;right:auto;top:16px;flex-direction:column;width:176px;text-align:left}#hud .right{text-align:left}#bell{top:12px}#coach{bottom:14px}.playing nav{left:auto}#now{top:14px}}
+@media (min-aspect-ratio:1/1){#hud{left:16px;right:auto;top:16px;flex-direction:column;width:176px;text-align:left}#hud .right{text-align:left}#bell{top:12px}#coach{bottom:14px}.playing nav{left:auto;gap:8px}#now{top:14px}}
 @media (prefers-reduced-motion:reduce){#bell *{animation:none!important}}
 .need-pin{background:#ff4f93;color:#fff;border:3px solid #fff;border-radius:14px;padding:3px 12px 6px;text-align:center;line-height:1.2;box-shadow:0 4px 0 #0005}
 .need-pin b{display:block;font-weight:800;font-size:1.05rem}
@@ -163,3 +163,6 @@ h1 span{display:block;white-space:nowrap}
 #goal{background:var(--tag);color:var(--ink);padding:3px 14px;margin-top:6px}
 #goal b{font-weight:800;color:var(--red);font-size:1.12em}
 @media (max-height:560px){#goal{margin:0;padding:0 10px;font-size:.92rem}}
+#pause{background:#241a2ee8;z-index:9;gap:16px;padding-bottom:16px}
+#pause h2{font-size:2.2rem;font-weight:800;color:var(--tag);line-height:1.3}
+#pause button{width:min(260px,80vw);font-size:1.2rem;text-align:center}

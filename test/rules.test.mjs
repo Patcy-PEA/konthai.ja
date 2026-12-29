@@ -65,6 +65,12 @@ test('แปะแมวแล้วไม่ได้ของ', () => {
   const g = fresh(); g.cat = { slot: 4, t: 5 }; g.press(4); g.release();
   assert.equal(g.stats.catTag, 1); assert.equal(g.cat, null); assert.equal(g.slots[4].state, 'ready');
 });
+test('แมวไม่ไปนอนแถวคนจำเป็น และคนจำเป็นไม่มายืนแถวแมว', () => {
+  for (let k = 1; k < 80; k++) {
+    const g = fresh(k); g.started = true; g.needyIn = 0; run(g, 0.1); g.catIn = 0; run(g, 0.1); assert.notEqual(g.cat.slot % 3, g.needy.col);
+    const h = fresh(k); h.started = true; h.cat = { slot: k % 9, t: 9 }; h.needyIn = 0; run(h, 0.1); assert.notEqual(h.needy.col, k % 3);
+  }
+});
 test('ล่อพลาดโดนหักคะแนนตามป้าย และติดลบได้', () => {
   const g = fresh(); g.score = 5000; g.tag = TAGS[3]; g.press(4); g.release(); let ev = run(g, 1.5); assert.equal(ev.find(e => e.type === 'stolen').cut, 300); assert.equal(g.score, 4700);
   g.press(3); ev = run(g, 6); assert.equal(ev.find(e => e.type === 'grabbed').cut, 500); assert.equal(g.score, 4200);
@@ -88,7 +94,7 @@ test('จุดเป๊ะ: ในช่วงเขียวหลอกติ
 });
 test('ทุกฉายาได้จริง', () => {
   const z = { fooled: 9, maxFool: 2, saved: 9, stolen: 9, grabbed: 0, catTag: 0, clutch: 0, bells: 0, darkSaves: 0, slaps: 0, helped: 0, dogs: 0, passAt: 55 };
-  const cases = { cat: [{ catTag: 2 }], legend: [{ stolen: 0 }, true], fool5: [{ maxFool: 5 }], clutch: [{ clutch: 6 }], dark: [{ darkSaves: 5 }], bell: [{ bells: 5 }], slap: [{ slaps: 6 }], kind: [{ helped: 4 }], fast: [{ passAt: 30 }, true], hand: [{ grabbed: 3 }], dog: [{ dogs: 3 }], charity: [{ stolen: 20 }], robot: [{ fooled: 0 }], okay: [{}, true], trainee: [{}] };
+  const cases = { cat: [{ catTag: 2 }], legend: [{ stolen: 0 }, true], fool5: [{ maxFool: 5 }], clutch: [{ clutch: 6 }], dark: [{ darkSaves: 5 }], bell: [{ bells: 5 }], slap: [{ slaps: 6 }], kind: [{ helped: 4 }], fast: [{ passAt: 12 }, true], hand: [{ grabbed: 3 }], dog: [{ dogs: 3 }], charity: [{ stolen: 20 }], robot: [{ fooled: 0 }], okay: [{}, true], trainee: [{}] };
   assert.equal(Object.keys(cases).length, TITLES.length);
   for (const { id } of TITLES) assert.ok(TITLE[id] && HINT[id]);
   for (const [id, [s, w = false]] of Object.entries(cases)) assert.equal(titleFor({ ...z, ...s }, w), id);
@@ -120,6 +126,6 @@ test('ความยาก: แปะรัวๆ แพ้ หลอกเป�
   const pro = rate({ hold: 1, off: 0.15, drag: 0.15, think: 0.35, taps: 2, bell: true, slap: 0.35 });
   const hasty = rate({ hold: 1, off: 0.5, drag: 0.12, think: 0.9, taps: 1 });
   console.table({ masher, slapper, hasty, newbie, player, pro });
-  assert.ok(masher.win < 0.05); assert.ok(slapper.win < 0.25); assert.ok(newbie.win < 0.4); assert.ok(player.win > 0.5); assert.ok(pro.win > 0.85);
+  assert.ok(masher.win < 0.05); assert.ok(slapper.win < 0.25); assert.ok(newbie.win > 0.8); assert.ok(player.win > 0.5); assert.ok(pro.win > 0.85);
   assert.ok(pro.score > player.score && player.score > newbie.score);
 });

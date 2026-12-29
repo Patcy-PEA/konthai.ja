@@ -200,7 +200,7 @@ nav .round svg{width:26px;height:26px;fill:var(--tag)}
 @media (max-aspect-ratio:1/1) and (max-height:740px){#start{gap:6px}#start header{padding-top:0}h1{font-size:min(15vw,9vh)}#start ol{font-size:.92rem}#start li+li{margin-top:2px}#go{font-size:1.2rem;margin-bottom:4px}#start .acts{margin-top:0}#goal{margin:0;font-size:.9rem}}
 .sheet .acts{max-width:none;margin-inline:-18px;padding:10px 0;background:#241a2e;bottom:-28px;padding-bottom:max(14px,env(safe-area-inset-bottom))}
 /* วิธีเล่น: มีพื้นทึบรอง ไม่งั้นตัวหนังสือจมไปกับเสื้อป้า */
-#start ol{width:fit-content;max-width:100%;padding:6px 12px;background:#1b1424e6;border-radius:12px;font-size:.82rem;line-height:1.4}
+#start ol{width:fit-content;max-width:100%;padding:6px 12px;background:#1b1424e6;border-radius:12px;font-size:.92rem;line-height:1.45}
 #start li+li{margin-top:3px}
 #start li::before{border-radius:8px}
 /* เลือกคืน: ผ่านแล้ว = เหลือง ✓, ที่เลือกอยู่ = แดงใหญ่ มีติ่งชี้ลงการ์ดเป้าหมาย, ล็อก = จาง */
@@ -228,8 +228,8 @@ nav .round svg{width:26px;height:26px;fill:var(--tag)}
 #record b{font-weight:800;font-size:.74rem;white-space:nowrap}
 #record small{font-weight:800;font-size:.85rem;color:var(--tag);line-height:1.1}
 @media (min-aspect-ratio:1/1){nav{left:auto;gap:8px}}
-@media (max-aspect-ratio:1/1) and (max-height:600px){#start ol{padding:4px 10px;font-size:.78rem}#nights button{height:40px}#nights .now{height:48px}#goal{padding-block:5px 7px}#start .plain{min-height:44px}#go{margin-bottom:0}}
-@media (max-width:360px) and (max-aspect-ratio:1/1){#start ol{font-size:.74rem;padding-inline:8px}.tips{gap:4px}#record{width:62px}#record b{font-size:.68rem}}
+@media (max-aspect-ratio:1/1) and (max-height:600px){#start ol{padding:4px 10px;font-size:.84rem}#nights button{height:40px}#nights .now{height:48px}#goal{padding-block:5px 7px}#start .plain{min-height:44px}#go{margin-bottom:0}}
+@media (max-width:360px) and (max-aspect-ratio:1/1){#start ol{font-size:.77rem;padding-inline:7px}.tips{gap:4px}#record{width:62px}#record b{font-size:.68rem}}
 /* สมุดฉายา */
 #book h3{font-size:1.25rem;font-weight:800;margin-top:18px;margin-bottom:8px}
 #bookHead{color:var(--tag);font-weight:800}

@@ -160,3 +160,6 @@ h1 span{display:block;white-space:nowrap}
 #go{margin-bottom:16px}
 #start .acts{margin-top:12px}
 @media (max-height:560px){#go{margin-bottom:5px}#start .acts{margin-top:2px}}
+#goal{background:var(--tag);color:var(--ink);padding:3px 14px;margin-top:6px}
+#goal b{font-weight:800;color:var(--red);font-size:1.12em}
+@media (max-height:560px){#goal{margin:0;padding:0 10px;font-size:.92rem}}

@@ -55,7 +55,7 @@ function resize() {
   const d = eye.distanceTo(aim), need = 2 * Math.atan(3.95 / d / a) * 180 / Math.PI; shop.step.visible = W < H; cam.fov = Math.max(40, need); cam.updateProjectionMatrix(); viewShift();
 }
 // หน้าแรกบนจอแนวตั้งที่กว้าง เลื่อนฉากลง ให้ชื่อเกมอยู่เหนือหัวป้าๆ
-function viewShift() { if (intro && W <= H && W >= 600) cam.setViewOffset(W, H, 0, -H * 0.2, W, H); else cam.clearViewOffset(); }
+function viewShift() { if (intro && W <= H && W >= 600) cam.setViewOffset(W, H, 0, -H * 0.17, W, H); else cam.clearViewOffset(); }
 addEventListener('resize', resize); resize();
 function hangBell() { $('bell').style.setProperty('--bx', W < H ? '50%' : project(new THREE.Vector3(4.0, 3, -6))[0] + 'px'); }
 // หมาหน้าประตู k = โผล่มาแค่ไหน แนวตั้งโผล่ขึ้นมาหลังหัวป้า แนวนอนโผล่ออกมาข้างๆ
@@ -299,4 +299,5 @@ $('save').onclick = () => $('card').toBlob(async b => {
 }, 'image/png');
 document.addEventListener('visibilitychange', () => { if (document.hidden) { pid = null; g.cancel(); A.silence(); } else if (playing) A.playMusic(true, !!hot); });
 if (new URLSearchParams(location.search).has('dev')) window.dev = { get g() { return g; }, project: i => project(slotTop(i, 0.35)), renderer, drawCard, frame };
+$('goal').innerHTML = `ผ่านคืนที่ 1: รอด <b>${NIGHT.goal}</b> ชิ้น + หลอก <b>${NIGHT.foolGoal}</b> คน ใน <b>${NIGHT.time}</b> วิ`;
 newGame(); shop.sign.visible = false; record(); requestAnimationFrame(frame);

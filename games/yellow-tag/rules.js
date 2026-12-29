@@ -1,5 +1,5 @@
 // กติกาล้วนๆ ไม่มีภาพ ไม่มีเสียง: ฉากกับเทสต์ใช้ตัวเดียวกัน
-export const NIGHT = { time: 60, goal: 18, foolGoal: 15, bonus: 6, hearts: 3 };
+export const NIGHT = { time: 75, goal: 18, foolGoal: 15, bonus: 6, hearts: 3 };
 export const CURE = 0.75;        // วินาทีที่ป้ายต้องรอดมือคนก่อนนับว่าได้
 export const STEAL_PENALTY = 1;  // วินาทีที่หายไปเมื่อโดนฉก
 export const TUG = 0.65;         // ช่วงยื้อของ แตะทันได้ของคืน
@@ -9,8 +9,8 @@ export const BELL = { need: 8, time: 2.6 };   // หลอกครบกี่�
 export const LOSE = { bare: 300, stolen: 100, grabbed: 500, cat: 200 };
 // จุดเป๊ะบนวงแหวน: ต้องลากหนีตอนเกจอยู่ในช่วงนี้ถึงหลอกติด core = สัดส่วนตรงกลางที่ได้ ×2
 export const PERFECT = { from: 0.3, spread: 0.3, width: [0.28, 0.2], core: 0.4 };
-// ยิ่งนานยิ่งยาก: ตัวคูณ [ต้นกะ, วิที่ 60] ของเวลาที่ป้าหันทัน ความไวคว้ามือ และเวลามึน
-export const RAMP = { full: 60, react: [1.12, 0.88], rage: [0.9, 1.5], stun: [1.12, 0.88], steps: [20, 40] };
+// ยิ่งนานยิ่งยาก: ตัวคูณ [ต้นกะ, ท้ายกะ] ของเวลาที่ป้าหันทัน ความไวคว้ามือ และเวลามึน
+export const RAMP = { full: 75, react: [1.12, 0.88], rage: [0.9, 1.5], stun: [1.12, 0.88], steps: [28, 52] };
 export const DOG = { from: 15, gap: 14, peeks: 3, show: 1.5, hide: 0.9, time: 2.8 };  // หมาโผล่แว้บๆ ที่ประตู ชี้ทันตอนโผล่ ทุกคนหันไปดู
 export const DARK = { from: 22, span: 10, time: 3.5 };
 const REFILL = 0.9, GRAB_LOCK = 1.5;

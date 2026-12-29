@@ -78,8 +78,8 @@ test('หมาโผล่แว้บๆ ชี้ทันตอนโผล�
 });
 test('ยิ่งนานยิ่งยาก ล่อเท่าเดิมแต่เกจคว้ามือขึ้นไวกว่า', () => {
   const go = at => { const g = fresh(); g.elapsed = at; g.level = 2; g.press(4); run(g, 1.2); return g.danger; };
-  assert.ok(go(55) > go(0) * 1.3);
-  const g = fresh(); g.started = true; assert.equal(run(g, 45).filter(e => e.type === 'harder').length, 2);
+  assert.ok(go(70) > go(0) * 1.3);
+  const g = fresh(); g.started = true; assert.equal(run(g, 55).filter(e => e.type === 'harder').length, 2);
 });
 test('จุดเป๊ะ: ในช่วงเขียวหลอกติด กลางช่วงได้ ×2 นอกช่วงหลอกไม่ติดและโดนฉก', () => {
   const go = at => { const g = fresh(); lure(g, 3, at); g.move(5); g.release(); const e = g.drain().find(x => x.type === 'stick'); run(g, 1.6); return { e, g }; };

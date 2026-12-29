@@ -139,10 +139,9 @@ h1 span{display:block;white-space:nowrap}
 .t2 b{color:#ff5a4d;font-size:1.22em;margin-left:.16em;transform:rotate(4deg);transform-origin:50% 90%;animation:lunge 1.5s infinite}
 @keyframes dodge{0%,45%,100%{transform:skewX(6deg)}60%,80%{transform:translateX(-.16em) skewX(20deg) rotate(-6deg)}}
 @keyframes lunge{0%,40%,100%{transform:rotate(3deg)}55%,75%{transform:translateX(-.1em) rotate(-7deg) scale(1.06)}}
-#start header p{font-weight:800;font-size:1.15rem;margin:2px 0 8px;text-shadow:0 2px 0 var(--ink),0 0 10px var(--ink)}
 #go{font-size:1.45rem;padding:.35em 1.5em}
 @media (min-aspect-ratio:1/1){#start{align-items:flex-start;padding:28px 0 84px 44px;background:linear-gradient(90deg,#241a2ef2 26%,#241a2e00 62%)}#start header{width:auto}h1{font-size:clamp(2.6rem,min(7vw,13vh),6rem)}}
-@media (orientation:landscape) and (max-height:560px){#start{padding:10px 0 12px 24px}#start header p{margin:0 0 4px;font-size:1rem}#go{font-size:1.15rem}#start ol{flex-direction:column;gap:2px}#start .acts{flex-direction:row;margin-left:104px}#start .plain{padding:.3em .9em}}
+@media (orientation:landscape) and (max-height:560px){#start{padding:10px 0 12px 24px}#go{font-size:1.15rem}#start ol{flex-direction:column;gap:2px}#start .acts{flex-direction:row;margin-left:104px}#start .plain{padding:.3em .9em}}
 @media (prefers-reduced-motion:reduce){.t2 *{animation:none}}
 #score.minus{color:#ff8d84}
 @media (orientation:landscape) and (max-height:560px){#bell i{width:52px;height:52px;border-width:4px}#bell:not(:disabled) i{width:60px;height:60px}#bell svg,#bell:not(:disabled) svg{width:34px;height:34px}#bell{top:8px;width:150px}}

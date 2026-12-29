@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { TITLE, HINT, PRAISE, BOSS, comment } from '../games/yellow-tag/lines.js';
+import { TITLE, HINT, comment, comments } from '../games/yellow-tag/lines.js';
 import { createGame, NIGHTS, titleFor, TITLES, CURE, BELL, TAGS, DOG } from '../games/yellow-tag/rules.js';
 
 const seeded = (s = 1) => () => ((s = Math.imul(s ^ (s >>> 15), 1 | s) + 0x6D2B79F5 | 0) >>> 0) / 2 ** 32;
@@ -96,9 +96,9 @@ test('จุดเป๊ะ: ในช่วงเขียวหลอกติ
   assert.equal(go(0.5).e.clutch, true); const edge = go(0.05); assert.equal(edge.e.clutch, false); assert.ok(edge.e.fooled.length);
   for (const [at, why] of [[-0.3, 'early'], [1.15, 'late']]) { const { e, g } = go(at); assert.equal(e.miss, why); assert.equal(e.fooled.length, 0); assert.equal(g.stats.stolen, 1); }
 });
-test('ความเห็นผู้จัดการ: ผ่านกะได้คำชม ไม่ผ่านได้คำบ่น', () => {
-  const s = { ...createGame().stats, stolen: 4, grabbed: 1 }, all = l => l.filter(([w]) => w(s)).map(([, f]) => f(s));
-  for (let i = 0; i < 50; i++) { assert.ok(all(PRAISE).includes(comment(s, true))); assert.equal(comment(s, false), all(BOSS)[0]); }
+test('ความเห็นผู้จัดการ: สุ่มจากคลังของผลนั้น ไม่ออกซ้ำติดกัน', () => {
+  const s = { ...createGame().stats, stolen: 4, grabbed: 1 };
+  for (const win of [true, false]) { let prev = ''; for (let i = 0; i < 60; i++) { const t = comment(s, win); assert.ok(comments(s, win).includes(t)); assert.notEqual(t, prev); prev = t; } }
 });
 test('คืนที่ 2 ยากกว่าคืนแรก แต่คนเล่นเป็นยังผ่านได้', () => {
   const win = (night, o) => { let w = 0; for (let k = 1; k <= 300; k++) w += bot(k * 7919, { ...o, night }).win; return w / 300; };

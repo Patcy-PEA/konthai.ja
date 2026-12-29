@@ -111,7 +111,7 @@ const pin = document.createElement('div'); pin.className = 'need-pin'; pin.hidde
 const alarms = slots.map(() => { const e = document.createElement('div'); e.className = 'alarm'; e.innerHTML = '<i>🖐️</i><b>ตี!</b>'; e.hidden = true; fx.append(e); return e; });
 
 /* ---------- เริ่มและจบเกม ---------- */
-let g, playing = false, freeze = 0, guest = null, photo = null, photoRank = 0, wantPhoto = 0, lastTick = 0, taught = store.get('taught', false), hot = 0, bright = 1, doorOpen = 0, recoil = 0;
+let g, playing = false, freeze = 0, guest = null, shots = {}, wants = {}, lastTick = 0, taught = store.get('taught', false), hot = 0, bright = 1, doorOpen = 0, recoil = 0;
 let unlocked = Math.min(NIGHTS.length, store.get('unlocked', 1)), night = NIGHTS[Math.min(unlocked, store.get('night', 1)) - 1], won = false;
 const nightLabel = x => x.endless ? x.name : `คืนที่ ${x.n}`;
 function pickNight(n) {
@@ -126,7 +126,7 @@ const passText = $('passText').innerHTML, step = d => { pickNight(night.n + d); 
 $('prev').onclick = () => step(-1); $('next').onclick = () => step(1);
 function newGame() {
   document.body.classList.remove('rush');
-  g = createGame({ night }); g.slots.forEach(s => putFood(s.i, s.food)); photo = null; photoRank = 0; wantPhoto = 0; freeze = 0; lastTick = 0; catPool.forEach(c => { c.visible = c.paws.visible = false; sit(c); }); thug = null; cop = null; auntie.root.visible = lung.root.visible = helper.root.visible = false; bully = night.bully?.who === 'lung' ? lung : auntie; $('bully').setAttribute('aria-label', night.bully?.hits ? 'ตีไล่มนุษย์ลุง แตะรัวๆ' : 'เตะป้ามหาภัยออก กดจุดเหลืองค้างแล้วลาก'); tug.id = null; dogs.forEach(d => { d.visible = false; d.k = 0; }); pointing = 0; $('scratch').hidden = true; hot = 0; bright = 1; guest = null; Object.values(guests).forEach(p => { p.root.visible = false; });
+  g = createGame({ night }); g.slots.forEach(s => putFood(s.i, s.food)); shots = {}; wants = {}; freeze = 0; lastTick = 0; catPool.forEach(c => { c.visible = c.paws.visible = false; sit(c); }); thug = null; cop = null; auntie.root.visible = lung.root.visible = helper.root.visible = false; bully = night.bully?.who === 'lung' ? lung : auntie; $('bully').setAttribute('aria-label', night.bully?.hits ? 'ตีไล่มนุษย์ลุง แตะรัวๆ' : 'เตะป้ามหาภัยออก กดจุดเหลืองค้างแล้วลาก'); tug.id = null; dogs.forEach(d => { d.visible = false; d.k = 0; }); pointing = 0; $('scratch').hidden = true; hot = 0; bright = 1; guest = null; Object.values(guests).forEach(p => { p.root.visible = false; });
   $('savedMax').textContent = night.endless ? '' : '/' + night.goal; $('scoreMax').textContent = night.endless ? '' : '/' + night.scoreGoal.toLocaleString('en-US'); loadTag();
 }
 function startShift() {
@@ -135,7 +135,7 @@ function startShift() {
   coach(taught ? 'กดค้าง รอช่วงเขียว แล้วลากไปแปะอีกชิ้น' : 'กดค้างรอวงแหวนเข้าช่วงเขียว แล้วลากไปปล่อยอีกชิ้น!', taught ? 3 : 0); $('ghost').hidden = taught;
 }
 function endShift(win) {
-  playing = false; if (!photo) wantPhoto = 0.001; document.body.classList.remove('rush'); A.playMusic(false); A.tension(0); coach(''); $('ghost').hidden = true; $('bell').hidden = true; shop.sign.visible = true; if (night.endless) store.set('longest', Math.max(store.get('longest', 0), g.elapsed)); big(night.endless && !g.hearts ? 'มือหมดแล้ว!' : night.endless ? 'หมดกะ!' : win ? 'รอดกะ!' : g.hearts ? 'หมดเวลา!' : 'มือหมดแล้ว!', !win);
+  playing = false; if (!Object.keys(shots).length) snap('end', 1, 0.001); document.body.classList.remove('rush'); A.playMusic(false); A.tension(0); coach(''); $('ghost').hidden = true; $('bell').hidden = true; shop.sign.visible = true; if (night.endless) store.set('longest', Math.max(store.get('longest', 0), g.elapsed)); big(night.endless && !g.hearts ? 'มือหมดแล้ว!' : night.endless ? 'หมดกะ!' : win ? 'รอดกะ!' : g.hearts ? 'หมดเวลา!' : 'มือหมดแล้ว!', !win);
   win ? A.sfx.win() : A.sfx.lose(); setTimeout(() => A.say(pick(win ? L.SAY.win : L.SAY.lose), 1.1), 700);
   won = win; if (win && night.n === unlocked && NIGHTS[night.n]) { unlocked++; store.set('unlocked', unlocked); }
   $('again').textContent = night.endless ? 'เข้ากะอีกรอบ' : !win ? 'แก้มือคืนนี้' : `ต่อ${nightLabel(NIGHTS[night.n])}`;
@@ -143,7 +143,9 @@ function endShift(win) {
   const shift = g;
   setTimeout(() => {
     if (g !== shift) return;
-    drawCard($('card'), { stats: g.stats, score: g.score, win, title, best, night, photo });
+    drawCard($('card'), { stats: g.stats, score: g.score, win, title, best, night, photo: pickShot(title) });
+    $('total').innerHTML = `<b>${g.score.toLocaleString('en-US')}</b> คะแนน · สูงสุด ${best.toLocaleString('en-US')}`;
+    $('need').hidden = !!night.endless; $('need').textContent = `คืนนี้ต้องแปะติด ${night.goal} ชิ้น + ${night.scoreGoal.toLocaleString('en-US')} คะแนน ถึงจะผ่าน`;
     shareText = `ได้ฉายา "${L.TITLE[title][0]}" ${g.score.toLocaleString('en-US')} แต้ม ใครแน่จริงมาเข้ากะดิ๊`;
     $('card').setAttribute('aria-label', `ใบเตือนพนักงาน ฉายา ${L.TITLE[title][0]} คะแนน ${g.score}`);
     $('end').hidden = false; $('hud').hidden = true; document.body.classList.remove('playing'); $('again').focus({ preventScroll: true }); record();
@@ -171,7 +173,10 @@ function record() { const n = store.get('titles', []).length, b = store.get('bes
 /* ---------- เหตุการณ์จากกติกา ---------- */
 const slotTop = (i, y = 0.7) => { const p = slotPos(i); return new THREE.Vector3(p.x, y, p.z); };
 function flyTo(i, to, spin = 0) { const s = slots[i], it = s.item; if (!it) return; s.item = null; const from = it.getWorldPosition(new THREE.Vector3()); scene.attach(it); tween(0.38, k => { const e = k * k; it.position.lerpVectors(from, to, e); it.position.y += Math.sin(k * Math.PI) * 0.9; it.rotation.y = spin * k; it.scale.setScalar(1 - 0.55 * e); }, () => scene.remove(it)); }
-function snap(rank, delay) { if (rank > photoRank) { photoRank = rank; wantPhoto = delay; } }
+// เก็บช็อตเด็ดแยกตามเหตุการณ์ แล้วใบเตือนหยิบรูปที่เข้ากับฉายา ไม่มีก็เอารูปที่พีคสุด; slot = จุดเกิดเรื่อง ใช้จัดกรอบรูปให้ไม่โดนตัด
+const SHOT_FOR = { legend: ['fool'], fast: ['fool'], fool5: ['fool'], clutch: ['fool'], dark: ['fool'], slap: ['slap'], hand: ['grabbed'], charity: ['stolen', 'grabbed'], dogboss: ['dog'], dog: ['dog'], cat: ['cat'], kind: ['help'], bell: ['ding'], robot: ['stolen', 'bully'], okay: [], trainee: ['grabbed', 'tricked', 'bully', 'stolen'] };
+function snap(tag, rank, delay, slot) { if (rank >= Math.max(shots[tag]?.rank ?? 0, wants[tag]?.rank ?? 0)) wants[tag] = { rank, t: delay, slot }; }
+const pickShot = title => ((SHOT_FOR[title] ?? []).map(t => shots[t]).find(Boolean) ?? Object.values(shots).sort((a, b) => b.rank - a.rank)[0])?.img;
 const ON = {
   press() { if (!calm) navigator.vibrate?.(8); },
   hook({ id, fav }) { if (Math.random() < (fav ? 0.9 : 0.3) && saying.size < 2) talk(id, pick(fav ? L.FAV : L.HOOK[id])); },
@@ -186,26 +191,26 @@ const ON = {
     if (at !== null) for (let i = 0; i < n; i++) pop('star', pick(['💥', '💫', '⭐']), slotTop(at, 1), { life: 0.8, rise: 70, dx: (i - (n - 1) / 2) * 42 });
     setTimeout(() => talk(pick(fooled), pick(L.FOOLED), true), 260);
     if (n >= 5 || streak) A.say(cheer.replace(/!.*/, ''), 1.2); // พูดคำเดียวกับที่ขึ้นจอ
-    snap(n, 0.28);
+    snap('fool', n, 0.28, at);
     if (!taught) { taught = true; store.set('taught', true); $('ghost').hidden = true; coach(thieves.length ? 'หลอกได้แล้ว! ล่อให้ครบทุกคน จะได้ไม่มีใครเหลือมาฉก' : 'เก่ง! ตอนเขามึน รีบแปะชิ้นอื่นรัวๆ เลย', 4); }
   },
   saved({ slot, helped }) {
-    if (helped) { flyTo(slot, guests[helped].root.position.clone().add(new THREE.Vector3(0, 1, 0.7)), 3); A.sfx.helped(); talk(helped, L.THANKS[helped]); pop('pop', '+1,500 ♥', slotTop(slot, 1), { life: 1.3, rise: 60 }); if (guest) { guest.mode = 'happy'; guest.t = 1.5; } return; }
+    if (helped) { snap('help', 2.5, 0.5, slot); flyTo(slot, guests[helped].root.position.clone().add(new THREE.Vector3(0, 1, 0.7)), 3); A.sfx.helped(); talk(helped, L.THANKS[helped]); pop('pop', '+1,500 ♥', slotTop(slot, 1), { life: 1.3, rise: 60 }); if (guest) { guest.mode = 'happy'; guest.t = 1.5; } return; }
     flyTo(slot, new THREE.Vector3(-4.6, 2.2, 5)); A.sfx.saved(); pop('pop', pick(L.BIG.saved), slotTop(slot, 0.8), { life: 0.7 });
   },
   tug({ slot }) { A.sfx.tug(); if (!store.get('metTug', false)) { store.set('metTug', true); coach('มีคนฉก! แตะที่ของ ตีมือเลย', 3); } if (!calm) navigator.vibrate?.(25); const it = slots[slot].item; if (it) tween(0.65, k => { if (g.slots[slot].state === 'tug') { it.position.x = Math.sin(k * 70) * 0.09; it.position.z = -k * 0.35; } else it.position.set(0, 0, 0); }); },
-  slap({ slot, by, time, points }) { A.sfx.slap(); shake = 0.22; recoil = 1; big(pick(L.BIG.slap)); pop(time ? 'pop two' : 'pop', time ? `+${points}\n+${time} วินาที` : `+${points}`, slotTop(slot, 1), { life: time ? 1.1 : 0.8 }); putFood(slot, g.slots[slot].food); by.forEach(id => { people[id].hurt = 2.2; talk(id, pick(L.SLAPPED), true); }); { const [x, y] = project(slotTop(slot, 0.5)), h = document.createElement('div'); h.className = 'slap'; h.style.left = x + 'px'; h.style.top = y + 'px'; h.innerHTML = '<i>🖐️</i><u>💥</u>'; fx.append(h); setTimeout(() => h.remove(), 560); } point.set(slotPos(slot).x, 0.35, slotPos(slot).z); snap(3.4, 0.12); },
+  slap({ slot, by, time, points }) { snap('slap', 3.4, 0.1, slot); A.sfx.slap(); shake = 0.22; recoil = 1; big(pick(L.BIG.slap)); pop(time ? 'pop two' : 'pop', time ? `+${points}\n+${time} วินาที` : `+${points}`, slotTop(slot, 1), { life: time ? 1.1 : 0.8 }); putFood(slot, g.slots[slot].food); by.forEach(id => { people[id].hurt = 2.2; talk(id, pick(L.SLAPPED), true); }); { const [x, y] = project(slotTop(slot, 0.5)), h = document.createElement('div'); h.className = 'slap'; h.style.left = x + 'px'; h.style.top = y + 'px'; h.innerHTML = '<i>🖐️</i><u>💥</u>'; fx.append(h); setTimeout(() => h.remove(), 560); } point.set(slotPos(slot).x, 0.35, slotPos(slot).z); snap(3.4, 0.12); },
   needy({ id }) { const p = guests[id], side = g.needy.side; guest = { p, id, side, mode: 'in', t: 0 }; Object.values(guests).forEach(o => { o.root.visible = o === p; }); p.root.position.x = side * 6; A.sfx.needy(); setTimeout(() => { if (g.needy?.id === id) talk(id, L.NEED[id]); }, 600); if (id === 'fake' && !store.get('metFake', false)) { store.set('metFake', true); coach('ดูหัวดีๆ มีโรลม้วนผม = ตัวปลอม อย่าแปะแถวนั้น', 4.5); } else if (!store.get('metNeedy', false)) { store.set('metNeedy', true); coach('ล่อป้าไปทางอื่น แล้วแปะในกรอบชมพู +1,000', 4.5); } },
   needyLeft({ id }) { talk(id, L.SAD[id]); if (guest) { guest.mode = 'sad'; guest.t = 1.9; } },
-  ding() { doorOpen = 1; A.sfx.ding(); big(L.BIG.ding); for (const [i, d] of [...g.greedy].sort(() => Math.random() - 0.5).slice(0, 2).entries()) setTimeout(() => talk(d.id, pick(L.DOOR)), 350 + i * 500); setTimeout(() => { doorOpen = 0; }, BELL.time * 1000); snap(3.2, 0.7); },
+  ding() { doorOpen = 1; A.sfx.ding(); big(L.BIG.ding); for (const [i, d] of [...g.greedy].sort(() => Math.random() - 0.5).slice(0, 2).entries()) setTimeout(() => talk(d.id, pick(L.DOOR)), 350 + i * 500); setTimeout(() => { doorOpen = 0; }, BELL.time * 1000); snap('ding', 3.2, 0.7); },
   dark() { bright = 0; A.sfx.dark(); big(L.BIG.dark, true); setTimeout(() => talk(pick(g.greedy).id, pick(L.DARKTALK)), 900); },
   light() { bright = 1; A.sfx.light(); big(L.BIG.light); },
-  stolen({ slot, id, cut }) { flyTo(slot, people[id].root.position.clone().add(new THREE.Vector3(0, 0.7, 0.4)), 2); A.sfx.stolen(); talk(id, pick(L.STOLE)); pop('pop minus two', `-${cut.toLocaleString('en-US')}\n-1 วินาที`, slotTop(slot, 0.9), { life: 1.2 }); },
+  stolen({ slot, id, cut }) { snap('stolen', 2, 0.3); flyTo(slot, people[id].root.position.clone().add(new THREE.Vector3(0, 0.7, 0.4)), 2); A.sfx.stolen(); talk(id, pick(L.STOLE)); pop('pop minus two', `-${cut.toLocaleString('en-US')}\n-1 วินาที`, slotTop(slot, 0.9), { life: 1.2 }); },
   refill({ slot }) { putFood(slot, g.slots[slot].food, true); },
-  grabbed({ cut }) { if (cut) pop('pop minus', '-' + cut.toLocaleString('en-US'), glove.position.clone().setY(1.6), { life: 1.3 }); shake = 0.5; lurch = 1; A.tension(0); A.sfx.grabbed(); big(pick(L.BIG.grabbed), true); A.say(pick(L.SAY.grabbed), 1.3, 1.5); if (!calm) navigator.vibrate?.([60, 40, 120]); snap(4.5, 0.55); },
+  grabbed({ cut }) { if (cut) pop('pop minus', '-' + cut.toLocaleString('en-US'), glove.position.clone().setY(1.6), { life: 1.3 }); shake = 0.5; lurch = 1; A.tension(0); A.sfx.grabbed(); big(pick(L.BIG.grabbed), true); A.say(pick(L.SAY.grabbed), 1.3, 1.5); if (!calm) navigator.vibrate?.([60, 40, 120]); snap('grabbed', 4.5, 0.55); },
   catTag({ n, cut }) {
     const cat = cats[n], paws = cat.paws; sit(cat); cat.position.y = 0.25;
-    big(pick(L.BIG.cat), true); A.say(L.SAY.cat); A.sfx.scratch(); pop('pop minus', `-${cut}`, cat.position.clone().setY(1.3), { life: 1.2 }); snap(3.5, 0.24);
+    big(pick(L.BIG.cat), true); A.say(L.SAY.cat); A.sfx.scratch(); pop('pop minus', `-${cut}`, cat.position.clone().setY(1.3), { life: 1.2 }); snap('cat', 3.6, 0.24, g.slots.find(x => g.catOn(x.i))?.i);
     // โดดใส่จอ ข่วน แล้วร่วงลงไป
     const from = cat.position.clone(), to = eye.clone().lerp(aim, 0.24).add(new THREE.Vector3(0, -0.35, 0)); paws.visible = true;
     tween(0.3, k => { cat.position.lerpVectors(from, to, k * k); cat.position.y += Math.sin(k * Math.PI) * 0.8; cat.rotation.x = -0.75 * k; }, () => {
@@ -215,7 +220,7 @@ const ON = {
     });
   },
   dog({ n }) { if (!n) A.sfx.bark(); if (!n && !store.get('metDog', false)) { store.set('metDog', true); coach('หมาโผล่ที่ประตู! รีบแตะ "ชี้หมา!" ให้ทัน', 3.5); } },
-  point() { pointing = 0.9; A.sfx.bark(); A.say(L.SAY.dog); big(L.BIG.dog); [...g.greedy].sort(() => Math.random() - 0.5).slice(0, 2).forEach((d, i) => setTimeout(() => talk(d.id, i ? pick(L.DOGTALK) : 'เอ่อ.. ขอทางหน่อยค่ะ'), 350 + i * 700)); snap(3.3, 0.6); },
+  point() { pointing = 0.9; A.sfx.bark(); A.say(L.SAY.dog); big(L.BIG.dog); [...g.greedy].sort(() => Math.random() - 0.5).slice(0, 2).forEach((d, i) => setTimeout(() => talk(d.id, i ? pick(L.DOGTALK) : 'เอ่อ.. ขอทางหน่อยค่ะ'), 350 + i * 700)); snap('dog', 3.3, 0.6); },
   harder({ level }) { big(L.BIG.harder[level], true); A.sfx.tug(); coach('ป้าหันไวขึ้น คว้ามือไวขึ้น ระวัง!', 2.6); },
   cat({ n, slot }) {
     const p = slotPos(slot); let cat = catPool[catNext++ % catPool.length]; if (cat.visible) cat = catPool.find(c => !c.visible) ?? cat; cats[n] = cat;
@@ -226,9 +231,9 @@ const ON = {
   whack() { A.sfx.slap(); shake = 0.15; bully.hurt = 0.35; pop('pop', 'เพี้ยะ!', over(bully, 0.2), { life: 0.6 }); talk(bully.id, pick(L.LUNG.ouch), true); },
   pricey({ slot }) { pop('pop', 'ของแพง +' + PRICEY_STOCK.bonus, slotTop(slot, 1.3), { life: 1 }); },
   guard() { A.sfx.ready(); coach('รปภ. พร้อมช่วย! ป้ามหาภัยมาเมื่อไหร่ เดี๋ยวไล่ให้', 3); },
-  pulled({ slot, by }) { if (thug) { thug.mode = by === 'guard' ? 'out' : 'door'; thug.t = 0; thug.at = bully.root.position.clone(); } if (by !== 'guard') { doorOpen = 1; setTimeout(() => { if (!g.greedy.some(p => p.phase === 'door')) doorOpen = 0; }, 900); } tug.id = null; A.sfx.slap(); shake = 0.3; big(by === 'guard' ? L.BIG.guard : by === 'whack' ? L.BIG.chased : L.BIG.pulled); talk(bully.id, pick(lines().out), true); if (by === 'guard') { const q = bully.root.position, side = thug?.side ?? 1; cop = { side, t: 0, x: q.x, z: q.z }; helper.root.position.set(-side * 5, -0.2, q.z + 0.35); helper.root.visible = true; pop('say mad', L.GUARD, over(helper, 0.5), { life: 1.4, rise: 8 }); A.babble('guard', 5); } pop('pop', '+' + BULLY.gain, slotTop(slot, 1), { life: 1 }); },
-  bullyHit({ slot, cut }) { flyTo(slot, bully.root.position.clone().add(new THREE.Vector3(0, 1.2, 0.5)), 4); if (thug) { thug.mode = 'got'; thug.t = 0; } tug.id = null; A.sfx.grabbed(); shake = 0.5; big(L.BIG.punched, true); talk(bully.id, pick(lines().hit), true); pop('pop minus two', `-${cut}\n-${BULLY.time} วินาที`, slotTop(slot, 1), { life: 1.4 }); },
-  tricked({ slot, cut }) { flyTo(slot, guests.fake.root.position.clone().add(new THREE.Vector3(0, 1, 0.7)), 3); A.sfx.stolen(); big(L.BIG.tricked, true); talk('fake', L.THANKS.fake, true); pop('pop minus two', `-${cut}\n-${TRICK.time} วินาที`, slotTop(slot, 1), { life: 1.4 }); if (guest) { guest.mode = 'happy'; guest.t = 1.5; } },
+  pulled({ slot, by }) { snap('bully', 4.2, 0.25); if (thug) { thug.mode = by === 'guard' ? 'out' : 'door'; thug.t = 0; thug.at = bully.root.position.clone(); } if (by !== 'guard') { doorOpen = 1; setTimeout(() => { if (!g.greedy.some(p => p.phase === 'door')) doorOpen = 0; }, 900); } tug.id = null; A.sfx.slap(); shake = 0.3; big(by === 'guard' ? L.BIG.guard : by === 'whack' ? L.BIG.chased : L.BIG.pulled); talk(bully.id, pick(lines().out), true); if (by === 'guard') { const q = bully.root.position, side = thug?.side ?? 1; cop = { side, t: 0, x: q.x, z: q.z }; helper.root.position.set(-side * 5, -0.2, q.z + 0.35); helper.root.visible = true; pop('say mad', L.GUARD, over(helper, 0.5), { life: 1.4, rise: 8 }); A.babble('guard', 5); } pop('pop', '+' + BULLY.gain, slotTop(slot, 1), { life: 1 }); },
+  bullyHit({ slot, cut }) { snap('bully', 4, 0.3, slot); flyTo(slot, bully.root.position.clone().add(new THREE.Vector3(0, 1.2, 0.5)), 4); if (thug) { thug.mode = 'got'; thug.t = 0; } tug.id = null; A.sfx.grabbed(); shake = 0.5; big(L.BIG.punched, true); talk(bully.id, pick(lines().hit), true); pop('pop minus two', `-${cut}\n-${BULLY.time} วินาที`, slotTop(slot, 1), { life: 1.4 }); },
+  tricked({ slot, cut }) { snap('tricked', 4, 0.4, slot); flyTo(slot, guests.fake.root.position.clone().add(new THREE.Vector3(0, 1, 0.7)), 3); A.sfx.stolen(); big(L.BIG.tricked, true); talk('fake', L.THANKS.fake, true); pop('pop minus two', `-${cut}\n-${TRICK.time} วินาที`, slotTop(slot, 1), { life: 1.4 }); if (guest) { guest.mode = 'happy'; guest.t = 1.5; } },
   scold() { pop('pop minus', `ผู้จัดการเห็น! -${SCOLD} วิ`, slotTop(4, 1.4), { life: 1.4 }); },
   alert({ kind }) {
     big(L.BIG[kind], true); A.sfx.tug(); if (kind !== 'rush') return;
@@ -354,7 +359,11 @@ function drawHud() {
   $('score').textContent = g.score.toLocaleString('en-US'); $('score').classList.toggle('minus', g.score < 0); $('time').parentElement.classList.toggle('late', late);
   $('hands').innerHTML = '✋'.repeat(g.hearts) + '<i>✋</i>'.repeat(night.hearts - g.hearts); $('hands').setAttribute('aria-label', `เหลือ ${g.hearts} มือ`);
 }
-function takePhoto() { photo = document.createElement('canvas'); const k = 960 / Math.max(canvas.width, 1); photo.width = 960; photo.height = canvas.height * k; photo.getContext('2d').drawImage(canvas, 0, 0, photo.width, photo.height); }
+function takePhoto(tag, { rank, slot }) {
+  const img = document.createElement('canvas'), k = 960 / Math.max(canvas.width, 1); img.width = 960; img.height = canvas.height * k; img.getContext('2d').drawImage(canvas, 0, 0, img.width, img.height);
+  if (slot != null) img.low = project(slotTop(slot, 0.2))[1] / H;
+  shots[tag] = { rank, img };
+}
 let power = 1, last = 0, clock = 0, acc = 0;
 function frame(ms) {
   requestAnimationFrame(frame); const dt = Math.min(0.05, (ms - last) / 1000 || 0); last = ms; clock += dt;
@@ -374,7 +383,7 @@ function frame(ms) {
   });
   shake *= Math.exp(-7 * dt); lurch *= Math.exp(-2.2 * dt); const j = calm ? 0 : shake, l = calm ? 0 : lurch * Math.min(1, (1 - lurch) * 8);
   cam.position.set(eye.x + Math.sin(clock * 70) * j * 0.4, eye.y - l * 2.2 + Math.cos(clock * 61) * j * 0.4, eye.z - l * 3.4); cam.lookAt(aim); cam.rotation.z += l * 0.22; cam.updateMatrixWorld();
-  renderer.render(scene, cam); if (wantPhoto > 0 && (wantPhoto -= dt) <= 0) takePhoto();
+  renderer.render(scene, cam); for (const [tag, w] of Object.entries(wants)) if ((w.t -= dt) <= 0) { delete wants[tag]; takePhoto(tag, w); }
   if (bellDue && !--bellDue) hangBell(); drawOverlay(dt, clock); drawHud();
 }
 

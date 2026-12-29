@@ -37,7 +37,9 @@ nav>*{pointer-events:auto;background:var(--glass);color:var(--paper);padding:9px
 .star{font-size:1.7rem}
 .ring{width:92px;height:92px;margin:-46px;border-radius:50%;background:conic-gradient(var(--c,#ffd60a) calc(var(--v)*1turn),#0006 0);-webkit-mask:radial-gradient(closest-side,#0000 76%,#000 78%);mask:radial-gradient(closest-side,#0000 76%,#000 78%)}
 main{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:16px 16px 72px;text-align:center}
-#start{background:linear-gradient(#241a2e00 38%,#241a2ed9 58%,#241a2ef5);justify-content:flex-end}
+/* header ดันปุ่มลงล่างเอง ถ้าจอเตี้ยจนล้นให้เลื่อนได้ ไม่ตัดหัว */
+#start{background:linear-gradient(#241a2e00 38%,#241a2ed9 58%,#241a2ef5);justify-content:flex-start;overflow-y:auto}
+#start>*{flex-shrink:0}
 #start ol{list-style:none;padding:0;font-size:1.08rem;text-align:left;counter-reset:n}
 #start li{counter-increment:n}
 #start li::before{content:counter(n);display:inline-block;width:1.55em;text-align:center;background:var(--paper);color:var(--ink);font-weight:800;margin-right:.55em;line-height:1.45}
@@ -58,14 +60,13 @@ main{position:fixed;inset:0;display:flex;flex-direction:column;align-items:cente
 #rules th{text-align:left;font-weight:500}
 #rules td{font-weight:800}
 #rules tr+tr>*{border-top:2px solid #17323b33}
-.sheet>button{display:block;position:sticky;bottom:8px}
 .reading nav{display:none}
 #end{background:#241a2ee8}
 #card{max-width:min(100%,520px);max-height:calc(100% - 84px);object-fit:contain;transform:rotate(-1.2deg);box-shadow:0 10px 40px #0008;min-height:0}
 .acts{display:flex;gap:14px;align-items:center;flex-wrap:wrap;justify-content:center}
 .acts .tag{font-size:1.2rem}
 .plain{background:var(--paper);color:var(--ink);padding:.6em 1.1em;font-weight:800}
-@media (orientation:landscape) and (max-height:560px){#start{gap:7px;padding-bottom:16px}#start ol{display:flex;gap:16px;font-size:.92rem}#start li+li{margin:0}#record{display:none}#coach{bottom:12px}#end{flex-direction:row;padding-bottom:16px}#card{max-height:100%}.acts{flex-direction:column}}
+@media (orientation:landscape) and (max-height:560px){#start{gap:7px;padding-bottom:16px}#start ol{display:flex;gap:16px;font-size:.92rem}#start li+li{margin:0}#record{display:none}#coach{bottom:12px}#end{flex-direction:row;padding-bottom:16px}#card{max-height:100%}#end .acts{flex-direction:column}}
 @media (prefers-reduced-motion:reduce){#big.on{animation-timing-function:linear}}
 #bell{position:fixed;left:var(--bx,50%);top:calc(max(10px,env(safe-area-inset-top)) + 88px);transform:translateX(-50%);z-index:3;width:170px;padding:0;background:none;color:var(--paper);text-align:center;touch-action:none;line-height:1.25}
 /* เชือกแขวนกระดิ่งจากวงกบประตู */
@@ -155,13 +156,12 @@ h1 span{display:block;white-space:nowrap}
 #book b{display:block;font-weight:800;font-size:1.08rem;color:var(--tag)}
 #book .locked b{color:var(--paper);letter-spacing:2px}
 #book small{display:block;font-size:.88rem}
-#stats #back{position:sticky;bottom:8px}
 /* เว้นระยะรอบปุ่มเข้ากะกับปุ่มกติกา */
 #go{margin-bottom:16px}
 #start .acts{margin-top:12px}
 @media (max-height:560px){#go{margin-bottom:5px}#start .acts{margin-top:2px}}
 #goal{background:var(--tag);color:var(--ink);padding:3px 14px;margin-top:6px}
-#goal b{font-weight:800;color:var(--red);font-size:1.12em}
+#goal b{font-weight:800;color:#a50d14;font-size:1.12em}
 @media (max-height:560px){#goal{margin:0;padding:0 10px;font-size:.92rem}}
 #pause{background:#241a2ee8;z-index:9;gap:16px;padding-bottom:16px}
 #pause h2{font-size:2.2rem;font-weight:800;color:var(--tag);line-height:1.3}
@@ -169,11 +169,11 @@ h1 span{display:block;white-space:nowrap}
 /* เข้ากะอีกรอบอยู่บรรทัดบนตรงกลางคนเดียว */
 #end hr{flex-basis:100%;height:0;border:0;margin:-14px 0 0}
 @media (orientation:landscape) and (max-height:560px){#end hr{display:none}}
-#rules .acts{position:sticky;bottom:8px}
+.sheet .acts{position:sticky;margin-top:12px}
 .plain{min-height:44px}
 /* จอเตี้ยแนวตั้ง (มือถือเล็ก) ย่อให้ชื่อเกมไม่โดนตัด */
 @media (max-aspect-ratio:1/1) and (max-height:620px){#start{gap:6px}#start header{padding-top:0}h1{font-size:min(15vw,9vh)}#start ol{font-size:.92rem}#start li+li{margin-top:2px}#go{font-size:1.2rem;margin-bottom:4px}#start .acts{margin-top:0}#goal{margin:0;font-size:.9rem}}
-#rules .acts{max-width:none;margin-inline:-18px;padding:10px 0;background:#241a2e;bottom:-28px;padding-bottom:max(14px,env(safe-area-inset-bottom))}
+.sheet .acts{max-width:none;margin-inline:-18px;padding:10px 0;background:#241a2e;bottom:-28px;padding-bottom:max(14px,env(safe-area-inset-bottom))}
 /* เลือกคืน */
 #nights{display:flex;align-items:center;gap:8px}
 #nights[hidden]{display:none}
@@ -186,3 +186,11 @@ h1 span{display:block;white-space:nowrap}
 body.rush::after{content:'';position:fixed;inset:0;z-index:3;pointer-events:none;box-shadow:inset 0 0 70px 26px #e0151dcc;animation:rush .5s ease-in-out infinite alternate}
 @keyframes rush{to{box-shadow:inset 0 0 40px 10px #ffd60a99}}
 @media (prefers-reduced-motion:reduce){body.rush::after{animation:none}}
+/* จอแนวนอนเตี้ย: บีบหน้าเริ่มให้พอดีจอ */
+@media (orientation:landscape) and (max-height:430px){#start{gap:2px;padding-block:4px 6px}h1{font-size:min(7vw,8.8vh);line-height:1.02}#start ol{font-size:.84rem;line-height:1.28;gap:0}#goal{padding-block:0}#go{font-size:1.05rem;min-height:44px;margin-bottom:2px}#goal{font-size:.84rem;line-height:1.3}#start .acts{margin-top:0}}
+/* จอแคบ (กว้าง 320) */
+@media (max-width:360px) and (max-aspect-ratio:1/1){
+#hud{left:4px;right:4px;gap:3px}#hud>div{padding:5px 6px}.clock{min-width:66px}.clock b{font-size:1.55rem}.goals{min-width:0}.goals p{font-size:.74rem}.goals b{font-size:1rem}.tags b{font-size:.85rem}.right{min-width:66px}.right b{font-size:1.05rem}.clock span,#hands{font-size:.72rem}
+#bell{width:130px}#bell:not(:disabled) i{width:66px;height:66px}#bell:not(:disabled) svg{width:42px;height:42px}#bell:not(:disabled) span{font-size:.82rem}
+#dog{padding:3px 6px}#dog b{font-size:.98rem}#dog small{font-size:.7rem}.need-pin{padding:2px 7px 4px}.need-pin b{font-size:.9rem}.need-pin small{font-size:.7rem}
+#end{gap:8px;padding-inline:8px}#end .acts{gap:8px}#end .plain{padding:.4em .7em}}

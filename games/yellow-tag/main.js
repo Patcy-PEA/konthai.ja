@@ -7,7 +7,7 @@ import * as L from './lines.js';
 
 const $ = id => document.getElementById(id), pick = a => a[Math.floor(Math.random() * a.length)];
 const store = { get: (k, d) => { try { return JSON.parse(localStorage.getItem('yellowtag2:' + k)) ?? d; } catch { return d; } }, set: (k, v) => { try { localStorage.setItem('yellowtag2:' + k, JSON.stringify(v)); } catch { /* โหมดส่วนตัวบางเครื่องเขียนไม่ได้ */ } } };
-const PULL = 60; // ต้องลากไกลกี่พิกเซลถึงนับว่าเตะออก
+const PULL = 80; // ต้องลากไกลกี่พิกเซลถึงนับว่าเตะออก
 const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
 await Promise.all(['500', '800'].map(w => document.fonts.load(`${w} 40px Kanit`, 'กA1')));
 
@@ -296,7 +296,7 @@ function drawOverlay(dt, t) {
   const n = g.needy, zoneOn = playing && n && !n.busy; zone.visible = !!zoneOn; pin.hidden = !(zoneOn && guest?.mode === 'in');
   if (zoneOn) { zone.position.x = n.side * COL; zoneMat.color.set(Math.sin(t * 9) > 0 ? '#ff4f93' : '#ff9cc3'); }
   if (!pin.hidden) { guest.p.headPos(headTop); headTop.y += 0.7; const [x, y] = project(headTop), w = pin.offsetWidth; pin.style.transform = `translate(${THREE.MathUtils.clamp(x - w / 2, W >= H ? 200 : 6, W - w - 6)}px,${Math.max(100, y - pin.offsetHeight + Math.sin(t * 6) * 4)}px)`; pin.querySelector('i').style.transform = `scaleX(${n.t / n.max})`; }
-  const come = playing && !paused && !!g.bully && thug?.mode === 'walk'; $('bully').hidden = !come; if (come) { bully.headPos(thugAt); thugAt.y -= 0.9; const [x, y] = project(thugAt), w = $('bully').offsetWidth / 2; $('bully').style.transform = `translate(${THREE.MathUtils.clamp(x, w + 6, W - w - 6) - w}px,${THREE.MathUtils.clamp(y + 30, 190, H - 120)}px)`; }
+  const come = playing && !paused && !!g.bully && thug?.mode === 'walk'; $('bully').hidden = !come; if (come) { bully.headPos(thugAt); thugAt.y -= 0.9; const [x, y] = project(thugAt), w = $('bully').offsetWidth / 2; $('bully').style.transform = `translate(${THREE.MathUtils.clamp(x, w + 6, W - w - 6) - w + tug.dx}px,${THREE.MathUtils.clamp(y + 30, 190, H - 120) + tug.dy}px)`; $('bully').classList.toggle('left', x > W / 2); }
   const call = playing && g.dog?.up && !g.dog.seen && !g.greedy.some(p => p.phase === 'door'); $('dog').hidden = !call; if (call) { DOGAT.copy(dogs[g.dog.n].position); const [x, y] = project(v.copy(DOGAT).setY(DOGAT.y + (W < H ? 2.6 : 2.5)).clone()); const tall = W < H, n = g.dog.n; $('dog').style.transform = `translate(${tall ? (n ? W - 66 : 66) : x + (n ? 120 : 0)}px,${tall ? (W < 360 ? 222 : 132) : Math.max(40, y)}px) translate(-50%,-50%)`; }
   alarms.forEach((e, i) => { const on = playing && g.slots[i].state === 'tug'; e.hidden = !on; if (on) { const [x, y] = project(slotTop(i, 0.5)); e.style.transform = `translate(${x}px,${y}px) translate(-50%,-62%) rotate(${-14 + Math.abs(Math.sin(t * 13)) * 34}deg)`; } });
   const stuck = g.greedy.filter(p => p.phase === 'hooked').length; count.hidden = !g.holding; if (g.holding) { const [x, y] = project(glove.position); const w = g.timing(), now = stuck && w >= 0 && w < 2; count.textContent = !stuck ? 'ล่ออยู่' : now ? `ชิ่งเลย! ${stuck}/5` : w === 2 ? 'เลยแล้ว!' : `ติดกับ ${stuck}/5`; count.classList.toggle('full', now); count.classList.toggle('late', !!stuck && w === 2); count.style.transform = `translate(${THREE.MathUtils.clamp(x, 60, W - 60)}px,${y - 86}px) translate(-50%,-50%)`; }

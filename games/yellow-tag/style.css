@@ -197,8 +197,16 @@ body.rush::after{content:'';position:fixed;inset:0;z-index:3;pointer-events:none
 /* ป้ามหาภัย: ปุ่มจับดึง แถบล่างคือเวลาก่อนป้าถึงของ */
 #bully{position:fixed;left:0;top:0;z-index:7;width:56px;height:56px;padding:0;border-radius:50%;background:var(--tag);border:4px solid #fff;touch-action:none;cursor:grab;animation:press 1s ease-out infinite}
 #bully[hidden]{display:none}
+/* เส้นจากจุด: ชวนให้ลากเหวี่ยงไปฝั่งที่มีที่ว่าง */
+#bully::before,#bully::after{content:'';position:absolute;top:50%;left:100%}
+#bully::before{width:104px;height:14px;margin-top:-7px;background:repeating-linear-gradient(90deg,#fff 0 18px,transparent 18px 28px);filter:drop-shadow(0 0 3px var(--red)) drop-shadow(0 2px 0 var(--red));animation:kick .4s linear infinite}
+#bully::after{margin:-18px 0 0 104px;border:18px solid transparent;border-left:26px solid #fff;border-right:0;filter:drop-shadow(0 0 3px var(--red))}
+#bully.left::before,#bully.left::after{left:auto;right:100%}
+#bully.left::before{animation-direction:reverse}
+#bully.left::after{margin:-18px 104px 0 0;border-left:0;border-right:26px solid #fff}
+@keyframes kick{to{background-position:28px 0}}
 @keyframes press{0%{box-shadow:0 0 0 0 #ffd400cc}100%{box-shadow:0 0 0 18px #ffd40000}}
-@media (prefers-reduced-motion:reduce){#bully{animation:none}}
+@media (prefers-reduced-motion:reduce){#bully,#bully::before{animation:none!important}}
 #trail{position:fixed;inset:0;width:100%;height:100%;z-index:8;pointer-events:none;opacity:0}
 #trail.on{opacity:1}
 #trail.fade{opacity:0;transition:opacity .35s .1s}

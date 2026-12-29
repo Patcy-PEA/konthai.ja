@@ -47,13 +47,15 @@ let sticker = null; gun.rotation.set(0.12, 0.28, 0); gloveHand.scale.setScalar(1
 function loadTag() { if (sticker) glove.remove(sticker); sticker = yellowTag(g.tag); sticker.position.set(0, 0.02, 0); sticker.rotation.set(0.2, -0.1, 0); glove.add(sticker); tween(0.16, k => sticker.scale.setScalar(0.4 + 0.6 * k)); $('tagNow').textContent = `${g.tag.off}% ×${g.tag.mult}`; $('tagNext').textContent = `${g.next.off}%`; $('tagNow').parentElement.dataset.off = g.tag.off; }
 
 /* ---------- กล้อง ---------- */
-const eye = new THREE.Vector3(), aim = new THREE.Vector3(); let shake = 0, lurch = 0, W = 1, H = 1;
+const eye = new THREE.Vector3(), aim = new THREE.Vector3(); let intro = true, shake = 0, lurch = 0, W = 1, H = 1;
 function resize() {
   W = innerWidth; H = innerHeight; renderer.setPixelRatio(Math.min(devicePixelRatio, 2)); renderer.setSize(W, H, false);
   const a = cam.aspect = W / H, tall = THREE.MathUtils.clamp((1.15 - a) / 0.6, 0, 1);
   eye.set(0, 7.6 + tall * 1.9, 10.4 + tall * 0.5); aim.set(0, 0.75 + tall * 0.45, 0.35 - tall * 0.35);
-  const d = eye.distanceTo(aim), need = 2 * Math.atan(3.95 / d / a) * 180 / Math.PI; shop.step.visible = W < H; cam.fov = Math.max(40, need); cam.updateProjectionMatrix();
+  const d = eye.distanceTo(aim), need = 2 * Math.atan(3.95 / d / a) * 180 / Math.PI; shop.step.visible = W < H; cam.fov = Math.max(40, need); cam.updateProjectionMatrix(); viewShift();
 }
+// หน้าแรกบนจอแนวตั้งที่กว้าง เลื่อนฉากลง ให้ชื่อเกมอยู่เหนือหัวป้าๆ
+function viewShift() { if (intro && W <= H && W >= 600) cam.setViewOffset(W, H, 0, -H * 0.27, W, H); else cam.clearViewOffset(); }
 addEventListener('resize', resize); resize();
 function hangBell() { $('bell').style.setProperty('--bx', W < H ? '50%' : project(new THREE.Vector3(4.0, 3, -6))[0] + 'px'); }
 // หมาหน้าประตู k = โผล่มาแค่ไหน แนวตั้งโผล่ขึ้นมาหลังหัวป้า แนวนอนโผล่ออกมาข้างๆ
@@ -89,7 +91,7 @@ function newGame() {
   $('savedMax').textContent = '/' + NIGHT.goal; $('foolMax').textContent = '/' + NIGHT.foolGoal; loadTag();
 }
 function startShift() {
-  A.unlock(); newGame(); playing = true; shop.sign.visible = true; document.body.classList.add('playing'); $('start').hidden = $('end').hidden = true; $('hud').hidden = $('bell').hidden = false; A.playMusic(true);
+  A.unlock(); newGame(); playing = true; intro = false; viewShift(); shop.sign.visible = true; document.body.classList.add('playing'); $('start').hidden = $('end').hidden = true; $('hud').hidden = $('bell').hidden = false; A.playMusic(true);
   coach(taught ? 'กดค้าง รอช่วงเขียว แล้วลากไปแปะอีกชิ้น' : 'กดค้างรอวงแหวนเข้าช่วงเขียว แล้วลากไปปล่อยอีกชิ้น!', taught ? 3 : 0); $('ghost').hidden = taught;
 }
 function endShift(win) {
@@ -110,14 +112,17 @@ function keepStats(title, win) {
   l.runs++; l.wins += win ? 1 : 0; l.fooled += g.stats.fooled; l.best = Math.max(l.best, g.stats.best);
   l.top = [...l.top, { score: g.score, title, win, at: Date.now() }].sort((a, b) => b.score - a.score).slice(0, 5); store.set('log', l);
 }
-function showStats(from) {
+function showStats(from, toBook) {
+  const got = new Set(store.get('titles', [])), all = [...TITLES].sort((a, b) => got.has(b.id) - got.has(a.id));
+  $('bookHead').textContent = `สมุดฉายา ${got.size}/${TITLES.length}`;
+  $('book').innerHTML = all.map(({ id }) => got.has(id) ? `<li><b>${L.TITLE[id][0]}</b>${L.TITLE[id][1]}<small>ได้จาก: ${L.HINT[id]}</small></li>` : `<li class="locked"><b>???</b>ใบ้ให้: ${L.HINT[id]}</li>`).join('');
   const l = store.get('log', { top: [], runs: 0, wins: 0, fooled: 0, best: 0 }), n = x => x.toLocaleString('en-US');
   $('totals').innerHTML = [['เล่น', n(l.runs), 'รอบ'], ['ผ่านกะ', n(l.wins), 'รอบ'], ['หลอกไปแล้ว', n(l.fooled), 'คน'], ['หลอกทีเดียวได้สูงสุด', n(l.best), 'แต้ม']].map(([a, b, c]) => `<div><dt>${a}</dt><dd><b>${b}</b> ${c}</dd></div>`).join('');
   const last = Math.max(0, ...l.top.map(r => r.at));
   $('top').innerHTML = l.top.map(r => `<li class="${r.at === last && from === 'end' ? 'new' : ''}"><b>${n(r.score)}</b><div>${L.TITLE[r.title]?.[0] ?? ''}<small>${r.win ? 'ผ่านกะ' : 'ไม่ผ่าน'} ${new Date(r.at).toLocaleDateString('th-TH', { day: 'numeric', month: 'short' })}</small></div></li>`).join('') || '<li><div>ยังไม่มีสถิติ เข้ากะก่อนสักรอบ</div></li>';
-  $(from).hidden = true; $('stats').hidden = false; $('stats').scrollTop = 0; document.body.classList.add('reading'); $('back').onclick = () => { $('stats').hidden = true; $(from).hidden = false; document.body.classList.remove('reading'); };
+  $(from).hidden = true; $('stats').hidden = false; $('stats').scrollTop = toBook ? $('bookHead').offsetTop - 14 : 0; document.body.classList.add('reading'); $('back').onclick = () => { $('stats').hidden = true; $(from).hidden = false; document.body.classList.remove('reading'); };
 }
-function record() { const n = store.get('titles', []).length, b = store.get('best', 0); $('record').textContent = b ? `สูงสุด ${b.toLocaleString('en-US')}  สะสมฉายา ${n}/${TITLES.length}` : `มีฉายาให้สะสม ${TITLES.length} แบบ`; }
+function record() { const n = store.get('titles', []).length, b = store.get('best', 0); $('record').textContent = b ? `สูงสุด ${b.toLocaleString('en-US')}  ดูฉายา ${n}/${TITLES.length}` : `ดูฉายา ${TITLES.length} แบบ`; }
 
 /* ---------- เหตุการณ์จากกติกา ---------- */
 const slotTop = (i, y = 0.7) => { const p = slotPos(i); return new THREE.Vector3(p.x, y, p.z); };
@@ -284,6 +289,7 @@ $('go').onclick = () => { A.unlock(); store.get('readRules', false) ? startShift
 $('how').onclick = $('how2').onclick = () => { $('end').hidden = true; showRules(); };
 $('ready').onclick = () => { store.set('readRules', true); $('rules').hidden = true; document.body.classList.remove('reading'); startShift(); };
 $('again').onclick = startShift;
+$('record').onclick = () => showStats('start', true);
 $('log').onclick = () => showStats('start'); $('log2').onclick = () => showStats('end');
 const muteLabel = () => { $('mute').textContent = A.isMuted() ? 'เปิดเสียง' : 'ปิดเสียง'; }; $('mute').onclick = () => { A.unlock(); A.toggleMute(); muteLabel(); }; muteLabel();
 $('save').onclick = () => $('card').toBlob(async b => {

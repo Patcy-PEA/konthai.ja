@@ -26,7 +26,8 @@ li a:hover{transform:rotate(0)}
 li a .t{display:flex;justify-content:space-between;align-items:center;gap:12px}
 li a h2{font-size:clamp(1.6rem,6.5vw,2.3rem);color:var(--red)}
 li a b{background:var(--red);color:#fff;font-size:1.3rem;padding:.35em .9em;white-space:nowrap}
-li a img{aspect-ratio:16/10}
+li a img{aspect-ratio:2/1;object-position:50% 40%}
+@media (min-width:560px){li a{display:flex}li a img{width:44%;aspect-ratio:4/3}li a .t{flex:1;flex-direction:column;align-items:flex-start;justify-content:center;padding:12px 20px}li a h2{font-size:1.8rem}}
 </style>
 </head>
 <body>

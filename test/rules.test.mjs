@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { TITLE, HINT } from '../games/yellow-tag/lines.js';
 import { createGame, titleFor, TITLES, CURE, BELL, TAGS, DOG } from '../games/yellow-tag/rules.js';
 
 const seeded = (s = 1) => () => ((s = Math.imul(s ^ (s >>> 15), 1 | s) + 0x6D2B79F5 | 0) >>> 0) / 2 ** 32;
@@ -89,6 +90,7 @@ test('ทุกฉายาได้จริง', () => {
   const z = { fooled: 9, maxFool: 2, saved: 9, stolen: 9, grabbed: 0, catTag: 0, clutch: 0, bells: 0, darkSaves: 0, slaps: 0, helped: 0, dogs: 0, passAt: 55 };
   const cases = { cat: [{ catTag: 2 }], legend: [{ stolen: 0 }, true], fool5: [{ maxFool: 5 }], clutch: [{ clutch: 6 }], dark: [{ darkSaves: 5 }], bell: [{ bells: 5 }], slap: [{ slaps: 6 }], kind: [{ helped: 4 }], fast: [{ passAt: 30 }, true], hand: [{ grabbed: 3 }], dog: [{ dogs: 3 }], charity: [{ stolen: 20 }], robot: [{ fooled: 0 }], okay: [{}, true], trainee: [{}] };
   assert.equal(Object.keys(cases).length, TITLES.length);
+  for (const { id } of TITLES) assert.ok(TITLE[id] && HINT[id]);
   for (const [id, [s, w = false]] of Object.entries(cases)) assert.equal(titleFor({ ...z, ...s }, w), id);
 });
 

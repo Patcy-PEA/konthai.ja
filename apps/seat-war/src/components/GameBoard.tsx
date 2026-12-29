@@ -188,14 +188,16 @@ export function GameBoard({ scene, high, story, onEnd, onRestart, onQuit }: Prop
           <div className={`grid w-[78px] place-content-center rounded-xl border-4 border-ink text-center leading-none bg-gold`}><b className="text-2xl font-extrabold tabular-nums">{clockAt(told.clock, hud.time)}</b><small className="text-[13px]">เวลา</small></div>
           <MuteButton className="grid w-12 place-content-center rounded-xl border-4 border-ink bg-paper" />
         </div>
-        <div className="relative mt-2 flex min-h-11 items-start justify-center [@media(max-height:520px)]:absolute [@media(max-height:520px)]:top-[106px] [@media(max-height:520px)]:left-2 [@media(max-height:520px)]:mt-0 [@media(max-height:520px)]:gap-2">
-          <button type="button" disabled={peek !== 'new'} onClick={lookTicket} className="min-h-11 rounded-full border-4 border-ink bg-gold px-5 text-lg font-extrabold whitespace-nowrap disabled:bg-[#cbc4d8] disabled:text-[#46525c]">{peek === 'new' ? 'ดูตั๋ว (ครั้งเดียว)' : 'ดูตั๋วไปแล้ว'}</button>
-          <button type="button" aria-label="พักเกม หรือออกจากเกม" onClick={pause} className="absolute top-0 right-0 grid h-11 w-12 place-content-center rounded-xl border-4 border-ink bg-paper [@media(max-height:520px)]:static"><svg viewBox="0 0 24 24" className="size-5 fill-current" aria-hidden="true"><path d="M6 4h4.500v16H6zM13.500 4H18v16h-4.500z" /></svg></button>
+        <div className="relative mt-2 flex min-h-11 justify-end [@media(max-height:520px)]:absolute [@media(max-height:520px)]:top-[106px] [@media(max-height:520px)]:left-2 [@media(max-height:520px)]:mt-0">
+          <button type="button" aria-label={peek === 'new' ? 'ดูตั๋ว ได้ครั้งเดียว' : 'ดูตั๋วไปแล้ว'} disabled={peek !== 'new'} onClick={lookTicket} className="grid h-11 w-12 place-content-center rounded-xl border-4 border-ink bg-gold disabled:bg-[#cbc4d8] disabled:text-[#6b6480]">
+            <svg viewBox="0 0 24 24" className="size-7 fill-current" aria-hidden="true"><path d="M2 6h20v4a2 2 0 0 0 0 4v4H2v-4a2 2 0 0 0 0-4zm13 1.500v2h1.500v-2zm0 3.500v2h1.500v-2zm0 3.500v2h1.500v-2z" /></svg>
+          </button>
         </div>
         {notice && !ending && <p key={notice} className="notice animate-quip"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9v6h4l9 5V4L8 9z" /></svg>{notice}</p>}
       </header>
 
       <footer hidden={!started} data-inset="bottom" className="absolute inset-x-0 bottom-0 z-20 text-center">
+        <button type="button" aria-label="พักเกม หรือออกจากเกม" onClick={pause} className="absolute bottom-[max(8px,env(safe-area-inset-bottom))] left-2 z-10 grid size-11 place-content-center rounded-xl border-3 border-ink bg-paper"><svg viewBox="0 0 24 24" className="size-4 fill-current" aria-hidden="true"><path d="M6 4h4.500v16H6zM13.500 4H18v16h-4.500z" /></svg></button>
         <Controls seated={hud.seated} asleep={hud.asleep} offer={hud.offer} visitor={!!hud.bubble} doors={hud.doors} prank={hud.prank} warn={() => game.warn()} dash={() => game.dash()} yieldSeat={() => game.yieldSeat()} getOff={() => game.getOff()} sleepDown={sleepDown} sleepUp={sleepUp} sleepToggle={sleepToggle} />
       </footer>
       {peek === 'open' && <PeekTicket story={told} dest={STATIONS[game.dest].name} arrive={clockAt(told.clock, game.dest * STATION_TIME / 5)} target={target} onClose={closeTicket} />}

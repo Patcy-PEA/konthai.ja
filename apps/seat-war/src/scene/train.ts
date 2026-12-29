@@ -119,7 +119,8 @@ export class TrainScene {
     const w = this.w = Math.max(1, this.host.clientWidth), h = this.h = Math.max(1, this.host.clientHeight); let top = 0, bottom = h;
     document.querySelectorAll<HTMLElement>('[data-inset]').forEach(e => { const b = e.getBoundingClientRect(); if (!b.height) return; if (e.dataset.inset === 'top') top = Math.max(top, b.bottom); else bottom = Math.min(bottom, b.top); });
     if (bottom - top < 150) { const m = (top + bottom) / 2; top = m - 75; bottom = m + 75; }
-    this.free = { top, height: bottom - top }; this.portrait = w / this.free.height < 1.25; this.r.setSize(w, h); this.fit();
+    this.free = { top, height: bottom - top }; // จอตั้งดูจากสัดส่วนจอด้วย มือถือที่ป้ายบนกินที่เยอะจะไม่ถูกมองเป็นจอนอนแล้วถอยกล้องไกล
+    this.portrait = w < h * 0.9 || w / this.free.height < 1.25; this.r.setSize(w, h); this.fit();
   }
 
   private standAt() { return this.portrait ? V(-0.95, 0, 5) : V(-5.7, 0, 0.9); }
@@ -133,11 +134,15 @@ export class TrainScene {
   }
 
   private fit(W = this.w, H = this.free.height, photo = false) {
-    const n = this.mode.name, away = n === 'platform' || n === 'board', wide = !away && n !== 'start' && n !== 'result', half = seatX(SEATS - 1) + (this.portrait ? 0.25 : 0.6), pts: THREE.Vector3[] = [];
+    const n = this.mode.name, away = n === 'platform' || n === 'board', wide = !away && n !== 'start' && n !== 'result', half = seatX(SEATS - 1) + (this.portrait ? 0.65 : 0.6), pts: THREE.Vector3[] = [];
     if (n === 'platform') for (const s of [-1.9, 1.9]) pts.push(V(PLATFORM_X + s, 0.7, 2.4), V(PLATFORM_X + s, 4.3, 2.4));
     else if (away) for (const s of [-1, 1]) pts.push(V(PLATFORM_X + s * (this.portrait ? 3 : 5), 0, 2.6), V(PLATFORM_X + s * (this.portrait ? 3 : 5), 8.6, 0.5));
     else if (photo) for (const s of [-2.6, 2.6]) pts.push(V(seatX(2) + s, 0, 1.4), V(seatX(2) + s, 4.7, 0));
-    else if (wide) { for (const x of [-half, half]) pts.push(V(x, 0, 0.8), V(x, 4.2, SEAT_Z)); if (this.portrait) pts.push(V(-1, -0.1, 5.3), V(1, -0.1, 5.3)); else pts.push(V(-7.6, 0, 1), V(-7.6, 4.3, 1), V(7.4, 0, 1)); pts.push(V(0, 5.2, 0)); }
+    else if (wide) {
+      for (const x of [-half, half]) pts.push(V(x, 0, 0.8), V(x, 4.2, SEAT_Z));
+      // จอตั้ง: เอาแถวเบาะเต็มความกว้าง ตัวเรายืนหน้าเบาะ โดนตัดแค่ช่วงขาได้
+      if (this.portrait) pts.push(V(-1, 1.5, 5), V(1, 1.5, 5)); else pts.push(V(-7.6, 0, 1), V(-7.6, 4.3, 1), V(7.4, 0, 1), V(0, 5.2, 0));
+    }
     else { const x = n === 'start' ? 0 : seatX(2); for (const s of [-2.2, 2.2]) pts.push(V(x + s, 0, 1.6), V(x + s, n === 'result' ? 4.9 : 4.2, 0)); }
     const cx = (Math.min(...pts.map(p => p.x)) + Math.max(...pts.map(p => p.x))) / 2, cam = this.cam, dir = V(0, wide && this.portrait ? 0.5 : 0.2, 1).normalize();
     cam.clearViewOffset(); cam.aspect = W / H; cam.updateProjectionMatrix();
@@ -145,7 +150,7 @@ export class TrainScene {
     let cy = 2.6; for (let d = 9; d < 80; d += 0.4) {
       let lo = 0, hi = 0, side = 0;
       for (let k = 0; k < 4; k++) { cam.position.set(cx, cy, 0.8).addScaledVector(dir, d); cam.lookAt(cx, cy, 0.8); cam.updateMatrixWorld(); lo = 9; hi = -9; side = 0; for (const p of pts) { const q = p.clone().project(cam); lo = Math.min(lo, q.y); hi = Math.max(hi, q.y); side = Math.max(side, Math.abs(q.x)); } cy += (lo + hi) / 2 * d * Math.tan(cam.fov * Math.PI / 360); }
-      if (side < (wide && this.portrait ? 1.06 : 0.98) && hi - lo < 1.96) break;
+      if (side < (wide && this.portrait ? 1 : 0.98) && hi - lo < 1.96) break;
     }
     if (!photo) cam.setViewOffset(this.w, H, 0, -this.free.top, this.w, this.h);
   }
@@ -197,7 +202,7 @@ export class TrainScene {
         else if (s.by === 'visitor') put('p' + s.who, PRIORITY[s.who], { ...riderPose(i), speed: 7, open: 0.4, mood: -0.4, look: touched ? meAt : front }, from);
       });
       // คู่แข่ง: คนที่ยังไม่ได้นั่งยืนรอ พอเบาะว่างจะมีคนหนึ่งเดินเข้าหา ยิ่งช้ายิ่งใกล้
-      const wait = this.portrait ? [[-3.3, 4.4], [-2.7, 6.9]] : [[-7.1, 0.5], [-8.4, 1.5], [-9.6, 0.6], [-10.6, 1.6]], idle = RIDERS.map((_, i) => i).filter(i => !game.seats.some(s => s.by === 'rider' && s.who === i)), o = game.offer;
+      const wait = this.portrait ? [[-4.7, 1.8], [4.7, 2.2]] : [[-7.1, 0.5], [-8.4, 1.5], [-9.6, 0.6], [-10.6, 1.6]], idle = RIDERS.map((_, i) => i).filter(i => !game.seats.some(s => s.by === 'rider' && s.who === i)), o = game.offer;
       idle.filter(i => i !== o?.rival).slice(0, wait.length).forEach((who, k) => { const [x, z] = wait[k]; put('r' + who, RIDERS[who], { x, z, turn: 0.35, speed: 2.6, phone: !glare && k === 1, look: glare ? meAt : o ? V(seatX(o.seat), 2, 0) : front, mood: glare || o ? 0.8 : 0, open: kicked || curse ? 1 : 0, wave: kicked || curse }, V(-12, 0, z)); });
       if (o) { const side = o.seat < SEATS / 2 ? -1 : 1, k = Math.min(1, o.t / o.ttl), from = V(side * (this.portrait ? 5.4 : 6.4), 0, 2), to = seatX(o.seat) + side * 0.6; const go: Pose = { x: from.x + (to - from.x) * k, z: 2 - k * 0.7, turn: -side * 0.7, speed: 6, look: V(seatX(o.seat), 1.5, 0), mood: 1, open: 0.5, lean: 0.25, hands: [0, 2.6, 1.1] };
         // สายโหน: ห้อยราวเหวี่ยงตัวมา
@@ -247,7 +252,7 @@ export class TrainScene {
     }
 
     // ตัวประกอบ: จอตั้งยืนด้านหน้าเหนือปุ่ม จอกว้างยืนหน้าประตูสองฝั่ง
-    const spots = mode.name === 'platform' || mode.name === 'board' ? [] : this.portrait ? (game ? [[1.9, 6.8, -0.35], [3.2, 4.6, -0.5]] : []) : [[5.5, 0.6, -0.25], [6.8, 1.4, -0.4], [8.1, 0.6, -0.5], [9.4, 1.4, -0.5], ...(game ? [] : [[-5.6, 0.7, 0.3], [-7, 1.2, 0.4]])];
+    const spots = mode.name === 'platform' || mode.name === 'board' ? [] : this.portrait ? [] : [[5.5, 0.6, -0.25], [6.8, 1.4, -0.4], [8.1, 0.6, -0.5], [9.4, 1.4, -0.5], ...(game ? [] : [[-5.6, 0.7, 0.3], [-7, 1.2, 0.4]])];
     spots.forEach(([x, z, turn], i) => {
       const crowd = STATIONS[game?.station ?? 2].crowd, who = [...crowd, ...EXTRAS.map(e => e.doll).filter(d => !crowd.includes(d))][i], n = EXTRAS.findIndex(e => e.doll === who), e = EXTRAS[n]; if (!e) return; const shy = this.cursed > 0 || this.pass < 0.8 || mode.name === 'kicked';
       put('x' + n, e, { x, z, turn, speed: 2.4, phone: e.act === 'phone' && !shy, asleep: e.act === 'sleep' && !shy, open: shy ? 1 : e.act === 'gaze' ? 0.4 : 0, look: shy ? meAt : V(x + Math.sin(t * 0.6 + n) * 5, 5, 9) }, V(game ? (x < 0 ? -11 : 11) : x, 0, z));

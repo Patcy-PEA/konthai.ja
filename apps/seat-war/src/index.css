@@ -41,7 +41,7 @@ html, body, #root { height: 100%; overflow: hidden; overscroll-behavior: none; u
 }
 
 /* แผงปุ่ม: ลายคาดเดียวกับตัวรถ ปุ่มหนาแบบตู้เกม */
-.deck { position: relative; max-width: 700px; margin: auto; padding: 22px 12px max(3.500vh, 20px, env(safe-area-inset-bottom)); border: 4px solid var(--color-ink); border-bottom: 0; border-radius: 26px 26px 0 0; background: linear-gradient(var(--color-violet) 0 8px, var(--color-gold) 8px 12px, #e6e0ef 12px); }
+.deck { position: relative; max-width: 700px; margin: auto; padding: 22px 12px max(60px, calc(env(safe-area-inset-bottom) + 52px)); border: 4px solid var(--color-ink); border-bottom: 0; border-radius: 26px 26px 0 0; background: linear-gradient(var(--color-violet) 0 8px, var(--color-gold) 8px 12px, #e6e0ef 12px); }
 .keys { display: flex; gap: 10px; }
 .key { --face: #fff; --lip: #ddd; position: relative; flex: 1 1 0; min-width: 0; min-height: 116px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; padding: 6px 4px 14px; border: 4px solid var(--color-ink); border-radius: 22px; background: var(--face); color: var(--color-ink); line-height: 1.15; touch-action: none; box-shadow: inset 0 4px 0 #ffffff70, inset 0 -9px 0 var(--lip), 0 5px 0 var(--color-ink); transition: transform 0.06s, background-color 0.12s; }
 .key[hidden] { display: none; }
@@ -70,6 +70,11 @@ html, body, #root { height: 100%; overflow: hidden; overscroll-behavior: none; u
 @media (hover: hover) and (pointer: fine) { .key kbd { display: block; } .key { cursor: pointer; } .key:not([aria-disabled="true"]):hover { filter: brightness(1.07); } }
 @media (min-width: 640px) { .key { flex-direction: row; gap: 10px; min-height: 86px; text-align: left; } .key-exit { min-height: 62px; left: auto; width: 270px; } }
 @media (max-height: 520px) { .deck { max-width: 620px; padding: 16px 10px 10px; } .key { min-height: 56px; padding: 2px 6px 8px; border-radius: 16px; } .key small { display: none; } .glyph { width: 34px; height: 34px; } .glyph > * { scale: 0.75; } .key-exit { min-height: 52px; bottom: calc(100% + 8px); width: 220px; } }
+
+/* ปุ่มลงรถ: กลมเล็กชิดขวา */
+.key.key-off { left: auto; right: 8px; bottom: calc(100% + 12px); flex-direction: column; gap: 0; width: 72px; height: 72px; min-height: 0; padding: 2px 0 8px; border-radius: 50%; }
+.key.key-off svg { width: 36px; height: 36px; }
+.key.key-off[data-hot="true"]::after { border-radius: 50%; }
 
 /* ปุ่มรัวตอนแย่งขึ้นรถ: ปุ่มกลมแดงแบบตู้เกม มีฐานและขอบนูน ยุบลงตอนกด */
 .rush-pad { display: block; width: max-content; margin: 0 auto; padding-bottom: max(22px, env(safe-area-inset-bottom)); }

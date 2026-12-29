@@ -13,9 +13,9 @@ interface Props {
 export function Controls({ seated, asleep, offer, visitor, doors, prank, warn, dash, yieldSeat, getOff, sleepDown, sleepUp, sleepToggle }: Props) {
   return (
     <div className="deck">
-      <button type="button" hidden={!doors} {...act(getOff)} className="key key-exit">
+      <button type="button" hidden={!doors} {...act(getOff)} aria-label="ลงรถที่นี่" className="key key-exit key-off">
         <ExitIcon />
-        <b>ลงรถที่นี่</b><kbd>F</kbd>
+        <kbd>F</kbd>
       </button>
       <button type="button" hidden={!prank} {...act(warn)} className="key key-exit key-warn" data-hot="true">
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9v6h4l9 5V4L8 9z" fill="currentColor" /><path d="M20 9c1.500 2 1.500 4 0 6" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" /></svg>

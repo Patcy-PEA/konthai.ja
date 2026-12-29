@@ -175,7 +175,10 @@ h1 span{display:block;white-space:nowrap}
 @media (max-aspect-ratio:1/1) and (max-height:620px){#start{gap:6px}#start header{padding-top:0}h1{font-size:min(15vw,9vh)}#start ol{font-size:.92rem}#start li+li{margin-top:2px}#go{font-size:1.2rem;margin-bottom:4px}#start .acts{margin-top:0}#goal{margin:0;font-size:.9rem}}
 #rules .acts{max-width:none;margin-inline:-18px;padding:10px 0;background:#241a2e;bottom:-28px;padding-bottom:max(14px,env(safe-area-inset-bottom))}
 /* เลือกคืน */
-#nights{gap:8px}
-#nights .plain{padding:.2em 1em}
-#nights [aria-pressed=true]{background:var(--tag);outline:3px solid var(--ink)}
+#nights{display:flex;align-items:center;gap:8px}
+#nights[hidden]{display:none}
+#nights b{min-width:210px;text-align:center;font-weight:800;font-size:1.05rem;line-height:1.25}
+#nights .plain{min-width:44px;padding:0;font-size:1.5rem;line-height:1}
+#nights .plain:disabled{opacity:.3}
 #big{z-index:6}
+#now.warn{background:#b3121d}

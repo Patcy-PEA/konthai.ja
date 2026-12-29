@@ -1,8 +1,15 @@
 // กติกาล้วนๆ ไม่มีภาพ ไม่มีเสียง: ฉากกับเทสต์ใช้ตัวเดียวกัน
-// คืนที่ทำแล้ว: weights = โอกาสออกป้าย 20/50/70/90%, rage = ป้าคว้ามือไวขึ้นกี่เท่า
+// weights = โอกาสออกป้าย 20/50/70/90%, rage = ป้าคว้ามือไวขึ้นกี่เท่า, cats = แมวกี่ตัว, darkEvery = ไฟดับซ้ำทุกกี่วิ
+// fakes = มีป้าปลอมตัวเป็นคนจำเป็น, alert = ช่วงพิเศษที่มาเป็นรอบๆ, endless = เล่นจนมือหมดหรือเวลาหมด (gain = วิที่ได้ต่อชิ้น)
 export const NIGHTS = [
   { n: 1, name: 'กะแรก', time: 75, goal: 10, foolGoal: 30, bonus: 6, hearts: 3 },
   { n: 2, name: 'สิ้นเดือน', intro: 'สิ้นเดือน! ป้ายลดเยอะมาบ่อย ป้าคว้าไวขึ้น', time: 75, goal: 14, foolGoal: 40, bonus: 6, hearts: 3, weights: [0.12, 0.28, 0.36, 0.24], rage: 1.25 },
+  { n: 3, name: 'แมวพาเพื่อนมา', intro: 'แมวมาสองตัว! ดูดีๆ ก่อนปล่อยป้าย', time: 75, goal: 14, foolGoal: 40, bonus: 6, hearts: 3, cats: 2, rage: 1.35 },
+  { n: 4, name: 'ไฟติดๆ ดับๆ', intro: 'คืนนี้ไฟดับบ่อย! ดับปุ๊บ แปะรัวๆ ปั๊บ', time: 75, goal: 15, foolGoal: 41, bonus: 6, hearts: 3, darkEvery: 14, rage: 1.35 },
+  { n: 5, name: 'ป้าปลอมตัว', intro: 'ป้าปลอมเป็นคนจำเป็น! หัวมีโรลม้วนผม อย่าแปะให้', time: 75, goal: 15, foolGoal: 42, bonus: 6, hearts: 3, fakes: true, rage: 1.4 },
+  { n: 6, name: 'ผู้จัดการมาคุม', intro: 'ผู้จัดการแวะมาดูเป็นพักๆ ตอนเขามอง ห้ามพลาด', time: 75, goal: 16, foolGoal: 43, bonus: 6, hearts: 3, alert: { type: 'manager', every: 14, time: 5 }, rage: 1.45 },
+  { n: 7, name: 'เซลล้างสต๊อก', intro: 'คืนสุดท้าย! ป้าย 90% เพียบ ป้าบุกเป็นรอบๆ', time: 75, goal: 17, foolGoal: 45, bonus: 6, hearts: 3, weights: [0.08, 0.22, 0.36, 0.34], alert: { type: 'rush', every: 13, time: 4 }, rage: 1.35 },
+  { n: 8, name: 'กะไม่รู้จบ', intro: 'แปะติดได้เวลาเพิ่มชิ้นละ 1.5 วิ อยู่ให้นานที่สุด!', time: 45, goal: Infinity, foolGoal: Infinity, bonus: 0, hearts: 3, endless: true, gain: 1.5, survive: 90, heatMax: 2, darkEvery: 24 },
 ];
 export const NIGHT = NIGHTS[0];
 export const CURE = 0.75;        // วินาทีที่ป้ายต้องรอดมือคนก่อนนับว่าได้
@@ -10,6 +17,9 @@ export const STEAL_PENALTY = 1;  // วินาทีที่หายไป�
 export const SLAP_BONUS = 1;     // วินาทีที่ได้เมื่อตีมือทัน เฉพาะป้ายที่หลอกคนได้ ไม่งั้นแปะมั่วแล้วตบวนได้ไม่จบ
 export const TUG = 0.65;         // ช่วงยื้อของ แตะทันได้ของคืน
 export const NEEDY = ['student', 'mom', 'guard'];
+export const TRICK = { cut: 500, time: 3 };  // แปะให้ป้าปลอมตัว
+export const SCOLD = 3;                      // วิที่หายเพิ่ม ถ้าพลาดตอนผู้จัดการมอง
+export const RUSH = { rage: 1.5, react: 0.8 }; // ช่วงป้าบุก
 export const BELL = { need: 8, time: 2.6 };   // หลอกครบกี่คนถึงกดกริ่งได้ และหันไปนานแค่ไหน
 // โดนหักคะแนน ติดลบได้: bare = แปะตรงๆ ไม่ได้หลอกใครแล้วโดนฉก, stolen = หลอกได้บ้างแต่ยังโดนฉก (คูณตามป้าย)
 export const LOSE = { bare: 300, stolen: 100, grabbed: 500, cat: 200 };
@@ -52,7 +62,7 @@ export function createGame({ night = NIGHT, rng = Math.random } = {}) {
     holding: false, hover: null, danger: 0, peak: 0, zone: { lo: 0, hi: 0 }, lock: 0,
     slots: Array.from({ length: 9 }, (_, i) => ({ i, food: null, state: 'ready', t: 0 })),
     greedy: GREEDY.map(d => ({ ...d, phase: 'idle', target: null, interest: 0, lag: 0, t: 0 })),
-    bell: 0, dark: 0, darkAt: DARK.from + rng() * DARK.span, cat: null, catIn: 14, dog: null, dogIn: DOG.from, heat: 0, level: 0, needy: null, needyIn: 7, needySeen: 0,
+    bell: 0, dark: 0, darkAt: DARK.from + rng() * DARK.span, cats: Array(night.cats ?? 1).fill(null), catIn: [14, 18], dog: null, dogIn: DOG.from, heat: 0, level: 0, needy: null, needyIn: 7, needySeen: 0, alert: 0, alertIn: night.alert?.every ?? Infinity,
     stats: { fooled: 0, maxFool: 0, best: 0, saved: 0, stolen: 0, grabbed: 0, catTag: 0, clutch: 0, missed: 0, bells: 0, darkSaves: 0, slaps: 0, helped: 0, dogs: 0, lost: 0, time: 0, passAt: 0 },
     events: [],
   };
@@ -63,7 +73,9 @@ export function createGame({ night = NIGHT, rng = Math.random } = {}) {
   const hooked = () => g.greedy.filter(p => p.phase === 'hooked');
   const free = p => Object.assign(p, { phase: 'idle', target: null, interest: 0, lag: 0, t: 0 });
   const fine = n => { g.score -= n; g.stats.lost += n; return n; };
-  const ramp = k => RAMP[k][0] + (RAMP[k][1] - RAMP[k][0]) * g.heat, react = p => p.react * ramp('react');
+  const ramp = k => RAMP[k][0] + (RAMP[k][1] - RAMP[k][0]) * g.heat, rush = () => g.alert > 0 && night.alert.type === 'rush', react = p => p.react * ramp('react') * (rush() ? RUSH.react : 1);
+  const scold = () => { if (g.alert > 0 && night.alert.type === 'manager') { g.timeLeft = Math.max(0, g.timeLeft - SCOLD); emit('scold'); } };
+  g.catOn = i => g.cats.some(c => c?.slot === i);
   // ป้ายลดเยอะเกจวิ่งไวกว่า ช่วงเขียวเลยกว้างขึ้นตามให้พอทันมือ
   function newZone() {
     const w = PERFECT.width, wide = (w[0] + (w[1] - w[0]) * g.heat) * g.tag.rage ** 0.6, lo = Math.min(PERFECT.from + rng() * PERFECT.spread, 0.95 - wide);
@@ -74,7 +86,7 @@ export function createGame({ night = NIGHT, rng = Math.random } = {}) {
     const { lo, hi } = g.zone, x = g.peak; if (x < lo) return -1; if (x > hi) return 2;
     return Math.abs(x - (lo + hi) / 2) <= (hi - lo) * PERFECT.core / 2 ? 1 : 0;
   };
-  const canBait = i => i !== null && g.slots[i].state === 'ready' && g.cat?.slot !== i;
+  const canBait = i => i !== null && g.slots[i].state === 'ready' && !g.catOn(i);
 
   function finish(win) {
     if (g.over) return;
@@ -109,9 +121,10 @@ export function createGame({ night = NIGHT, rng = Math.random } = {}) {
   g.release = () => {
     if (!g.holding) return;
     const j = g.hover;
-    if (j !== null && g.cat?.slot === j) {
+    if (j !== null && g.catOn(j)) {
+      const n = g.cats.findIndex(c => c?.slot === j);
       g.stats.catTag++; g.combo = 0;
-      emit('catTag', { slot: j, cut: fine(LOSE.cat) }); g.cat = null; g.catIn = 9;
+      emit('catTag', { n, slot: j, cut: fine(LOSE.cat) }); g.cats[n] = null; g.catIn[n] = 9;
       return g.cancel();
     }
     if (!canBait(j)) return g.cancel();
@@ -172,7 +185,7 @@ export function createGame({ night = NIGHT, rng = Math.random } = {}) {
     const by = hooked().filter(p => p.target === g.hover);
     g.hearts--; g.stats.grabbed++; g.combo = 0; g.lock = GRAB_LOCK;
     g.holding = false; g.hover = null; g.danger = 0;
-    emit('grabbed', { by: by.map(p => p.id), cut: fine(LOSE.grabbed) });
+    emit('grabbed', { by: by.map(p => p.id), cut: fine(LOSE.grabbed) }); scold();
     g.greedy.forEach(p => { if (p.phase === 'hooked') Object.assign(p, { phase: 'pull', t: GRAB_LOCK }); else if (p.phase === 'idle') p.interest = 0; });
     if (g.hearts <= 0) finish(g.passed);
   }
@@ -192,7 +205,7 @@ export function createGame({ night = NIGHT, rng = Math.random } = {}) {
       }
     }
     const near = bait === null ? 0 : hooked().filter(p => p.target === bait).length;
-    g.danger = Math.max(0, g.danger + dt * (near ? (0.26 + 0.07 * near) * g.tag.rage * ramp('rage') * (night.rage ?? 1) : -0.5));
+    g.danger = Math.max(0, g.danger + dt * (near ? (0.26 + 0.07 * near) * g.tag.rage * ramp('rage') * (night.rage ?? 1) * (rush() ? RUSH.rage : 1) : -0.5));
     // เกจหมดเกลี้ยงแล้วเริ่มจังหวะใหม่ได้โดยไม่ต้องยกนิ้ว
     if (g.danger === 0 && g.peak) { g.peak = 0; newZone(); }
     g.peak = Math.max(g.peak, g.danger);
@@ -204,12 +217,14 @@ export function createGame({ night = NIGHT, rng = Math.random } = {}) {
       if (s.state === 'ready' || s.state === 'tug') continue;
       s.t -= dt;
       if (s.state === 'tagged' && s.t <= 0) {
-        g.stats.saved++; g.score += 50 * s.tag.mult;
-        if (g.dark) g.stats.darkSaves++;
         const helped = s.help ? g.needy?.id : null;
+        s.state = 'gone'; s.t = REFILL;
+        if (helped === 'fake') { g.needy = null; g.needyIn = 8; g.combo = 0; g.timeLeft = Math.max(0, g.timeLeft - TRICK.time); emit('tricked', { slot: s.i, cut: fine(TRICK.cut) }); scold(); continue; }
+        g.stats.saved++; g.score += 50 * s.tag.mult; g.timeLeft += night.gain ?? 0;
+        if (g.dark) g.stats.darkSaves++;
         if (helped) { g.stats.helped++; g.score += 1000; g.needy = null; g.needyIn = 8; }
         emit('saved', { slot: s.i, helped });
-        s.state = 'gone'; s.t = REFILL; checkWin();
+        checkWin();
       } else if (s.state === 'gone' && s.t <= 0) {
         // ของใหม่ไม่ซ้ำกับที่วางอยู่ ชั้นจะได้ไม่จำเจ
         s.food = pick(FOODS.filter(f => !g.slots.some(o => o.food === f))); s.state = 'ready'; s.t = 0;
@@ -233,7 +248,7 @@ export function createGame({ night = NIGHT, rng = Math.random } = {}) {
           if (s.help && g.needy) g.needy.busy = false;
           s.state = 'gone'; s.t = REFILL; g.stats.stolen++; g.combo = 0;
           g.timeLeft = Math.max(0, g.timeLeft - STEAL_PENALTY);
-          emit('stolen', { slot: s.i, id: p.id, cut: fine(s.bare ? LOSE.bare : LOSE.stolen * s.tag.mult) });
+          emit('stolen', { slot: s.i, id: p.id, cut: fine(s.bare ? LOSE.bare : LOSE.stolen * s.tag.mult) }); scold();
         }
         Object.assign(p, { phase: 'back', t: 0.45 });
       } else free(p);
@@ -243,14 +258,21 @@ export function createGame({ night = NIGHT, rng = Math.random } = {}) {
   function tickNeedy(dt) {
     if (g.needy) { if (!g.needy.busy && (g.needy.t -= dt) <= 0) { emit('needyLeft', { id: g.needy.id }); g.needy = null; g.needyIn = 8; } return; }
     if ((g.needyIn -= dt) > 0) return;
-    const n = g.needySeen++; let side = n % 2 ? -1 : 1;
-    if (g.cat && g.cat.slot % 3 === side + 1) side = -side; // แมวนอนแถวนั้นอยู่ ไปยืนอีกฝั่ง
-    g.needy = { id: NEEDY[n % 3], side, col: side + 1, t: 9, max: 9, busy: false }; emit('needy', { id: g.needy.id });
+    const n = g.needySeen, busy = s => g.cats.some(c => c && c.slot % 3 === s + 1); let side = (night.fakes ? rng() < 0.5 : n % 2) ? -1 : 1;
+    if (busy(side)) side = -side; // แมวนอนแถวนั้นอยู่ ไปยืนอีกฝั่ง
+    if (busy(side)) { g.needyIn = 1; return; }
+    g.needySeen++; // คนแรกเป็นตัวจริงเสมอ ที่เหลือสลับกับตัวปลอม
+    g.needy = { id: !night.fakes ? NEEDY[n % 3] : n % 2 ? 'fake' : NEEDY[n / 2 % 3], side, col: side + 1, t: 9, max: 9, busy: false }; emit('needy', { id: g.needy.id });
   }
 
   function tickDark(dt) {
     if (g.dark) { g.dark = Math.max(0, g.dark - dt); if (!g.dark) emit('light'); return; }
-    if (g.elapsed >= g.darkAt) { g.dark = DARK.time; g.darkAt = Infinity; emit('dark'); }
+    if (g.elapsed >= g.darkAt) { g.dark = DARK.time; g.darkAt = night.darkEvery ? g.elapsed + night.darkEvery : Infinity; emit('dark'); }
+  }
+
+  function tickAlert(dt) {
+    if (g.alert > 0) { g.alert = Math.max(0, g.alert - dt); if (!g.alert) { g.alertIn = night.alert.every; emit('calm', night.alert); } return; }
+    if ((g.alertIn -= dt) <= 0) { g.alert = night.alert.time; emit('alert', night.alert); }
   }
 
   function tickDog(dt) {
@@ -262,20 +284,23 @@ export function createGame({ night = NIGHT, rng = Math.random } = {}) {
     else { d.n++; d.up = true; d.t = DOG.show; emit('dog', { n: d.n }); }
   }
 
-  function tickCat(dt) {
-    if (g.cat) { if ((g.cat.t -= dt) <= 0) { g.cat = null; g.catIn = 7; emit('catLeft'); } return; }
-    if ((g.catIn -= dt) > 0) return;
-    const spots = g.slots.filter(s => s.state === 'ready' && s.i !== g.hover && s.i % 3 !== g.needy?.col); // ไม่ไปนอนแถวคนจำเป็น
-    if (spots.length) { g.cat = { slot: pick(spots).i, t: 7 }; emit('cat', { slot: g.cat.slot }); }
+  function tickCats(dt) {
+    g.cats.forEach((c, n) => {
+      if (c) { if ((c.t -= dt) <= 0) { g.cats[n] = null; g.catIn[n] = 7; emit('catLeft', { n }); } return; }
+      if ((g.catIn[n] -= dt) > 0) return;
+      const spots = g.slots.filter(s => s.state === 'ready' && !g.catOn(s.i) && s.i !== g.hover && s.i % 3 !== g.needy?.col); // ไม่ไปนอนแถวคนจำเป็น
+      if (spots.length) { g.cats[n] = { slot: pick(spots).i, t: 7 }; emit('cat', { n, slot: g.cats[n].slot }); }
+    });
   }
 
   g.tick = dt => {
     if (g.over || !g.started) return;
-    g.elapsed += dt; g.timeLeft -= dt; g.lock = Math.max(0, g.lock - dt); g.heat = Math.min(1, g.elapsed / RAMP.full);
+    g.elapsed += dt; g.timeLeft -= dt; g.lock = Math.max(0, g.lock - dt); g.heat = Math.min(night.heatMax ?? 1, g.elapsed / RAMP.full);
     if (g.elapsed >= RAMP.steps[g.level]) { g.level++; emit('harder', { level: g.level }); }
     if (g.holding) tickHold(dt);
     if (g.over) return;
-    tickPeople(dt); tickSlots(dt); tickCat(dt); tickDog(dt); tickDark(dt); tickNeedy(dt);
+    tickPeople(dt); tickSlots(dt); tickCats(dt); tickDog(dt); tickDark(dt); tickNeedy(dt); tickAlert(dt);
+    if (night.endless && !g.passed && g.elapsed >= night.survive) g.passed = true;
     if (g.timeLeft <= 0 && !g.over) { g.timeLeft = 0; finish(g.passed); }
   };
   g.drain = () => g.events.splice(0);
@@ -288,7 +313,7 @@ export const TITLES = [
   { id: 'legend', when: (s, w) => w && s.stolen <= 5 && !s.grabbed },
   { id: 'clutch', when: s => s.clutch >= 6 },
   { id: 'dark', when: s => s.darkSaves >= 5 },
-  { id: 'fast', when: (s, w) => w && s.passAt <= 25 },
+  { id: 'fast', when: (s, w) => w && s.passAt > 0 && s.passAt <= 25 },
   { id: 'hand', when: s => s.grabbed >= 3 },
   { id: 'slap', when: s => s.slaps >= 6 },
   { id: 'kind', when: s => s.helped >= 4 },

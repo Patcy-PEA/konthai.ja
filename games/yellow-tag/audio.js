@@ -23,7 +23,7 @@ function hiss(freq, dur, { vol = 0.3, at = 0, q = 1, type = 'bandpass', out = ma
   s.connect(f).connect(g).connect(out); s.start(t, Math.random() * 0.5, dur + 0.02);
 }
 // เสียงพูดอู้อี้ประจำตัว
-const PITCH = { auntie: 330, uncle: 130, boss: 260, creator: 430, gossip: 375, student: 230, mom: 340, guard: 115 };
+const PITCH = { auntie: 330, uncle: 130, boss: 260, creator: 430, gossip: 375, fake: 375, student: 230, mom: 340, guard: 115 };
 export function babble(id, n = 4) {
   if (!ac) return; const base = PITCH[id] ?? 220;
   for (let i = 0; i < n; i++) { const f = base * (0.85 + Math.random() * 0.4), at = i * 0.095, t = ac.currentTime + at, o = ac.createOscillator(), b = ac.createBiquadFilter(), g = ac.createGain();

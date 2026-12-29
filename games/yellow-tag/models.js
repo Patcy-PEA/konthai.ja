@@ -129,6 +129,7 @@ const LOOK = {
   mom: { skin: '#d9a27a', cloth: () => mat('#7fb7d6'), fat: 0.95, extra(h, b) { add(h, ball, '#4a2c20', 0, 0.12, -0.12, [0.57, 0.5, 0.5]); add(h, ball, '#4a2c20', 0.1, 0.34, -0.56, [0.2, 0.2, 0.3]); add(b, ball, '#f6e7c8', 0, 0.62, 0.5, [0.42, 0.42, 0.32]); add(b, ball, '#f0c3a0', 0, 1.0, 0.62, 0.26); add(b, ball, '#4a2c20', 0, 1.13, 0.56, [0.22, 0.16, 0.2]); } },
   guard: { skin: '#94613f', cloth: () => mat('#33538c'), fat: 1.0, extra(h, b) { add(h, cyl, '#1b2a4a', 0, 0.38, -0.02, [0.56, 0.26, 0.54]); add(h, cyl, '#24365e', 0, 0.54, -0.02, [0.64, 0.1, 0.62]); add(h, rbox(0.7, 0.05, 0.32, 0.02), '#101010', 0, 0.28, 0.5, 1, 0.25); const gold = mat('#f2c230', { metalness: 0.6, roughness: 0.3 }); add(h, ball, gold, 0, 0.42, 0.52, [0.09, 0.09, 0.03]); add(b, ball, gold, -0.3, 1.0, 0.5, [0.1, 0.12, 0.04]); } },
 };
+LOOK.fake = LOOK.gossip; // ป้าปลอมตัวเป็นคนจำเป็น จับได้จากโรลม้วนผม
 function glasses(h, c) { [-1, 1].forEach(s => add(h, new THREE.TorusGeometry(0.17, 0.03, 8, 22), c, s * 0.21, 0.04, 0.53)); add(h, rbox(0.1, 0.03, 0.03, 0.01), c, 0, 0.06, 0.56); }
 function beads(b, m) { for (let i = 0; i < 11; i++) { const a = -1.25 + i * 0.25; add(b, ball, m, Math.sin(a) * 0.36, 1.42 - Math.cos(a) * 0.24, 0.32 + Math.cos(a) * 0.12, 0.066); } }
 

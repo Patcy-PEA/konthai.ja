@@ -20,4 +20,4 @@ createServer(async (req, res) => {
   } catch {
     res.writeHead(404, { 'content-type': 'text/plain' }).end('not found');
   }
-}).listen(port, host, () => console.log(`thai.only: http://localhost:${port}`));
+}).listen(port, host, () => console.log(`konthai.ja: http://localhost:${port}`));

@@ -278,11 +278,11 @@ const banner = (text, bg, fg) => new THREE.MeshBasicMaterial({ map: textTexture(
 export function makeStore() {
   const g = new THREE.Group(), glow = g.glow = []; const lit = m => (glow.push([m, m.color.clone()]), m);
   // ชั้นลดราคา ปูผ้าน้ำมันลายตารางแบบร้านข้าวแกง
-  const oil = textTexture(512, 512, c => { c.fillStyle = '#f7efdc'; c.fillRect(0, 0, 512, 512); for (let i = 0; i < 8; i++) { c.fillStyle = '#e8937b77'; c.fillRect(i * 64, 0, 32, 512); c.fillRect(0, i * 64, 512, 32); } }); oil.wrapS = oil.wrapT = THREE.RepeatWrapping; oil.repeat.set(1.6, 1.4);
-  add(g, new THREE.BoxGeometry(6.7, 0.5, 5.7), new THREE.MeshStandardMaterial({ map: oil, roughness: 0.5 }), 0, -0.27, 1.7);
-  add(g, new THREE.BoxGeometry(34, 0.5, 5.7), '#8a5a3c', 0, -0.33, 1.7);
-  add(g, new THREE.BoxGeometry(34, 5, 0.3), '#b5452f', 0, -2.8, 4.7); add(g, rbox(34, 0.16, 0.36, 0.05), mat('#f7efdc', { roughness: 0.4 }), 0, 0.0, 4.6);
-  const front = banner('ของดี ป้ายเหลือง', '#b5452f', '#ffd60a'); lit(front); const fb = add(g, new THREE.PlaneGeometry(4.4, 1.3), front, 0, -1.3, 4.87); fb.castShadow = false;
+  const oil = textTexture(512, 512, c => { c.fillStyle = '#f7efdc'; c.fillRect(0, 0, 512, 512); for (let i = 0; i < 8; i++) { c.fillStyle = '#e8937b3d'; c.fillRect(i * 64, 0, 32, 512); c.fillRect(0, i * 64, 512, 32); } }); oil.wrapS = oil.wrapT = THREE.RepeatWrapping; oil.repeat.set(1.6, 1.4);
+  add(g, new THREE.BoxGeometry(7.3, 0.5, 6.1), new THREE.MeshStandardMaterial({ map: oil, roughness: 0.5 }), 0, -0.27, 1.9);
+  add(g, new THREE.BoxGeometry(34, 0.5, 6.1), '#8a5a3c', 0, -0.33, 1.9);
+  add(g, new THREE.BoxGeometry(34, 5, 0.3), '#b5452f', 0, -2.8, 5.1); add(g, rbox(34, 0.16, 0.36, 0.05), mat('#f7efdc', { roughness: 0.4 }), 0, 0.0, 5.0);
+  const front = banner('ของดี ป้ายเหลือง', '#b5452f', '#ffd60a'); lit(front); const fb = add(g, new THREE.PlaneGeometry(4.4, 1.3), front, 0, -1.3, 5.27); fb.castShadow = false;
   add(g, new THREE.BoxGeometry(34, 0.26, 0.12), '#f7efdc', 0, 0.1, -1.0);
   // ผนังกับพื้นกระเบื้อง
   add(g, new THREE.PlaneGeometry(50, 30), '#f0dfc0', 0, 5, -6.45); add(g, new THREE.BoxGeometry(50, 0.6, 0.1), '#2a9d8f', 0, 6.95, -6.38); add(g, new THREE.BoxGeometry(50, 0.22, 0.12), '#e4572e', 0, 6.5, -6.38);
@@ -293,7 +293,7 @@ export function makeStore() {
   // บันไดหน้าร้าน หมาโผล่ขึ้นมาจากตรงนี้ (เห็นเฉพาะจอแนวตั้ง)
   g.step = new THREE.Group(); g.add(g.step); add(g.step, new THREE.BoxGeometry(6.34, 2.9, 0.2), '#a9a6a0', 0, 0.85, -4.95); add(g.step, new THREE.BoxGeometry(6.34, 0.12, 0.26), '#ffd60a', 0, 2.3, -4.95);
   // ตู้แช่น้ำสองข้าง
-  const bottle = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.13, 0.15, 0.72, 10), new THREE.MeshStandardMaterial({ roughness: 0.3 }), 2 * 5 * 16), m = new THREE.Matrix4(), c = new THREE.Color(), hues = ['#e4572e', '#3fa34d', '#f2b705', '#7b4fb5', '#e07aa8', '#3f7cc4', '#f7efdc']; let i = 0;
+  const bottle = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.13, 0.15, 0.72, 10), new THREE.MeshStandardMaterial({ roughness: 0.3 }), 2 * 5 * 16), m = new THREE.Matrix4(), c = new THREE.Color(), hues = ['#d9b8ab', '#b3cdb6', '#e3d6a8', '#c3b8d4', '#dcc0cc', '#b0c4d8', '#efe9da'] /* สีจางๆ ไม่แย่งสายตาจากของบนแผง */; let i = 0;
   [-1, 1].forEach(s => { const cool = lit(new THREE.MeshBasicMaterial({ color: '#bdeef2' })); add(g, new THREE.BoxGeometry(6.3, 6.6, 0.1), cool, s * 6.75, 2.9, -6.25).castShadow = false; for (let r = 0; r < 5; r++) { add(g, new THREE.BoxGeometry(6.2, 0.07, 0.6), '#f4fbfa', s * 6.75, -0.1 + r * 1.22, -5.95); for (let k = 0; k < 16; k++) { bottle.setMatrixAt(i, m.makeTranslation(s * 6.75 - 2.8 + k * 0.373, 0.3 + r * 1.22, -5.9)); bottle.setColorAt(i++, c.set(hues[(Math.floor(k / 4) + r * 2 + (s > 0 ? 3 : 0)) % 7])); } }
     [-3.1, 0, 3.1].forEach(x => add(g, new THREE.BoxGeometry(0.14, 6.7, 0.2), '#30424a', s * 6.75 + x, 2.9, -5.5)); });
   g.add(bottle);

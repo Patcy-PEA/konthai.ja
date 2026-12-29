@@ -175,7 +175,7 @@ function showStats(from) {
   $('top').innerHTML = l.top.map(r => `<li class="${r.at === last && from === 'end' ? 'new' : ''}"><b>${n(r.score)}</b><div>${L.TITLE[r.title]?.[0] ?? ''}<small>${r.win ? 'ผ่านกะ' : 'ไม่ผ่าน'} ${new Date(r.at).toLocaleDateString('th-TH', { day: 'numeric', month: 'short' })}</small></div></li>`).join('') || '<li><div>ยังไม่มีสถิติ เข้ากะก่อนสักรอบ</div></li>';
   $(from).hidden = true; $('stats').hidden = false; $('stats').scrollTop = 0; document.body.classList.add('reading'); $('back').onclick = () => { $('stats').hidden = true; $(from).hidden = false; document.body.classList.remove('reading'); };
 }
-function record() { const n = store.get('titles', []).length; $('bookCount').textContent = `ได้แล้ว ${n}/${TITLES.length}`; $('bookBar').style.transform = `scaleX(${n / TITLES.length})`; }
+function record() { const n = store.get('titles', []).length; $('bookCount').textContent = `${n}/${TITLES.length}`; }
 
 /* ---------- สมุดฉายา: ใบเตือนย้อนหลัง ---------- */
 let album = [], urls = [], leaf = 0;

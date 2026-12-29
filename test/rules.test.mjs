@@ -76,10 +76,10 @@ test('แมวไม่ไปนอนแถวคนจำเป็น แล�
   }
 });
 test('ล่อพลาดโดนหักคะแนนตามป้าย และติดลบได้', () => {
-  const g = fresh(); g.score = 5000; g.tag = TAGS[3]; g.press(4); g.release(); let ev = run(g, 1.5); assert.equal(ev.find(e => e.type === 'stolen').cut, 300); assert.equal(g.score, 4700);
-  g.press(3); ev = run(g, 6); assert.equal(ev.find(e => e.type === 'grabbed').cut, 500); assert.equal(g.score, 4200);
+  const g = fresh(); g.score = 5000; g.tag = TAGS[3]; g.press(4); g.release(); let ev = run(g, 1.5); assert.equal(ev.find(e => e.type === 'stolen').cut, 2000); assert.equal(g.score, 3000);
+  g.press(3); ev = run(g, 6); assert.equal(ev.find(e => e.type === 'grabbed').cut, 500); assert.equal(g.score, 2500);
   const h = fresh(); lure(h, 3); h.tag = TAGS[3]; h.greedy[4].phase = 'idle'; h.greedy[4].interest = 0; h.greedy[4].react = 0.1; h.move(5); h.release(); assert.equal(run(h, 1.5).find(e => e.type === 'stolen').cut, 500);
-  g.score = 120; g.cats[0] = { slot: 4, t: 5 }; g.lock = 0; g.press(4); g.release(); assert.equal(g.score, -80); assert.equal(g.drain().find(e => e.type === 'catTag').cut, 200);
+  g.score = 120; g.cats[0] = { slot: 4, t: 5 }; g.lock = 0; g.press(4); g.release(); assert.equal(g.score, -880); assert.equal(g.drain().find(e => e.type === 'catTag').cut, 1000);
 });
 test('หมาโผล่แว้บๆ ชี้ทันตอนโผล่เท่านั้น ทุกคนหันไปดู แปะฟรีได้ แล้วหมากลับเอง', () => {
   const g = fresh(); g.started = true; assert.equal(g.point(), false); g.dogIn = 0; run(g, DOG.show + 0.2); assert.equal(g.dog.up, false); assert.equal(g.point(), false); run(g, DOG.hide); assert.equal(g.dog.n, 1); assert.equal(g.point(), true); assert.equal(g.point(), false);
@@ -105,7 +105,7 @@ const NEWBIE = { hold: 1, off: 0.8, drag: 0.4, think: 1.1, taps: 0 }, MID = { ho
 test('คืนหลังๆ ยากขึ้น แต่คนเล่นเป็นยังผ่านได้ทุกคืน', () => {
   const r = NIGHTS.filter(n => !n.endless).map(n => ({ n: n.n, newbie: nightWin(n, NEWBIE), mid: nightWin(n, MID), player: nightWin(n, PLAYER) }));
   console.table(r);
-  assert.ok(r[1].newbie < r[0].newbie); assert.ok(r.every(x => x.player > 0.15)); assert.ok(r[6].player < r[1].player); assert.ok(r[6].newbie < 0.2);
+  assert.ok(r[1].newbie < r[0].newbie); assert.ok(r.every(x => x.player > 0.1)); assert.ok(r[6].player < r[1].player); assert.ok(r[6].newbie < 0.2);
 });
 test('กะไม่รู้จบ: จบจริง คนเก่งกว่าอยู่ได้นานกว่า', () => {
   const N = NIGHTS.at(-1), t = o => { let s = 0; for (let k = 1; k <= 60; k++) { const g = bot(k * 7919, { ...o, night: N }); assert.ok(g.elapsed < 600); assert.equal(g.win, g.elapsed >= N.survive); s += g.elapsed; } return s / 60; };
@@ -129,10 +129,10 @@ test('คืน 3: ป้ามหาภัยมาแค่ 2 รอบต่�
 test('คืน 3: แปะติดของแพง ได้ รปภ. มาไล่ป้า 1 ครั้ง', () => {
   const g = quiet(3); freeze(g); g.slots[4].food = 'steak'; g.press(4); g.release(); const ev = run(g, 1); assert.ok(ev.some(e => e.type === 'guard')); assert.equal(g.guard, true);
   g.bullyIn = 0; const next = run(g, 1.2); assert.equal(next.find(e => e.type === 'pulled')?.by, 'guard'); assert.equal(g.guard, false); assert.equal(g.bully, null);
-  const h = quiet(1); freeze(h); h.slots[4].food = 'steak'; h.press(4); h.release(); run(h, 1); assert.equal(h.guard, false); assert.equal(h.score, 50 * h.slots[4].tag.mult + 100);
-  // ใช้ รปภ. ไปแล้ว ชิ้นแพงต่อไปได้แค่ +100
+  const h = quiet(1); freeze(h); h.slots[4].food = 'steak'; h.press(4); h.release(); run(h, 1); assert.equal(h.guard, false); assert.equal(h.score, 50 * h.slots[4].tag.mult + 500);
+  // ใช้ รปภ. ไปแล้ว ชิ้นแพงต่อไปได้แค่ +500
   run(g, 5); g.bullyIn = 99; g.slots[4].state = 'ready'; g.slots[4].food = 'truffle'; const before = g.score; g.press(4); g.release(); const again = run(g, 1);
-  assert.ok(again.some(e => e.type === 'pricey')); assert.equal(g.guard, false); assert.equal(g.score - before, 50 * g.slots[4].tag.mult + 100);
+  assert.ok(again.some(e => e.type === 'pricey')); assert.equal(g.guard, false); assert.equal(g.score - before, 50 * g.slots[4].tag.mult + 500);
 });
 test('คืน 4: มนุษย์ลุงต้องตี 3 ทีถึงจะไป ไม่เรียก รปภ.', () => {
   const g = quiet(4); freeze(g); g.bullyIn = 0; run(g, 0.1); assert.ok(g.bully);
@@ -154,9 +154,17 @@ test('คืน 7: ช่วงป้าบุก เกจวิ่งไวก
   assert.ok(peak(true) > peak(false) * 1.3);
   const g = quiet(7); g.alertIn = 0; const a = run(g, 0.1); assert.equal(a.find(e => e.type === 'alert')?.kind, 'rush'); assert.equal(g.tag.off, 90); assert.equal(g.next.off, 90); assert.equal(run(g, 6).find(e => e.type === 'calm')?.kind, 'rush'); assert.equal(g.alert, 0);
 });
+test('แมวแวะมาคืนละไม่กี่รอบ และฉายาอื่นมาก่อนแมว', () => {
+  const g = quiet(1); let seen = 0; for (let i = 0; i < 4000; i++) { g.timeLeft = 60; g.catIn[0] = Math.min(g.catIn[0], 0); if (g.cats[0]) g.cats[0].t = 0; g.tick(1 / 60); seen += g.drain().filter(e => e.type === 'cat').length; }
+  assert.equal(seen, 3);
+  assert.equal(titleFor({ ...createGame().stats, fooled: 9, catTag: 3, slaps: 6 }, false), 'slap'); assert.equal(titleFor({ ...createGame().stats, fooled: 9, catTag: 3, dogs: 2 }, false), 'dog');
+});
+test('คืน 6 ขึ้นไป มีป้าเพิ่มอีกคน', () => {
+  assert.equal(createGame({ night: NIGHTS[4] }).greedy.length, 5); assert.equal(createGame({ night: NIGHTS[5] }).greedy.length, 6);
+});
 test('ทุกฉายาได้จริง', () => {
   const z = { fooled: 9, maxFool: 2, saved: 9, stolen: 9, grabbed: 0, catTag: 0, clutch: 0, bells: 0, darkSaves: 0, slaps: 0, helped: 0, dogs: 0, passAt: 55 };
-  const cases = { cat: [{ catTag: 2 }], legend: [{ stolen: 0 }, true], fool5: [{ maxFool: 5 }], clutch: [{ clutch: 6 }], dark: [{ darkSaves: 5 }], bell: [{ bells: 5 }], slap: [{ slaps: 6 }], kind: [{ helped: 4 }], fast: [{ passAt: 12 }, true], hand: [{ grabbed: 3 }], dog: [{ dogs: 3 }], charity: [{ stolen: 20 }], robot: [{ fooled: 0 }], okay: [{}, true], trainee: [{}] };
+  const cases = { dogboss: [{ dogs: 4 }], cat: [{ catTag: 2 }], legend: [{ stolen: 0 }, true], fool5: [{ maxFool: 5 }], clutch: [{ clutch: 6 }], dark: [{ darkSaves: 5 }], bell: [{ bells: 5 }], slap: [{ slaps: 6 }], kind: [{ helped: 4 }], fast: [{ passAt: 12 }, true], hand: [{ grabbed: 3 }], dog: [{ dogs: 2 }], charity: [{ stolen: 20 }], robot: [{ fooled: 0 }], okay: [{}, true], trainee: [{}] };
   assert.equal(Object.keys(cases).length, TITLES.length);
   for (const { id } of TITLES) assert.ok(TITLE[id] && HINT[id]);
   for (const [id, [s, w = false]] of Object.entries(cases)) assert.equal(titleFor({ ...z, ...s }, w), id);

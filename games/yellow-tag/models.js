@@ -123,7 +123,14 @@ const LOOK = {
   auntie: { skin: '#c98d62', cloth: () => cloth(flowers('#6b3f86', ['#e59ad0', '#b98be0', '#f3c6e6'])), fat: 1.18, extra(h, b) { for (let i = 0; i < 22; i++) { const a = i * 2.4, y = 0.12 + (i / 22) * 0.52, r = 0.56 * Math.sqrt(1 - ((y - 0.1) / 0.72) ** 2); add(h, ball, i % 4 ? '#4b3a37' : '#6a5550', Math.cos(a) * r, y, Math.sin(a) * r * 0.85 - 0.12, 0.2); } glasses(h, '#7a1f3d'); beads(b, '#f1e7d0'); } },
   uncle: { skin: '#a9714b', cloth: () => mat('#f4f1e8'), fat: 1.1, extra(h, b) { [-1, 1].forEach(s => add(h, ball, '#b9b9b9', s * 0.48, 0.08, -0.12, [0.12, 0.2, 0.26])); add(h, ball, '#b9b9b9', 0, 0.02, -0.4, [0.4, 0.2, 0.15]); add(h, rbox(0.34, 0.09, 0.08, 0.04), '#9a9a9a', 0, -0.2, 0.53); const s = cloth(checks()); add(b, rbox(0.34, 1.2, 0.12, 0.05), s, -0.36, 0.85, 0.42, 1, -0.16); add(b, rbox(0.36, 0.14, 0.9, 0.06), s, -0.36, 1.42, 0); } },
   boss: { skin: '#e0ab83', cloth: () => mat('#c2202f'), fat: 1.24, extra(h, b) { add(h, ball, '#201718', 0, 0.2, -0.12, [0.58, 0.46, 0.5]); add(h, ball, '#201718', 0, 0.78, -0.12, [0.32, 0.36, 0.32]); add(h, new THREE.TorusGeometry(0.26, 0.05, 8, 20), '#f2b705', 0, 0.56, -0.12, 1, 1.57); [-1, 1].forEach(s => { add(h, cyl, mat('#17191c', { roughness: 0.2 }), s * 0.22, 0.36, 0.4, [0.18, 0.05, 0.15], 1.1); add(h, ball, mat('#f2b705', { metalness: 0.6, roughness: 0.3 }), s * 0.53, -0.16, 0, 0.08); }); add(h, ball, '#b71c1c', 0, -0.27, 0.49, [0.13, 0.05, 0.05]); beads(b, mat('#f2b705', { metalness: 0.6, roughness: 0.3 })); } },
-  creator: { skin: '#efc09b', cloth: () => mat('#4aa8a0'), fat: 0.94, extra(h, b) { add(h, ball, '#e5679a', 0, 0.06, -0.14, [0.57, 0.58, 0.48]); [-1, 1].forEach(s => add(h, new THREE.CapsuleGeometry(0.13, 0.5, 4, 10), '#e5679a', s * 0.48, -0.3, -0.05)); add(h, cyl, '#f5f5f0', 0, 0.42, -0.02, [0.5, 0.34, 0.46]); add(h, cyl, '#f5f5f0', 0, 0.27, 0.02, [0.7, 0.05, 0.66]); add(b, rbox(0.34, 0.6, 0.06, 0.04), '#17191c', 0.42, 0.95, 0.62, 1, -0.2, -0.3); add(b, new THREE.TorusGeometry(0.15, 0.03, 8, 24), new THREE.MeshBasicMaterial({ color: '#fffbe0' }), 0.4, 1.38, 0.62); } },
+  creator: { skin: '#efc09b', cloth: () => cloth(flowers('#2a8f86', ['#ff8fab', '#ffffff', '#ffd6a5'])), fat: 1.14, extra(h, b) {   // ป้าสายคอนเทนต์
+    const hair = '#4a2a22';
+    add(h, ball, hair, 0, 0.18, -0.14, [0.58, 0.52, 0.5]); add(h, ball, hair, 0, 0.74, -0.14, 0.24);
+    for (let k = 0; k < 9; k++) { const a = -1.4 + k * 0.35; add(h, ball, hair, Math.sin(a) * 0.45, 0.3 + Math.cos(a) * 0.28, 0.16, 0.17); }
+    [-1, 1].forEach(s => { add(h, new THREE.TorusGeometry(0.14, 0.02, 8, 24), '#d12a5b', s * 0.21, 0.05, 0.57); add(h, ball, '#fff', s * 0.54, -0.17, 0.02, 0.08); add(h, ball, '#f29a9a', s * 0.3, -0.14, 0.42, [0.1, 0.07, 0.04]); });
+    add(h, ball, '#d12a5b', 0, -0.27, 0.49, [0.13, 0.05, 0.05]); beads(b, '#fff6e8');
+    add(b, rbox(0.34, 0.6, 0.06, 0.04), '#17191c', 0.42, 0.95, 0.62, 1, -0.2, -0.3); add(b, new THREE.TorusGeometry(0.15, 0.03, 8, 24), new THREE.MeshBasicMaterial({ color: '#fffbe0' }), 0.4, 1.38, 0.62);
+  } },
   rider: { skin: '#b57c54', cloth: () => mat('#e8590c'), fat: 1.0, extra(h, b) { add(h, new THREE.SphereGeometry(0.64, 24, 14, 0, 6.3, 0, 1.75), mat('#e8590c', { roughness: 0.3 }), 0, 0.12, -0.06); add(h, rbox(0.9, 0.08, 0.3, 0.04), '#2b2b2b', 0, 0.3, 0.5, 1, -0.2); [-1, 1].forEach(s => add(h, rbox(0.06, 0.6, 0.12, 0.03), '#2b2b2b', s * 0.5, -0.2, 0.1)); add(b, rbox(1.06, 0.14, 0.86, 0.06), mat('#f4f4d0', { emissive: '#777755' }), 0, 0.75, 0); } },
   gossip: { skin: '#d6a077', cloth: () => cloth(flowers('#5c8a3a', ['#ffe08a', '#fff3cf', '#c8e08a'])), fat: 1.16, extra(h, b) {
     add(h, ball, '#5a4038', 0, 0.16, -0.12, [0.57, 0.5, 0.5]);
@@ -153,6 +160,19 @@ LOOK.lung = { skin: '#a9714b', cloth: () => mat('#7b2d3a'), fat: 1.34, extra(h, 
   add(h, rbox(0.14, 0.04, 0.03, 0.01), '#17100c', 0, 0.11, 0.6);
   const gold = mat('#f2b705', { metalness: 0.7, roughness: 0.25 });
   beads(b, gold); add(b, new THREE.TorusGeometry(0.33, 0.045, 10, 30), gold, 0, 1.2, 0.42, 1, -0.5); add(b, ball, gold, 0, 0.86, 0.6, [0.11, 0.13, 0.05]);
+} };
+// ป้าแม่ค้าตลาด (มาตั้งแต่คืน 5): ผมดัดสีม่วง ผ้ากันเปื้อนแดง
+LOOK.vendor = { skin: '#c99068', cloth: () => cloth(flowers('#1f6f8b', ['#ffd60a', '#ff8fab', '#ffffff'])), fat: 1.55, extra(h, b) {
+  const hair = '#cfccc8', lip = '#d0102f';
+  add(h, ball, hair, 0, 0.18, -0.14, [0.63, 0.55, 0.54]); add(h, ball, hair, 0, 0.57, 0.14, [0.47, 0.17, 0.3], -0.3);   // ผมบ๊อบระบ่าสีเทาขาว + หน้าม้า
+  [-1, 1].forEach(s => add(h, rbox(0.26, 0.96, 0.62, 0.12), mat(hair), s * 0.55, -0.15, -0.06, 1, 0, 0, s * 0.09));
+  [-1, 1].forEach(s => { add(h, ball, '#f29a9a', s * 0.3, -0.13, 0.42, [0.1, 0.07, 0.04]); add(h, new THREE.TorusGeometry(0.09, 0.022, 8, 18), '#f2b705', s * 0.6, -0.66, 0.08); });
+  add(h, ball, lip, 0, -0.235, 0.49, [0.17, 0.06, 0.07]); add(h, ball, lip, 0, -0.34, 0.48, [0.15, 0.07, 0.07]);   // ปากแดงหนา
+  add(h, ball, '#c99068', 0, -0.46, 0.22, [0.34, 0.14, 0.26]); [-1, 1].forEach(s => { add(h, ball, '#c99068', s * 0.3, -0.32, 0.24, [0.14, 0.12, 0.15]);   // เหนียง แก้มย้อยนิดๆ
+    add(h, rbox(0.018, 0.13, 0.02, 0.008), '#9c6a48', s * 0.22, -0.24, 0.515, 1, 0, 0, s * 0.45); });   // ร่องแก้ม
+  add(b, rbox(0.66, 0.8, 0.12, 0.05), '#c2202f', 0, 0.62, 0.68, 1, -0.12);
+  add(b, rbox(0.1, 1.5, 0.05, 0.02), '#7a3b14', -0.08, 1.0, 0.76, 1, -0.12, 0, -1.0);   // สายย่ามพาดอก
+  add(b, rbox(0.56, 0.62, 0.26, 0.1), '#c8702a', -0.76, 0.56, 0.66, 1, 0, -0.25); ['#c2202f', '#ffd60a', '#1f7a4d'].forEach((c, k) => add(b, rbox(0.58, 0.07, 0.28, 0.02), c, -0.76, 0.7 - k * 0.14, 0.66, 1, 0, -0.25));   // ถุงย่ามลายขวาง
 } };
 LOOK.fake = LOOK.gossip; // ป้าปลอมตัวเป็นคนจำเป็น จับได้จากโรลม้วนผม
 function glasses(h, c) { [-1, 1].forEach(s => add(h, new THREE.TorusGeometry(0.17, 0.03, 8, 22), c, s * 0.21, 0.04, 0.53)); add(h, rbox(0.1, 0.03, 0.03, 0.01), c, 0, 0.06, 0.56); }
@@ -186,7 +206,7 @@ export class Person {
     this.turn += (turn - this.turn) * k(10);
     this.body.rotation.set(this.lean, this.turn * 0.25, Math.sin(t * 1.4 + this.seed) * 0.02 + Math.sin(t * 9) * 0.06 * this.dizzy);
     this.head.rotation.set(0.28 - this.lean * 0.55, this.turn * 0.8, Math.sin(t * 11 + this.seed) * 0.28 * this.dizzy);
-    const px = Math.sin(this.turn) * 0.06, blink = (t * 0.7 + this.seed * 1.7) % 3.1 < 0.09 ? 0.1 : 1;
+    const px = Math.sin(this.turn) * 0.06, blink = (t * 0.7 + Math.abs(this.seed) * 1.7) % 3.1 < 0.09 ? 0.1 : 1;
     for (const { e, p, s } of this.eyes) { const wide = 1 + this.open * 0.35; e.scale.set(0.13 * wide, 0.13 * wide * blink, 0.08); p.position.set(s * 0.2 + px + Math.cos(t * 14 + s) * 0.06 * this.dizzy, 0.03 + Math.sin(t * 14 + s) * 0.06 * this.dizzy, 0.5); p.scale.setScalar(0.055 * (blink < 1 ? 0.1 : 1)); }
     this.brows.forEach((b, i) => { const s = i ? 1 : -1; b.rotation.z = s * this.mood * 0.5; b.position.y = 0.25 + this.open * 0.08 - this.mood * 0.03; });
     this.mouth.scale.set(0.12 - this.open * 0.02, 0.025 + this.open * 0.11, 0.04);
@@ -207,20 +227,24 @@ export class Person {
   headPos(out) { return this.head.getWorldPosition(out); }
 }
 
-export function makeCat() {
-  const g = new THREE.Group(), o = '#e8913a', d = '#c46f22';
+// สีแมว: ส้ม ดำ ขาว เทาลาย สลับกันมา
+export const CAT_COATS = [{ o: '#e8913a', d: '#c46f22' }, { o: '#2e2a2b', d: '#453e40', eye: '#ffd60a' }, { o: '#f4efe6', d: '#d9cfc0' }, { o: '#8d9296', d: '#4f555a' }];
+export function makeCat({ o, d, eye = '#3a2212' } = CAT_COATS[0]) {
+  const g = new THREE.Group();
   add(g, ball, o, 0, 0.36, 0, [0.68, 0.36, 0.44]); [-0.3, 0, 0.3].forEach(x => add(g, new THREE.TorusGeometry(0.36, 0.035, 6, 20, 2.4), d, x, 0.36, 0, [1, 1, 1], 0, 1.57, 0.37));
   const h = g.head = new THREE.Group(); h.position.set(-0.52, 0.52, 0.2); g.add(h);
-  add(h, ball, o, 0, 0, 0, [0.32, 0.28, 0.28]); [-1, 1].forEach(s => { add(h, cone, o, s * 0.19, 0.28, 0, [0.11, 0.2, 0.08], 0, 0, -s * 0.25); add(h, rbox(0.12, 0.025, 0.02, 0.01), '#3a2212', s * 0.12, 0.03, 0.27); add(h, ball, '#fff4e2', s * 0.06, -0.09, 0.24, [0.09, 0.07, 0.07]); });
+  add(h, ball, o, 0, 0, 0, [0.32, 0.28, 0.28]); [-1, 1].forEach(s => { add(h, cone, o, s * 0.19, 0.28, 0, [0.11, 0.2, 0.08], 0, 0, -s * 0.25); add(h, rbox(0.12, 0.025, 0.02, 0.01), eye, s * 0.12, 0.03, 0.27); add(h, ball, '#fff4e2', s * 0.06, -0.09, 0.24, [0.09, 0.07, 0.07]); });
   add(h, ball, '#e57373', 0, -0.03, 0.29, [0.04, 0.03, 0.03]);
   g.tail = add(g, new THREE.TorusGeometry(0.36, 0.08, 8, 20, 2.6), o, 0.5, 0.18, 0.26, 1, 1.57, 0, 2.6);
+  // ขาโผล่เฉพาะตอนเดิน
+  g.legs = [[-0.38, 0.2], [0.38, 0.2], [-0.38, -0.2], [0.38, -0.2]].map(([x, z]) => { const l = new THREE.Group(); l.position.set(x, 0.18, z); l.visible = false; g.add(l); add(l, cyl, o, 0, -0.16, 0, [0.09, 0.34, 0.09]); add(l, ball, '#fff4e2', -0.04, -0.33, 0, [0.12, 0.07, 0.11]); return l; });
   return g;
 }
 
 // ขาหน้ากางเล็บ โผล่ตอนโดดข่วน
-export function catPaws() {
+export function catPaws({ o } = CAT_COATS[0]) {
   const g = new THREE.Group();
-  [-1, 1].forEach(s => { const a = new THREE.Group(); a.position.set(s * 0.5 - 0.2, 0.75, 0.35); a.rotation.z = -s * 0.5; g.add(a); add(a, ball, '#e8913a', 0, 0, 0, [0.13, 0.36, 0.13]); add(a, ball, '#fff4e2', 0, 0.36, 0.03, [0.2, 0.17, 0.15]); [-0.11, 0, 0.11].forEach(x => add(a, cone, '#ffffff', x, 0.53, 0.1, [0.035, 0.16, 0.035])); });
+  [-1, 1].forEach(s => { const a = new THREE.Group(); a.position.set(s * 0.5 - 0.2, 0.75, 0.35); a.rotation.z = -s * 0.5; g.add(a); add(a, ball, o, 0, 0, 0, [0.13, 0.36, 0.13]); add(a, ball, '#fff4e2', 0, 0.36, 0.03, [0.2, 0.17, 0.15]); [-0.11, 0, 0.11].forEach(x => add(a, cone, '#ffffff', x, 0.53, 0.1, [0.035, 0.16, 0.035])); });
   return g;
 }
 // แก๊งหมาหน้าเซเว่น: ขาว น้ำตาลเข้ม น้ำตาลหน้าดำหูตก

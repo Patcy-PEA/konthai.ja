@@ -33,12 +33,28 @@ h3{font-size:1.1rem;font-weight:800;margin:28px 0 10px;text-align:center}
 ul{list-style:none;padding:0;display:grid;grid-template-columns:1fr 1fr;gap:14px}
 li{position:relative;background:#fff;border:3px solid var(--ink);padding:5px 5px 7px;transform:rotate(-1.5deg);text-align:center;line-height:1.3}
 li:nth-child(even){transform:rotate(1.5deg)}
+li.wide{grid-column:1/-1}
+li.wide img{aspect-ratio:16/9}
 li img{display:block;width:100%;height:auto;aspect-ratio:16/10;object-fit:cover}
 li b{display:block;font-weight:800;margin-top:5px}
 li small{display:block;font-size:.8rem}
 /* เทปแปะ */
 li em{position:absolute;left:50%;top:-9px;translate:-50% 0;rotate:-4deg;white-space:nowrap;font-style:normal;font-weight:800;font-size:.78rem;background:var(--tag);padding:1px 10px;box-shadow:0 2px 4px #0003}
 footer{text-align:center;font-size:.85rem;margin-top:22px}
+/* แนวนอน: รูปซ้าย ข้อความขวา */
+@media (min-width:480px){
+header,main,footer{max-width:700px}
+a.play{display:flex}
+.play img{width:56%;aspect-ratio:4/3;border-bottom:0;border-right:4px solid var(--ink)}
+.info{flex:1;flex-direction:column;justify-content:center;text-align:center;gap:12px}
+.info>div{flex:none}
+ul{grid-template-columns:repeat(3,1fr)}
+li.wide{grid-column:span 2}
+li.wide{display:grid;grid-template-columns:58% 1fr;column-gap:8px;align-content:center}
+li.wide img{grid-row:span 2;aspect-ratio:16/10;align-self:center}
+li.wide b{align-self:end}
+li.wide small{align-self:start}
+}
 @keyframes bob{50%{translate:0 -5px}}
 @keyframes spin{50%{rotate:14deg;scale:1.08}}
 @keyframes wiggle{0%,70%,100%{rotate:0deg}75%,85%{rotate:-7deg}80%,90%{rotate:7deg}}
@@ -61,6 +77,7 @@ footer{text-align:center;font-size:.85rem;margin-top:22px}
 <li><img src="images/pork.jpg" alt="" width="800" height="600" loading="lazy"><em>ถ่านยังไม่ติด</em><b>หมูปิ้งไม่ไหม้</b><small>ปิ้งให้ทันคิว</small></li>
 <li><img src="images/boss.jpg" alt="" width="800" height="600" loading="lazy"><em>หัวหน้ายังไม่มา</em><b>หัวหน้ามา!</b><small>แอบเล่นมือถือ</small></li>
 <li><img src="images/veg.jpg" alt="" width="800" height="600" loading="lazy"><em>ผักยังไม่บิน</em><b>ผักบุ้งลอยฟ้า</b><small>โยนให้ลงจาน</small></li>
+<li class="wide"><img src="images/ramwong.jpg" alt="" width="800" height="600" loading="lazy"><em>วงดนตรียังไม่มา</em><b>สาวรำวง</b><small>กดลูกศร 4 ทิศ<br>จังหวะโจ๊ะๆ</small></li>
 </ul>
 </main>
 <footer>เล่นจบแล้วไม่ได้อะไร นอกจากฉายา</footer>

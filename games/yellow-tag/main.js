@@ -102,10 +102,12 @@ function endShift(win) {
   setTimeout(() => {
     if (g !== shift) return;
     drawCard($('card'), { stats: g.stats, score: g.score, win, title, best, night: NIGHT, photo });
+    shareText = `ได้ฉายา "${L.TITLE[title][0]}" ${g.score.toLocaleString('en-US')} แต้ม ใครแน่จริงมาเข้ากะดิ๊`;
     $('card').setAttribute('aria-label', `ใบเตือนพนักงาน ฉายา ${L.TITLE[title][0]} คะแนน ${g.score}`);
     $('end').hidden = false; $('hud').hidden = true; document.body.classList.remove('playing'); $('again').focus({ preventScroll: true }); record();
   }, 1500);
 }
+let shareText = '';
 // สถิติเก็บในเครื่องนี้: 5 รอบที่ดีที่สุดกับยอดสะสม
 function keepStats(title, win) {
   const l = store.get('log', { top: [], runs: 0, wins: 0, fooled: 0, best: 0 });
@@ -305,11 +307,25 @@ $('again').onclick = startShift;
 $('record').onclick = () => showStats('start', true);
 $('log').onclick = () => showStats('start'); $('log2').onclick = () => showStats('end');
 const muteLabel = () => { $('mute').textContent = A.isMuted() ? 'เปิดเสียง' : 'ปิดเสียง'; }; $('mute').onclick = () => { A.unlock(); A.toggleMute(); muteLabel(); }; muteLabel();
-$('save').onclick = () => $('card').toBlob(async b => {
-  const file = new File([b], 'yellow-tag.png', { type: 'image/png' });
-  if (matchMedia('(pointer: coarse)').matches && navigator.canShare?.({ files: [file] })) { try { await navigator.share({ files: [file] }); return; } catch (e) { if (e.name === 'AbortError') return; } }
-  const a = document.createElement('a'); a.href = URL.createObjectURL(b); a.download = 'ใบเตือนพนักงาน.png'; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 5000);
-}, 'image/png');
+const cardBlob = () => new Promise(r => $('card').toBlob(r, 'image/png'));
+const cardFile = b => new File([b], 'yellow-tag.png', { type: 'image/png' });
+const isIOS = /iP(hone|ad|od)/.test(navigator.userAgent) || (/Mac/.test(navigator.userAgent) && navigator.maxTouchPoints > 1);
+// true = แชร์แล้วหรือคนกดยกเลิกเอง, false = เครื่องนี้แชร์ไม่ได้
+async function shareCard(b, text) {
+  const data = { files: [cardFile(b)], ...(text && { text }) }; if (!navigator.canShare?.(data)) return false;
+  try { await navigator.share(data); return true; } catch (e) { return e.name === 'AbortError'; }
+}
+function download(b) { const a = document.createElement('a'); a.href = URL.createObjectURL(b); a.download = 'ใบเตือนพนักงาน.png'; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 5000); }
+// ไอโฟนเซฟลงรูปภาพได้ผ่านหน้าแชร์เท่านั้น
+$('save').onclick = async () => { const b = await cardBlob(); if (!(isIOS && await shareCard(b))) download(b); };
+let shareNote = 0;
+$('share').onclick = async () => {
+  const say = t => { $('share').textContent = t; clearTimeout(shareNote); shareNote = setTimeout(() => { $('share').textContent = 'แชร์'; }, 2200); };
+  const link = /^(localhost|127\.|192\.168\.|10\.)/.test(location.hostname) ? '' : ' ' + location.origin + location.pathname, png = cardBlob();
+  // คอมที่ไม่มีหน้าแชร์: ก๊อปรูปไว้ให้วางในแชต ถ้าก๊อปไม่ได้ค่อยเซฟเป็นไฟล์
+  if (!navigator.canShare?.({ files: [cardFile(new Blob())] })) { try { await navigator.clipboard.write([new ClipboardItem({ 'image/png': png })]); say('ก๊อปรูปแล้ว วางได้เลย'); } catch { download(await png); say('เซฟรูปให้แล้ว'); } return; }
+  if (!await shareCard(await png, shareText + link)) { download(await png); say('เซฟรูปให้แล้ว'); }
+};
 document.addEventListener('visibilitychange', () => { if (document.hidden) { pid = null; g.cancel(); A.silence(); } else if (playing && !paused) A.playMusic(true, !!hot); });
 if (new URLSearchParams(location.search).has('dev')) window.dev = { get g() { return g; }, project: i => project(slotTop(i, 0.35)), renderer, drawCard, frame };
 $('goal').innerHTML = `ผ่านคืนที่ 1 ใน <b>${NIGHT.time}</b> วิ<br>แปะไม่โดนฉก <b>${NIGHT.goal}</b> ชิ้น + หลอก <b>${NIGHT.foolGoal}</b> คน`;

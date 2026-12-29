@@ -166,3 +166,6 @@ h1 span{display:block;white-space:nowrap}
 #pause{background:#241a2ee8;z-index:9;gap:16px;padding-bottom:16px}
 #pause h2{font-size:2.2rem;font-weight:800;color:var(--tag);line-height:1.3}
 #pause button{width:min(260px,80vw);font-size:1.2rem;text-align:center}
+/* เข้ากะอีกรอบอยู่บรรทัดบนตรงกลางคนเดียว */
+#end hr{flex-basis:100%;height:0;border:0;margin:-14px 0 0}
+@media (orientation:landscape) and (max-height:560px){#end hr{display:none}}

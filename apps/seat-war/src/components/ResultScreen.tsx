@@ -3,6 +3,8 @@ import { MASTER, SHARE, STATIONS, TITLES } from '../data/gameData.ts';
 import type { TrainScene } from '../scene/train.ts';
 import { drawCard, PHOTO, saveCard, shareCard } from '../utils/card.ts';
 import type { Result } from './GameBoard.tsx';
+import { keepCard } from '../utils/album.ts';
+import { AlbumButton } from './Album.tsx';
 import { HubLink } from './Corner.tsx';
 
 async function copy(text: string) {
@@ -21,7 +23,7 @@ export function ResultScreen({ scene, result, high, record, onPlay }: { scene: T
     let url = '', gone = false; scene.setMode({ name: 'result', title: result.title });
     void drawCard({ name: title.name, line: title.line, stamp, passed, score: result.score, target: result.target, record, high, route: 'ศึกชิงเบาะรถไฟฟ้า', color: result.color, mission: result.mission, status: passed ? 'สำเร็จ!' : STAMP[result.title] ? 'พัง!' : 'เกือบรอด', ending: result.ending, comment: MASTER[result.title][Math.floor(Math.random() * MASTER[result.title].length)], photo: scene.shoot(PHOTO.w, PHOTO.h),
       rows: [['ต้นทาง', STATIONS[0].name], ['ต้องลงที่', result.dest], ['จบจริงที่', result.at], ['ลุกให้', `${result.yields} ครั้ง`], ['เตือนตัวป่วน', `${result.warns} ครั้ง`], ['โดนด่า', `${result.scolded} ครั้ง`]] })
-      .then(blob => { if (gone) return; url = URL.createObjectURL(blob); setCard({ blob, url }); });
+      .then(blob => { if (gone) return; url = URL.createObjectURL(blob); setCard({ blob, url }); void keepCard(blob).catch(() => {}); });
     return () => { gone = true; if (url) URL.revokeObjectURL(url); };
   // วาดครั้งเดียวตอนจบตา
   }, [scene, result]); // eslint-disable-line
@@ -37,6 +39,7 @@ export function ResultScreen({ scene, result, high, record, onPlay }: { scene: T
         {acts.map(([name, fn], i) => <button key={name} type="button" className="plain" disabled={!card} onClick={async () => { const t = await fn(); setNote({ at: i, text: t }); setTimeout(() => setNote(n => (n.at === i ? { at: -1, text: '' } : n)), 2200); }}>{note.at === i ? note.text : name}</button>)}
       </div>
       <HubLink />
+      <AlbumButton className="hub old-tickets" />
     </div>
   );
 }

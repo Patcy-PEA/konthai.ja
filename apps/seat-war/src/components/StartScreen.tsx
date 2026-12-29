@@ -2,6 +2,7 @@ import { useEffect } from 'react';
 import { BRAND, HOW_TO, KARMA_NOTE } from '../data/gameData.ts';
 import type { TrainScene } from '../scene/train.ts';
 import { DoorIcon, ExitIcon, SeatIcon, SignGlyph } from './SignIcon.tsx';
+import { AlbumButton } from './Album.tsx';
 import { HubLink, MuteButton } from './Corner.tsx';
 import { PlayButton } from './PlayButton.tsx';
 
@@ -16,6 +17,7 @@ export function StartScreen({ scene, onPlay }: { scene: TrainScene; onPlay: () =
         <h1 className="chunky mt-2 -rotate-2 text-[clamp(2.7rem,14vw,5rem)] leading-[1.12] text-gold [@media(max-height:520px)]:text-[2.2rem]">
           <span className="inline-block">{BRAND.title[0]}</span><span className="inline-block text-white [--stroke:0.18em]">{BRAND.title[1]}</span>
         </h1>
+        <AlbumButton className="album-open" />
       </header>
       <section data-inset="bottom" className="how absolute" aria-label="วิธีเล่น">
         <ol>

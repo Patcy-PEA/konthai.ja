@@ -134,6 +134,11 @@ test('คืน 3: แปะติดของแพง ได้ รปภ. ม
   run(g, 5); g.bullyIn = 99; g.slots[4].state = 'ready'; g.slots[4].food = 'truffle'; const before = g.score; g.press(4); g.release(); const again = run(g, 1);
   assert.ok(again.some(e => e.type === 'pricey')); assert.equal(g.guard, false); assert.equal(g.score - before, 50 * g.slots[4].tag.mult + 100);
 });
+test('คืน 4: มนุษย์ลุงต้องตี 3 ทีถึงจะไป ไม่เรียก รปภ.', () => {
+  const g = quiet(4); freeze(g); g.bullyIn = 0; run(g, 0.1); assert.ok(g.bully);
+  g.whack(); g.whack(); assert.ok(g.bully); g.whack(); assert.equal(g.bully, null); assert.equal(g.score, 300);
+  g.slots[4].state = 'ready'; g.slots[4].food = 'steak'; g.press(4); g.release(); run(g, 1); assert.equal(g.guard, false);
+});
 test('คืน 4: ไฟดับซ้ำได้หลายรอบ', () => { const g = quiet(4); g.darkAt = 5; let n = 0; for (let i = 0; i < 50 * 60; i++) { g.tick(1 / 60); n += g.drain().filter(e => e.type === 'dark').length; } assert.ok(n >= 3); });
 test('คืน 5: คนแรกตัวจริง คนที่สองตัวปลอม แปะให้ตัวปลอมโดนหัก ไม่นับว่าแปะติด', () => {
   const g = quiet(5); g.needyIn = 0; run(g, 0.1); assert.notEqual(g.needy.id, 'fake'); g.needy = null; g.needyIn = 0; run(g, 0.1); assert.equal(g.needy.id, 'fake');

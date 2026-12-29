@@ -201,6 +201,10 @@ body.rush::after{content:'';position:fixed;inset:0;z-index:3;pointer-events:none
 #bully::before,#bully::after{content:'';position:absolute;top:50%;left:100%}
 #bully::before{width:104px;height:14px;margin-top:-7px;background:repeating-linear-gradient(90deg,#fff 0 18px,transparent 18px 28px);filter:drop-shadow(0 0 3px var(--red)) drop-shadow(0 2px 0 var(--red));animation:kick .4s linear infinite}
 #bully::after{margin:-18px 0 0 104px;border:18px solid transparent;border-left:26px solid #fff;border-right:0;filter:drop-shadow(0 0 3px var(--red))}
+/* มนุษย์ลุง: ปุ่มตี ไม่มีเส้นลาก */
+#bully.whack{width:88px;height:88px;background:var(--red);color:#fff;font:800 1.15rem/1.2 inherit;font-family:inherit}
+#bully.whack::before,#bully.whack::after{display:none}
+#bully.whack:active{scale:.9}
 @keyframes kick{to{background-position:28px 0}}
 @keyframes press{0%{box-shadow:0 0 0 0 #ffd400cc}100%{box-shadow:0 0 0 18px #ffd40000}}
 @media (prefers-reduced-motion:reduce){#bully,#bully::before{animation:none!important}}

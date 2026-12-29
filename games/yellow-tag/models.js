@@ -146,6 +146,14 @@ LOOK.bully = { skin: '#c4895f', cloth: () => cloth(textTexture(256, 256, c => { 
   add(h, ball, '#c4142e', 0, -0.28, 0.49, [0.15, 0.06, 0.05]);
   beads(b, '#f2b705');
 } };
+// มนุษย์ลุง: หัวล้านกลาง แว่นดำ หนวดเฟิ้ม สร้อยทองเส้นเบ้อเร่อ
+LOOK.lung = { skin: '#a9714b', cloth: () => mat('#7b2d3a'), fat: 1.34, extra(h, b) {
+  [-1, 1].forEach(s => { add(h, ball, '#2b2522', s * 0.48, 0.08, -0.12, [0.14, 0.24, 0.3]); add(h, rbox(0.34, 0.2, 0.06, 0.07), mat('#08080a', { roughness: 0.08, metalness: 0.5 }), s * 0.21, 0.07, 0.57, 1, 0, s * 0.16); add(h, rbox(0.3, 0.11, 0.09, 0.05), '#17100c', s * 0.13, -0.19, 0.54, 1, 0, 0, s * -0.3); });
+  add(h, ball, '#2b2522', 0, 0.02, -0.4, [0.42, 0.24, 0.18]);
+  add(h, rbox(0.14, 0.04, 0.03, 0.01), '#17100c', 0, 0.11, 0.6);
+  const gold = mat('#f2b705', { metalness: 0.7, roughness: 0.25 });
+  beads(b, gold); add(b, new THREE.TorusGeometry(0.33, 0.045, 10, 30), gold, 0, 1.2, 0.42, 1, -0.5); add(b, ball, gold, 0, 0.86, 0.6, [0.11, 0.13, 0.05]);
+} };
 LOOK.fake = LOOK.gossip; // ป้าปลอมตัวเป็นคนจำเป็น จับได้จากโรลม้วนผม
 function glasses(h, c) { [-1, 1].forEach(s => add(h, new THREE.TorusGeometry(0.17, 0.03, 8, 22), c, s * 0.21, 0.04, 0.53)); add(h, rbox(0.1, 0.03, 0.03, 0.01), c, 0, 0.06, 0.56); }
 function beads(b, m) { for (let i = 0; i < 11; i++) { const a = -1.25 + i * 0.25; add(b, ball, m, Math.sin(a) * 0.36, 1.42 - Math.cos(a) * 0.24, 0.32 + Math.cos(a) * 0.12, 0.066); } }

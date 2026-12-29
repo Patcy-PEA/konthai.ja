@@ -3,7 +3,7 @@
 // fakes = มีป้าปลอมตัวเป็นคนจำเป็น, alert = ช่วงพิเศษที่มาเป็นรอบๆ, endless = เล่นจนมือหมดหรือเวลาหมด (gain = วิที่ได้ต่อชิ้น)
 export const NIGHTS = [
   { n: 1, name: 'กะแรก', time: 75, goal: 10, foolGoal: 30, bonus: 6, hearts: 3 },
-  { n: 2, name: 'สิ้นเดือน', intro: 'สิ้นเดือน! ป้ายลดเยอะมาบ่อย ป้าคว้าไวขึ้น', time: 75, goal: 14, foolGoal: 40, bonus: 6, hearts: 3, weights: [0.12, 0.28, 0.36, 0.24], rage: 1.25 },
+  { n: 2, name: 'สิ้นเดือน', intro: 'สิ้นเดือน! ป้ายลดเยอะมาบ่อย ป้าคว้าไวขึ้น', time: 75, goal: 15, foolGoal: 40, bonus: 6, hearts: 3, weights: [0.12, 0.28, 0.36, 0.24], rage: 1.25 },
   { n: 3, name: 'แมวพาเพื่อนมา', intro: 'แมวมาสองตัว! ดูดีๆ ก่อนปล่อยป้าย', time: 75, goal: 14, foolGoal: 40, bonus: 6, hearts: 3, cats: 2, rage: 1.35 },
   { n: 4, name: 'ไฟติดๆ ดับๆ', intro: 'คืนนี้ไฟดับบ่อย! ดับปุ๊บ แปะรัวๆ ปั๊บ', time: 75, goal: 15, foolGoal: 41, bonus: 6, hearts: 3, darkEvery: 14, rage: 1.35 },
   { n: 5, name: 'ป้าปลอมตัว', intro: 'ป้าปลอมเป็นคนจำเป็น! หัวมีโรลม้วนผม อย่าแปะให้', time: 75, goal: 15, foolGoal: 42, bonus: 6, hearts: 3, fakes: true, rage: 1.4 },

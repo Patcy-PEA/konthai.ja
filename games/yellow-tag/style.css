@@ -219,14 +219,17 @@ nav .round svg{width:26px;height:26px;fill:var(--tag)}
 #goal strong{display:block;font-size:1.3rem;font-weight:800;line-height:1.3}
 #start .acts{width:min(100%,400px);flex-wrap:nowrap;gap:8px}
 #start .plain{flex:1;min-height:48px;padding:0 1em;border-radius:16px}
-/* สมุดฉายาอยู่แถวเดียวกับกติกา */
-#record{flex:1.7;display:flex;align-items:center;justify-content:center;gap:7px;min-height:48px;padding:0 10px 0 6px;background:var(--red);color:#fff;line-height:1.2;border-left:7px solid var(--tag);border-radius:10px 16px 16px 10px;box-shadow:0 4px 0 #0007}
+/* สมุดฉายาเกาะข้างกล่องวิธีเล่น */
+.tips{display:flex;justify-content:center;align-items:stretch;gap:6px;max-width:100%}
+.tips ol{min-width:0}
+#record{flex:none;display:flex;flex-direction:column;align-items:center;justify-content:center;width:70px;padding:4px 2px 4px 0;background:var(--red);color:#fff;line-height:1.2;border-left:6px solid var(--tag);border-radius:8px 12px 12px 8px;box-shadow:0 4px 0 #0007}
 #record:active{scale:.95}
-#record svg{width:24px;height:24px;flex:none;fill:var(--tag)}
-#record b{font-weight:800;font-size:.95rem;white-space:nowrap}
-#record small{font-weight:800;font-size:.95rem;color:var(--tag)}
+#record svg{width:22px;height:22px;fill:var(--tag)}
+#record b{font-weight:800;font-size:.74rem;white-space:nowrap}
+#record small{font-weight:800;font-size:.85rem;color:var(--tag);line-height:1.1}
 @media (min-aspect-ratio:1/1){nav{left:auto;gap:8px}}
 @media (max-aspect-ratio:1/1) and (max-height:600px){#start ol{padding:4px 10px;font-size:.78rem}#nights button{height:40px}#nights .now{height:48px}#goal{padding-block:5px 7px}#start .plain{min-height:44px}#go{margin-bottom:0}}
+@media (max-width:360px) and (max-aspect-ratio:1/1){#start ol{font-size:.74rem;padding-inline:8px}.tips{gap:4px}#record{width:62px}#record b{font-size:.68rem}}
 /* สมุดฉายา */
 #book h3{font-size:1.25rem;font-weight:800;margin-top:18px;margin-bottom:8px}
 #bookHead{color:var(--tag);font-weight:800}
@@ -253,7 +256,7 @@ nav .round svg{width:26px;height:26px;fill:var(--tag)}
 #now.promo{background:var(--red)}
 body.promo::after{content:'';position:fixed;inset:0;z-index:3;pointer-events:none;box-shadow:inset 0 0 70px 26px #ffd60acc;animation:rush .3s ease-in-out infinite alternate}
 @media (prefers-reduced-motion:reduce){body.promo::after,#dog i{animation:none}}
-@media (orientation:landscape) and (max-height:560px){#nights button{height:34px}#nights .now{height:42px}#nights .now b{font-size:1.4rem}#goal br{display:none}#goal strong{font-size:1.05rem}#start ol{background:none;padding:0}#nights b{font-size:1rem}#start .plain{min-height:44px}#record{min-height:44px}#leaf{flex-direction:row}#leaf .acts{flex-direction:column}}
+@media (orientation:landscape) and (max-height:560px){#nights button{height:34px}#nights .now{height:42px}#nights .now b{font-size:1.4rem}#goal br{display:none}#goal strong{font-size:1.05rem}#start ol{background:none;padding:0}#nights b{font-size:1rem}#start .plain{min-height:44px}#leaf{flex-direction:row}#leaf .acts{flex-direction:column}}
 #big{z-index:6}
 #now.warn{background:#b3121d}
 /* ป้าบุก: ขอบจอกะพริบแดง */

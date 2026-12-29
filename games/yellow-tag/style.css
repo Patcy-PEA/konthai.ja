@@ -86,7 +86,7 @@ main{position:fixed;inset:0;display:flex;flex-direction:column;align-items:cente
 #now i{position:absolute;left:0;bottom:0;height:6px;width:100%;background:var(--tag);transform-origin:left}
 @media (min-aspect-ratio:1/1){#hud{left:16px;right:auto;top:16px;flex-direction:column;width:176px;text-align:left}#hud .right{text-align:left}#bell{top:12px}#coach{bottom:14px}.playing nav{left:auto;gap:8px}#now{top:14px}}
 @media (prefers-reduced-motion:reduce){#bell *{animation:none!important}}
-.need-pin{background:#ff4f93;color:#fff;border:3px solid #fff;border-radius:14px;padding:3px 12px 6px;text-align:center;line-height:1.2;box-shadow:0 4px 0 #0005}
+.need-pin{background:#c2185b;color:#fff;border:3px solid #fff;border-radius:14px;padding:3px 12px 6px;text-align:center;line-height:1.2;box-shadow:0 4px 0 #0005}
 .need-pin b{display:block;font-weight:800;font-size:1.05rem}
 .need-pin small{font-size:.8rem}
 .need-pin u{display:block;height:5px;background:#0004;margin-top:3px}
@@ -169,3 +169,8 @@ h1 span{display:block;white-space:nowrap}
 /* เข้ากะอีกรอบอยู่บรรทัดบนตรงกลางคนเดียว */
 #end hr{flex-basis:100%;height:0;border:0;margin:-14px 0 0}
 @media (orientation:landscape) and (max-height:560px){#end hr{display:none}}
+#rules .acts{position:sticky;bottom:8px}
+.plain{min-height:44px}
+/* จอเตี้ยแนวตั้ง (มือถือเล็ก) ย่อให้ชื่อเกมไม่โดนตัด */
+@media (max-aspect-ratio:1/1) and (max-height:620px){#start{gap:6px}#start header{padding-top:0}h1{font-size:min(15vw,9vh)}#start ol{font-size:.92rem}#start li+li{margin-top:2px}#go{font-size:1.2rem;margin-bottom:4px}#start .acts{margin-top:0}#goal{margin:0;font-size:.9rem}}
+#rules .acts{max-width:none;margin-inline:-18px;padding:10px 0;background:#241a2e;bottom:-28px;padding-bottom:max(14px,env(safe-area-inset-bottom))}

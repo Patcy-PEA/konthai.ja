@@ -231,7 +231,11 @@ function drawHand(dt, t) {
   sleeve.quaternion.setFromUnitVectors(Y, dir.clone().negate()); cuff.quaternion.copy(sleeve.quaternion); stripe.quaternion.copy(sleeve.quaternion); sleeve.position.copy(a).addScaledVector(dir, 0.6); cuff.position.copy(a).addScaledVector(dir, 7); cuff.scale.set(1, 12, 1); stripe.position.copy(a).addScaledVector(dir, 1.35);
 }
 function drawOverlay(dt, t) {
-  for (const o of pops) { o.t += dt; if (o.t >= o.life) { o.el.remove(); pops.delete(o); for (const [k, s] of saying) if (s === o) saying.delete(k); continue; } const [x, y] = project(o.at()), k = o.t / o.life, half = o.w / 2; const cx = THREE.MathUtils.clamp(x + o.dx, half + 6, W - half - 6); o.el.style.transform = `translate(${cx - half}px,${Math.max(80, y - 20 - o.rise * k)}px) scale(${Math.min(1, o.t * 12)})`; o.el.style.opacity = k > 0.75 ? (1 - k) * 4 : 1; }
+  const blocks = [pin, $('bell')].filter(e => !e.hidden).map(e => e.getBoundingClientRect()).sort((a, b) => a.top - b.top);
+  for (const o of pops) { o.t += dt; if (o.t >= o.life) { o.el.remove(); pops.delete(o); for (const [k, s] of saying) if (s === o) saying.delete(k); continue; } const [x, y] = project(o.at()), k = o.t / o.life, half = o.w / 2; const cx = THREE.MathUtils.clamp(x + o.dx, half + 6, W - half - 6); let top = Math.max(80, y - 20 - o.rise * k);
+    // คำพูดไม่ทับป้ายคนจำเป็นกับกระดิ่ง เลื่อนลงมาใต้แทน
+    if (o.el.classList.contains('say')) for (const b of blocks) if (cx + half > b.left && cx - half < b.right && top + 30 > b.top && top < b.bottom) top = b.bottom + 4;
+    o.el.style.transform = `translate(${cx - half}px,${top}px) scale(${Math.min(1, o.t * 12)})`; o.el.style.opacity = k > 0.75 ? (1 - k) * 4 : 1; }
   const n = g.needy, zoneOn = playing && n && !n.busy; zone.visible = !!zoneOn; pin.hidden = !(zoneOn && guest?.mode === 'in');
   if (zoneOn) { zone.position.x = n.side * COL; zoneMat.color.set(Math.sin(t * 9) > 0 ? '#ff4f93' : '#ff9cc3'); }
   if (!pin.hidden) { guest.p.headPos(headTop); headTop.y += 0.7; const [x, y] = project(headTop), w = pin.offsetWidth; pin.style.transform = `translate(${THREE.MathUtils.clamp(x - w / 2, 6, W - w - 6)}px,${Math.max(100, y - pin.offsetHeight + Math.sin(t * 6) * 4)}px)`; pin.querySelector('i').style.transform = `scaleX(${n.t / n.max})`; }
@@ -290,18 +294,20 @@ function pause(on) {
 function quit() {
   playing = paused = false; A.silence(); coach(''); intro = true; viewShift(); newGame(); shop.sign.visible = false;
   for (const o of pops) o.el.remove(); pops.clear(); saying.clear(); doorOpen = 0;
-  $('pause').hidden = $('hud').hidden = $('bell').hidden = $('ghost').hidden = true; $('start').hidden = false; document.body.classList.remove('playing'); record();
+  $('pause').hidden = $('hud').hidden = $('bell').hidden = $('ghost').hidden = true; $('start').hidden = false; document.body.classList.remove('playing'); record(); $('go').focus({ preventScroll: true });
 }
 $('hold').onclick = () => pause(true); $('resume').onclick = () => pause(false); $('restart').onclick = () => { $('pause').hidden = true; startShift(); }; $('quit').onclick = quit;
 
 /* ---------- ปุ่ม ---------- */
 $('bell').onpointerdown = e => { e.preventDefault(); A.unlock(); if (playing) g.ding(); };
 $('dog').onpointerdown = $('dog').onclick = e => { e.preventDefault(); A.unlock(); if (playing) g.point(); };
-addEventListener('keydown', e => { if (e.code === 'Escape') pause(!paused); if (e.code === 'Space' && playing && !paused) { e.preventDefault(); g.ding(); } });
+addEventListener('keydown', e => { if (e.code === 'Escape') { if (!$('rules').hidden) $('rulesBack').click(); else if (!$('stats').hidden) $('back').click(); else pause(!paused); } if (e.code === 'Space' && playing && !paused) { e.preventDefault(); g.ding(); } });
 // กติกาเต็มเด้งให้อ่านก่อนเข้ากะครั้งแรก หลังจากนั้นเปิดอ่านเองได้
-const showRules = () => { $('rules').hidden = false; $('start').hidden = true; document.body.classList.add('reading'); $('rules').scrollTop = 0; $('ready').focus({ preventScroll: true }); };
+let rulesFrom = 'start';
+const showRules = (from = 'start') => { rulesFrom = from; $('rules').hidden = false; $('start').hidden = true; document.body.classList.add('reading'); $('rules').scrollTop = 0; $('ready').focus({ preventScroll: true }); };
 $('go').onclick = () => { A.unlock(); store.get('readRules', false) ? startShift() : showRules(); };
-$('how').onclick = $('how2').onclick = () => { $('end').hidden = true; showRules(); };
+$('how').onclick = $('how2').onclick = () => { const from = $('end').hidden ? 'start' : 'end'; $('end').hidden = true; showRules(from); };
+$('rulesBack').onclick = () => { $('rules').hidden = true; $(rulesFrom).hidden = false; document.body.classList.remove('reading'); $(rulesFrom === 'end' ? 'how2' : 'how').focus({ preventScroll: true }); };
 $('ready').onclick = () => { store.set('readRules', true); $('rules').hidden = true; document.body.classList.remove('reading'); startShift(); };
 $('again').onclick = startShift;
 $('record').onclick = () => showStats('start', true);

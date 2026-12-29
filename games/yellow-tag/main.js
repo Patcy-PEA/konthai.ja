@@ -98,10 +98,10 @@ let unlocked = Math.min(NIGHTS.length, store.get('unlocked', 1)), night = NIGHTS
 const nightLabel = x => x.endless ? x.name : `คืนที่ ${x.n}`;
 function pickNight(n) {
   night = NIGHTS[n - 1]; store.set('night', n); const far = store.get('longest', 0);
-  $('goal').innerHTML = night.endless ? `แปะติดได้เวลาเพิ่ม <b>${night.gain}</b> วิ เล่นจนหมดเวลา<br>${far ? `นานสุด <b>${far.toFixed(1)}</b> วิ` : 'ยังไม่เคยลอง'}` : `ผ่านคืนที่ ${n} ใน <b>${night.time}</b> วิ<br>แปะไม่โดนฉก <b>${night.goal}</b> ชิ้น + หลอก <b>${night.foolGoal}</b> คน`;
+  $('goal').innerHTML = night.endless ? `แปะติดได้เวลาเพิ่ม <b>${night.gain}</b> วิ เล่นจนหมดเวลา<br>${far ? `นานสุด <b>${far.toFixed(1)}</b> วิ` : 'ยังไม่เคยลอง'}` : `ผ่านคืนที่ ${n} ใน <b>${night.time}</b> วิ<br>แปะไม่โดนฉก <b>${night.goal}</b> ชิ้น + คะแนน <b>${night.scoreGoal.toLocaleString('en-US')}</b>`;
   $('nights').hidden = unlocked < 2; $('nightName').textContent = night.endless ? night.name : `คืนที่ ${n}/${NIGHTS.length - 1} ${night.name}`; $('prev').disabled = n < 2; $('next').disabled = n >= unlocked;
   if (night.endless) $('passText').innerHTML = `เริ่มที่ ${night.time} วิ แปะติดชิ้นละ +${night.gain} วิ เล่นไปจนหมดเวลาหรือโดนคว้ามือครบ 3 ที อยู่เกิน ${night.survive} วิถือว่าเก่ง`;
-  else { $('passText').innerHTML = passText; document.querySelectorAll('[data-goal]').forEach(e => { e.textContent = night[e.dataset.goal]; }); }
+  else { $('passText').innerHTML = passText; document.querySelectorAll('[data-goal]').forEach(e => { e.textContent = night[e.dataset.goal].toLocaleString('en-US'); }); }
   $('bonusRule').hidden = !!night.endless; $('nightRule').hidden = !night.intro; $('nightRule').querySelector('b').textContent = `${nightLabel(night)}${night.endless ? '' : ': ' + night.name}`; $('nightRule').querySelector('span').textContent = night.intro ?? '';
 }
 const passText = $('passText').innerHTML, step = d => { pickNight(night.n + d); newGame(); shop.sign.visible = false; };
@@ -109,7 +109,7 @@ $('prev').onclick = () => step(-1); $('next').onclick = () => step(1);
 function newGame() {
   document.body.classList.remove('rush');
   g = createGame({ night }); g.slots.forEach(s => putFood(s.i, s.food)); photo = null; photoRank = 0; wantPhoto = 0; freeze = 0; lastTick = 0; cats.forEach(c => { c.visible = c.paws.visible = false; c.rotation.set(0, 0, 0); }); thug = null; cop = null; auntie.root.visible = lung.root.visible = helper.root.visible = false; bully = night.bully?.who === 'lung' ? lung : auntie; $('bully').setAttribute('aria-label', night.bully?.hits ? 'ตีไล่มนุษย์ลุง แตะรัวๆ' : 'เตะป้ามหาภัยออก กดจุดเหลืองค้างแล้วลาก'); tug.id = null; dogs.forEach(d => { d.visible = false; d.k = 0; }); pointing = 0; $('scratch').hidden = true; hot = 0; bright = 1; guest = null; Object.values(guests).forEach(p => { p.root.visible = false; });
-  $('savedMax').textContent = night.endless ? '' : '/' + night.goal; $('foolMax').textContent = night.endless ? '' : '/' + night.foolGoal; loadTag();
+  $('savedMax').textContent = night.endless ? '' : '/' + night.goal; $('scoreMax').textContent = night.endless ? '' : '/' + night.scoreGoal.toLocaleString('en-US'); loadTag();
 }
 function startShift() {
   A.unlock(); newGame(); playing = true; paused = false; intro = false; viewShift(); shop.sign.visible = true; document.body.classList.add('playing'); $('start').hidden = $('end').hidden = true; $('hud').hidden = $('bell').hidden = false; A.playMusic(true);
@@ -214,7 +214,7 @@ const ON = {
     [...GREEDY].sort(() => Math.random() - 0.5).slice(0, 3).forEach((d, i) => setTimeout(() => talk(d.id, pick(L.HYPE[90]), true), 150 + i * 260));
   },
   calm({ kind }) { if (kind !== 'rush') return; document.body.classList.remove('rush'); loadTag(); A.playMusic(true, !!hot); },
-  bonus() { A.sfx.helped(); $('time').parentElement.classList.add('plus'); setTimeout(() => $('time').parentElement.classList.remove('plus'), 1600); big(`แปะครบ! +${night.bonus} วิ`); coach(g.stats.fooled >= night.foolGoal ? 'ผ่านกะแล้ว! หลอกเก็บแต้มต่อจนหมดเวลา' : `เหลือหลอกอีก ${night.foolGoal - g.stats.fooled} คนถึงผ่านกะ`, 3.5); if (g.timeLeft > 15) { hot = 0; A.playMusic(true); } },
+  bonus() { A.sfx.helped(); $('time').parentElement.classList.add('plus'); setTimeout(() => $('time').parentElement.classList.remove('plus'), 1600); big(`แปะครบ! +${night.bonus} วิ`); coach(g.score >= night.scoreGoal ? 'ผ่านกะแล้ว! เก็บแต้มต่อจนหมดเวลา' : `ขาดอีก ${(night.scoreGoal - g.score).toLocaleString('en-US')} คะแนนถึงผ่านกะ`, 3.5); if (g.timeLeft > 15) { hot = 0; A.playMusic(true); } },
   passed() { coach('ผ่านกะแล้ว! หลอกเก็บแต้มต่อจนหมดเวลา', 3.5); },
   over({ win }) { endShift(win); },
 };
@@ -322,7 +322,7 @@ function drawHud() {
   const dark = g.dark > 0; const alert = g.alert > 0 && !(away > 0 || dark); $('now').hidden = !playing || !(away > 0 || dark || alert); $('now').classList.toggle('warn', alert);
   if (!$('now').hidden) { const [b, d, i] = $('now').children, left = alert ? g.alert / night.alert.time : away > 0 ? away / (doggo ? DOG.time : BELL.time) : g.dark / DARK.time, sec = alert ? g.alert : away > 0 ? away : g.dark, head = alert ? (night.alert.type === 'manager' ? 'ผู้จัดการมองอยู่!' : 'ป้าบุก! 90% ทั้งร้าน') : doggo ? 'ทุกคนมัวแต่ดูหมา!' : away > 0 ? 'ทุกคนหันหลังแล้ว!' : 'ไฟดับ! ป้ามองไม่เห็นป้าย'; $('now').classList.toggle('dark', !alert && !(away > 0)); if (b.textContent !== head) b.textContent = head; d.textContent = `${!alert ? 'แตะของ แปะรัวๆ เลย' : night.alert.type === 'manager' ? 'ห้ามพลาด' : 'คะแนน ×5 รีบชิ่ง'} ${sec.toFixed(1)}`; i.style.transform = `scaleX(${Math.min(1, left)})`; }
   const key = [g.stats.saved, g.stats.fooled, g.bell, g.score, g.hearts, late].join(); if (key === hudKey) return; hudKey = key;
-  $('saved').textContent = g.stats.saved; $('fooled').textContent = g.stats.fooled; const full = g.bell >= BELL.need; if (full && $('bell').disabled && playing) { A.sfx.ready(); if (!store.get('metBell', false)) { store.set('metBell', true); coach('กระดิ่งพร้อม! กดแล้วทุกคนหันไปดูประตู', 3.5); } } $('bell').disabled = !full; $('bell').style.setProperty('--v', g.bell / BELL.need);
+  $('saved').textContent = g.stats.saved; const full = g.bell >= BELL.need; if (full && $('bell').disabled && playing) { A.sfx.ready(); if (!store.get('metBell', false)) { store.set('metBell', true); coach('กระดิ่งพร้อม! กดแล้วทุกคนหันไปดูประตู', 3.5); } } $('bell').disabled = !full; $('bell').style.setProperty('--v', g.bell / BELL.need);
   $('score').textContent = g.score.toLocaleString('en-US'); $('score').classList.toggle('minus', g.score < 0); $('time').parentElement.classList.toggle('late', late);
   $('hands').innerHTML = '✋'.repeat(g.hearts) + '<i>✋</i>'.repeat(night.hearts - g.hearts); $('hands').setAttribute('aria-label', `เหลือ ${g.hearts} มือ`);
 }

@@ -61,7 +61,7 @@ test('ใกล้คนจำเป็นก็ต้องล่อป้า�
   lure(g, 4); g.move(j + 3); g.release(); run(g, 1); assert.equal(g.stats.helped, 1); assert.equal(g.needy, null);
 });
 test('แปะครบได้เวลาเพิ่ม 6 วิครั้งเดียว แล้วเล่นต่อจนหมดเวลาโดยนับว่าผ่าน', () => {
-  const g = fresh(); g.stats.saved = g.night.goal - 1; g.stats.fooled = g.night.foolGoal; freeze(g); g.timeLeft = 5;
+  const g = fresh(); g.stats.saved = g.night.goal - 1; g.score = g.night.scoreGoal; freeze(g); g.timeLeft = 5;
   g.press(4); g.release(); run(g, 1); assert.ok(Math.abs(g.timeLeft - 10) < 0.1); assert.equal(g.passed, true); assert.equal(g.over, false);
   g.press(5); g.release(); run(g, 1); assert.ok(g.timeLeft < 9.1); run(g, 10); assert.equal(g.over, true); assert.equal(g.win, true);
 });

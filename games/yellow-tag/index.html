@@ -16,8 +16,8 @@
 <div id="fx" aria-hidden="true"></div>
 <div id="hud" hidden>
   <div class="clock"><b id="time">75.0</b><span>หมดกะ</span></div>
-  <div class="goals"><p><b id="saved">0</b><span id="savedMax"></span> แปะติด  <b id="fooled">0</b><span id="foolMax"></span> หลอก</p><p class="tags"><b id="tagNow"></b> ถัดไป <span id="tagNext"></span></p></div>
-  <div class="right"><b id="score">0</b><span id="hands"></span><span id="guard" hidden>👮 รปภ. พร้อม</span></div>
+  <div class="goals"><p><b id="saved">0</b><span id="savedMax"></span> แปะติด</p><p class="tags"><b id="tagNow"></b> ถัดไป <span id="tagNext"></span></p></div>
+  <div class="right"><b id="score">0</b><small id="scoreMax"></small><span id="hands"></span><span id="guard" hidden>👮 รปภ. พร้อม</span></div>
 </div>
 <p id="coach" hidden></p>
 <div id="now" role="status" hidden><b></b><span></span><i></i></div>
@@ -51,7 +51,7 @@
   <ul>
     <li><i>🔫</i><div><b>ล่อแล้วแปะ</b>กดค้างที่ของให้ป้ายื่นมือมา ลากหนีไปอีกชิ้นที่ไม่มีมือใคร แล้วปล่อย</div></li>
     <li><i>🟢</i><div><b>จุดเป๊ะ</b>ลากหนีตอนวงแหวนอยู่ในช่วงเขียวเท่านั้นถึงหลอกติด เร็วไปหรือช้าไป ป้ารู้ทันแล้วมาฉก ช่วงเขียวย้ายที่ทุกครั้ง</div></li>
-    <li><i>🎯</i><div><b>ผ่านกะ</b><span id="passText">ใน 75 วิ ต้องครบสองอย่าง<br>แปะติด <span data-goal="goal">10</span> ชิ้น = ป้ายที่แปะแล้วไม่โดนฉก<br>หลอก <span data-goal="foolGoal">30</span> คน = ป้าที่ยื่นมือมาแล้วคว้าลม<br>ล่อเป็นทีเดียวได้ทั้งคู่ คะแนนไม่มีผลกับการผ่าน</span></div></li>
+    <li><i>🎯</i><div><b>ผ่านกะ</b><span id="passText">ใน 75 วิ ต้องครบสองอย่าง<br>แปะติด <span data-goal="goal">10</span> ชิ้น = ป้ายที่แปะแล้วไม่โดนฉก<br>คะแนนอย่างน้อย <span data-goal="scoreGoal">40,000</span> ยิ่งล่อป้าเก่ง คะแนนยิ่งพุ่ง</span></div></li>
     <li id="bonusRule"><i>⏰</i><div><b>แปะติดครบ <span data-goal="goal">10</span> ชิ้น</b>ได้เวลาเพิ่ม 6 วิ แล้วเก็บแต้มต่อจนหมดเวลา</div></li>
     <li><i>🖐️</i><div><b>โดนฉก</b>เห็นรูปมือเด้ง รีบแตะตีมือ ได้ของคืน +100 ถ้าป้ายนั้นหลอกคนได้ด้วย ได้เวลาเพิ่ม 1 วิ ถ้าตีไม่ทัน เสีย 1 วิ และโดนหัก แปะตรงๆ ไม่ได้หลอกใคร หัก 300 หลอกได้แต่ยังโดนฉก หัก 100 คูณป้าย คะแนนติดลบได้</div></li>
     <li><i>😱</i><div><b>ล่อนานไป</b>วงแหวนเต็มเมื่อไหร่โดนคว้ามือ หัก 500 ครบ 3 ทีจบเกม</div></li>

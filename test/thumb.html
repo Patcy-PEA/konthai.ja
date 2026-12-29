@@ -1,7 +1,7 @@
 <!doctype html><meta charset="utf-8"><link rel="stylesheet" href="../shared/base.css"><style>body{margin:0;overflow:hidden}canvas{display:block}</style>
 <script type="importmap">{"imports":{"three":"../vendor/three.module.js"}}</script>
 <script type="module">
-// ฉากนิ่งสำหรับถ่ายรูปประกอบหน้ารวมเกม: thumb.html?s=tag|seat|pork|boss|veg|ramwong
+// ฉากนิ่งสำหรับถ่ายรูปประกอบหน้ารวมเกม: thumb.html?s=tag|seat|pork|boss|veg|ramwong|tam
 import * as THREE from 'three';
 await Promise.all(['500', '800'].map(w => document.fonts.load(`${w} 40px Kanit`, 'กA1')));
 const { Person, makeStore, food, yellowTag, priceGun, makeCat, mat } = await import('../games/yellow-tag/models.js');
@@ -33,6 +33,18 @@ const SCENE = {
     const geo = new THREE.ExtrudeGeometry(sh, { depth: 0.2, bevelThickness: 0.06, bevelSize: 0.06 });
     [['#ff3b5c', Math.PI / 2, -2.4], ['#ffd60a', Math.PI, -0.8], ['#2fd67b', 0, 0.8], ['#38a8ff', -Math.PI / 2, 2.4]].forEach(([c, r, x]) => { const a = new THREE.Mesh(geo, mat(c)); a.position.set(x, 0.55, 2.3); a.rotation.z = r; a.castShadow = true; S.add(a); });
     view(V(0, 3.3, 8.8), V(0, 1.45, -0.4)); },
+  tam() { S.background = new THREE.Color('#e8703a'); box(20, 0.3, 9, '#b9824f', 0, -0.25, 0); box(20, 7, 0.2, '#f08c46', 0, 3, -4.5);
+    who('mom', -2.5, 0.2, -1.6, { look: V(0, 0.5, 3), mood: -0.3, open: 0.8 }); who('uncle', 2.5, 0.2, -1.6, { look: V(0, 0.5, 3), mood: 1, open: 0.4 });
+    const add = (g, c, x, y, z, sx = 1, sy = 1, sz = 1, rz = 0, ry = 0) => { const o = new THREE.Mesh(g, mat(c, { roughness: 0.45, side: THREE.DoubleSide })); o.position.set(x, y, z); o.scale.set(sx, sy, sz); o.rotation.set(0, ry, rz); o.castShadow = o.receiveShadow = true; S.add(o); return o; };
+    const ball = new THREE.SphereGeometry(1, 16, 12), stick = new THREE.CapsuleGeometry(1, 6, 4, 8);
+    add(new THREE.CylinderGeometry(1.35, 0.8, 1.5, 28, 1, true), '#8a5a2e', 0, 0.65, 0.7); add(new THREE.TorusGeometry(1.35, 0.12, 10, 32), '#a9713d', 0, 1.4, 0.7).rotation.x = Math.PI / 2; add(new THREE.CylinderGeometry(0.85, 1, 0.25, 28), '#6e4522', 0, -0.05, 0.7);
+    for (let i = 0; i < 90; i++) add(stick, i % 4 ? '#dce9a8' : '#f2a03d', Math.sin(i * 7) * 0.95 * ((i % 9) / 9 + 0.2), 1.1 + (i % 7) * 0.07, 0.7 + Math.cos(i * 11) * 0.8 * ((i % 8) / 8 + 0.2), 0.025, 0.07, 0.025, 1.57 + Math.sin(i * 3) * 0.5, i * 2.3);
+    [[-0.5, 1.55, 1], [0.55, 1.5, 0.9], [0.1, 1.6, 0.3]].forEach(([x, y, z]) => add(ball, '#e0352b', x, y, z, 0.24, 0.2, 0.24));
+    add(stick, '#c9996a', 0.55, 2.35, 0.55, 0.17, 0.3, 0.17, -0.5); add(ball, '#c9996a', 0.12, 1.55, 0.55, 0.3, 0.34, 0.3);
+    for (let i = 0; i < 6; i++) add(stick, '#d4141c', -2.5 + i * 0.22, 0.02, 1.9 + (i % 2) * 0.3, 0.07, 0.085, 0.07, 1.57, i * 0.6);
+    for (let i = 0; i < 9; i++) add(stick, '#4f9d3a', -2.7 + i * 0.07, 0.02 + (i % 3) * 0.07, 0.6 + i * 0.09, 0.05, 0.17, 0.05, 1.57, 0.5);
+    [[2.0, 1.9], [2.6, 1.5]].forEach(([x, z]) => add(ball, '#8bc34a', x, 0.22, z, 0.34, 0.32, 0.34)); [[2.2, 0.5], [2.75, 0.55], [2.45, 0.9]].forEach(([x, z]) => add(ball, '#e0352b', x, 0.2, z, 0.3, 0.26, 0.3));
+    view(V(0, 4.4, 8), V(0, 1, -0.2)); },
 };
 SCENE[new URLSearchParams(location.search).get('s')](); r.render(S, cam); document.title = 'ready';
 </script>

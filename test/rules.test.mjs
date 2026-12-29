@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { TITLE, HINT, PRAISE, BOSS, comment } from '../games/yellow-tag/lines.js';
-import { createGame, titleFor, TITLES, CURE, BELL, TAGS, DOG } from '../games/yellow-tag/rules.js';
+import { createGame, NIGHTS, titleFor, TITLES, CURE, BELL, TAGS, DOG } from '../games/yellow-tag/rules.js';
 
 const seeded = (s = 1) => () => ((s = Math.imul(s ^ (s >>> 15), 1 | s) + 0x6D2B79F5 | 0) >>> 0) / 2 ** 32;
 const run = (g, sec) => { for (let t = 0; t < sec; t += 1 / 60) g.tick(1 / 60); return g.drain(); };
@@ -100,6 +100,12 @@ test('ความเห็นผู้จัดการ: ผ่านกะไ
   const s = { ...createGame().stats, stolen: 4, grabbed: 1 }, all = l => l.filter(([w]) => w(s)).map(([, f]) => f(s));
   for (let i = 0; i < 50; i++) { assert.ok(all(PRAISE).includes(comment(s, true))); assert.equal(comment(s, false), all(BOSS)[0]); }
 });
+test('คืนที่ 2 ยากกว่าคืนแรก แต่คนเล่นเป็นยังผ่านได้', () => {
+  const win = (night, o) => { let w = 0; for (let k = 1; k <= 300; k++) w += bot(k * 7919, { ...o, night }).win; return w / 300; };
+  const newbie = { hold: 1, off: 0.8, drag: 0.4, think: 1.1, taps: 0 }, player = { hold: 1, off: 0.35, drag: 0.25, think: 0.6, taps: 1 };
+  const r = NIGHTS.map(n => ({ newbie: win(n, newbie), player: win(n, player) })); console.table(r);
+  assert.ok(r[1].newbie < r[0].newbie); assert.ok(r[1].player > 0.6);
+});
 test('ทุกฉายาได้จริง', () => {
   const z = { fooled: 9, maxFool: 2, saved: 9, stolen: 9, grabbed: 0, catTag: 0, clutch: 0, bells: 0, darkSaves: 0, slaps: 0, helped: 0, dogs: 0, passAt: 55 };
   const cases = { cat: [{ catTag: 2 }], legend: [{ stolen: 0 }, true], fool5: [{ maxFool: 5 }], clutch: [{ clutch: 6 }], dark: [{ darkSaves: 5 }], bell: [{ bells: 5 }], slap: [{ slaps: 6 }], kind: [{ helped: 4 }], fast: [{ passAt: 12 }, true], hand: [{ grabbed: 3 }], dog: [{ dogs: 3 }], charity: [{ stolen: 20 }], robot: [{ fooled: 0 }], okay: [{}, true], trainee: [{}] };
@@ -109,8 +115,8 @@ test('ทุกฉายาได้จริง', () => {
 });
 
 // หุ่นเล่นแทนคน ไว้จูนความยาก: off = พลาดจังหวะจากกลางช่วงเขียวได้แค่ไหน (วินาที), drag = เวลาลาก, think = เวลาคิดต่อตา, taps = จำนวนแปะฟรีตอนเขามึน
-export function bot(seed, { hold, off = 0.2, drag, think, taps, bell = false, slap = 0 }) {
-  const rng = seeded(seed), g = createGame({ rng }), dt = 1 / 60;
+export function bot(seed, { hold, off = 0.2, drag, think, taps, bell = false, slap = 0, night }) {
+  const rng = seeded(seed), g = createGame({ rng, night }), dt = 1 / 60;
   let tug = 0; const wait = s => { for (let t = 0; t < s && !g.over; t += dt) { g.tick(dt); const u = g.slots.find(x => x.state === 'tug'); tug = u ? tug + dt : 0; if (slap && !g.holding && tug >= slap) { g.press(u.i); tug = 0; } } };
   const ok = () => g.slots.filter(s => s.state === 'ready' && g.cat?.slot !== s.i);
   g.started = true;

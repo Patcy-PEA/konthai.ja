@@ -174,3 +174,8 @@ h1 span{display:block;white-space:nowrap}
 /* จอเตี้ยแนวตั้ง (มือถือเล็ก) ย่อให้ชื่อเกมไม่โดนตัด */
 @media (max-aspect-ratio:1/1) and (max-height:620px){#start{gap:6px}#start header{padding-top:0}h1{font-size:min(15vw,9vh)}#start ol{font-size:.92rem}#start li+li{margin-top:2px}#go{font-size:1.2rem;margin-bottom:4px}#start .acts{margin-top:0}#goal{margin:0;font-size:.9rem}}
 #rules .acts{max-width:none;margin-inline:-18px;padding:10px 0;background:#241a2e;bottom:-28px;padding-bottom:max(14px,env(safe-area-inset-bottom))}
+/* เลือกคืน */
+#nights{gap:8px}
+#nights .plain{padding:.2em 1em}
+#nights [aria-pressed=true]{background:var(--tag);outline:3px solid var(--ink)}
+#big{z-index:6}

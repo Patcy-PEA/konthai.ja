@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { createGame, slotPos, COL, ROW, GREEDY, NEEDY, NIGHT, BELL, DARK, DOG, TITLES, titleFor } from './rules.js';
+import { createGame, slotPos, COL, ROW, GREEDY, NEEDY, NIGHTS, BELL, DARK, DOG, TITLES, titleFor } from './rules.js';
 import { Person, food, eyeMat, catPaws, makeCat, makeDog, makeHand, makeStore, mat, priceGun, yellowTag } from './models.js';
 import { drawCard } from './card.js';
 import * as A from './audio.js';
@@ -86,22 +86,33 @@ const alarms = slots.map(() => { const e = document.createElement('div'); e.clas
 
 /* ---------- เริ่มและจบเกม ---------- */
 let g, playing = false, freeze = 0, guest = null, photo = null, photoRank = 0, wantPhoto = 0, lastTick = 0, taught = store.get('taught', false), hot = 0, bright = 1, doorOpen = 0, recoil = 0;
+let unlocked = Math.min(NIGHTS.length, store.get('unlocked', 1)), night = NIGHTS[Math.min(unlocked, store.get('night', 1)) - 1], won = false;
+function pickNight(n) {
+  night = NIGHTS[n - 1]; store.set('night', n);
+  $('goal').innerHTML = `ผ่านคืนที่ ${n}${n > 1 ? ' ' + night.name : ''} ใน <b>${night.time}</b> วิ<br>แปะไม่โดนฉก <b>${night.goal}</b> ชิ้น + หลอก <b>${night.foolGoal}</b> คน`;
+  $('nights').hidden = unlocked < 2; $('nights').innerHTML = NIGHTS.slice(0, unlocked).map(x => `<button class="plain" data-n="${x.n}" aria-pressed="${x === night}">คืน ${x.n}</button>`).join('');
+  document.querySelectorAll('[data-goal]').forEach(e => { e.textContent = night[e.dataset.goal]; });
+}
+$('nights').onclick = e => { const n = +e.target.dataset.n; if (n) { pickNight(n); newGame(); shop.sign.visible = false; } };
 function newGame() {
-  g = createGame(); g.slots.forEach(s => putFood(s.i, s.food)); photo = null; photoRank = 0; wantPhoto = 0; freeze = 0; lastTick = 0; cat.visible = paws.visible = false; dogs.forEach(d => { d.visible = false; d.k = 0; }); pointing = 0; $('scratch').hidden = true; hot = 0; bright = 1; guest = null; Object.values(guests).forEach(p => { p.root.visible = false; });
-  $('savedMax').textContent = '/' + NIGHT.goal; $('foolMax').textContent = '/' + NIGHT.foolGoal; loadTag();
+  g = createGame({ night }); g.slots.forEach(s => putFood(s.i, s.food)); photo = null; photoRank = 0; wantPhoto = 0; freeze = 0; lastTick = 0; cat.visible = paws.visible = false; dogs.forEach(d => { d.visible = false; d.k = 0; }); pointing = 0; $('scratch').hidden = true; hot = 0; bright = 1; guest = null; Object.values(guests).forEach(p => { p.root.visible = false; });
+  $('savedMax').textContent = '/' + night.goal; $('foolMax').textContent = '/' + night.foolGoal; loadTag();
 }
 function startShift() {
   A.unlock(); newGame(); playing = true; paused = false; intro = false; viewShift(); shop.sign.visible = true; document.body.classList.add('playing'); $('start').hidden = $('end').hidden = true; $('hud').hidden = $('bell').hidden = false; A.playMusic(true);
+  if (night.intro) { big(`คืนที่ ${night.n}: ${night.name}`); coach(night.intro, 4); $('ghost').hidden = true; return; }
   coach(taught ? 'กดค้าง รอช่วงเขียว แล้วลากไปแปะอีกชิ้น' : 'กดค้างรอวงแหวนเข้าช่วงเขียว แล้วลากไปปล่อยอีกชิ้น!', taught ? 3 : 0); $('ghost').hidden = taught;
 }
 function endShift(win) {
   playing = false; A.playMusic(false); A.tension(0); coach(''); $('ghost').hidden = true; $('bell').hidden = true; shop.sign.visible = true; big(win ? 'รอดกะ!' : g.hearts ? 'หมดเวลา!' : 'มือหมดแล้ว!', !win);
   win ? A.sfx.win() : A.sfx.lose(); setTimeout(() => A.say(win ? L.SAY.win : L.SAY.lose, 1.1), 700);
+  won = win; if (win && night.n === unlocked && NIGHTS[night.n]) { unlocked++; store.set('unlocked', unlocked); }
+  $('again').textContent = !win ? 'แก้มือคืนนี้' : night.n < unlocked ? `ต่อคืนที่ ${night.n + 1}` : 'เข้ากะอีกรอบ';
   const title = titleFor(g.stats, win), best = Math.max(store.get('best', 0), g.score), got = new Set(store.get('titles', [])); got.add(title); store.set('best', best); store.set('titles', [...got]); keepStats(title, win);
   const shift = g;
   setTimeout(() => {
     if (g !== shift) return;
-    drawCard($('card'), { stats: g.stats, score: g.score, win, title, best, night: NIGHT, photo });
+    drawCard($('card'), { stats: g.stats, score: g.score, win, title, best, night, photo });
     shareText = `ได้ฉายา "${L.TITLE[title][0]}" ${g.score.toLocaleString('en-US')} แต้ม ใครแน่จริงมาเข้ากะดิ๊`;
     $('card').setAttribute('aria-label', `ใบเตือนพนักงาน ฉายา ${L.TITLE[title][0]} คะแนน ${g.score}`);
     $('end').hidden = false; $('hud').hidden = true; document.body.classList.remove('playing'); $('again').focus({ preventScroll: true }); record();
@@ -175,7 +186,7 @@ const ON = {
   harder({ level }) { big(L.BIG.harder[level], true); A.sfx.tug(); coach('ป้าหันไวขึ้น คว้ามือไวขึ้น ระวัง!', 2.6); },
   cat({ slot }) { const p = slotPos(slot); cat.visible = true; A.sfx.cat(); tween(0.4, k => { cat.position.set(p.x, 0.25 + (1 - k) * 2.6, p.z); cat.scale.set(1, 1 + Math.sin(k * 3.14) * 0.3, 1); }); },
   catLeft() { catOut(); },
-  bonus() { A.sfx.helped(); $('time').parentElement.classList.add('plus'); setTimeout(() => $('time').parentElement.classList.remove('plus'), 1600); big(`แปะครบ! +${NIGHT.bonus} วิ`); coach(g.stats.fooled >= NIGHT.foolGoal ? 'ผ่านกะแล้ว! หลอกเก็บแต้มต่อจนหมดเวลา' : `เหลือหลอกอีก ${NIGHT.foolGoal - g.stats.fooled} คนถึงผ่านกะ`, 3.5); if (g.timeLeft > 15) { hot = 0; A.playMusic(true); } },
+  bonus() { A.sfx.helped(); $('time').parentElement.classList.add('plus'); setTimeout(() => $('time').parentElement.classList.remove('plus'), 1600); big(`แปะครบ! +${night.bonus} วิ`); coach(g.stats.fooled >= night.foolGoal ? 'ผ่านกะแล้ว! หลอกเก็บแต้มต่อจนหมดเวลา' : `เหลือหลอกอีก ${night.foolGoal - g.stats.fooled} คนถึงผ่านกะ`, 3.5); if (g.timeLeft > 15) { hot = 0; A.playMusic(true); } },
   passed() { coach('ผ่านกะแล้ว! หลอกเก็บแต้มต่อจนหมดเวลา', 3.5); },
   over({ win }) { endShift(win); },
 };
@@ -260,7 +271,7 @@ function drawHud() {
   const key = [g.stats.saved, g.stats.fooled, g.bell, g.score, g.hearts, late].join(); if (key === hudKey) return; hudKey = key;
   $('saved').textContent = g.stats.saved; $('fooled').textContent = g.stats.fooled; const full = g.bell >= BELL.need; if (full && $('bell').disabled && playing) { A.sfx.ready(); if (!store.get('metBell', false)) { store.set('metBell', true); coach('กระดิ่งพร้อม! กดแล้วทุกคนหันไปดูประตู', 3.5); } } $('bell').disabled = !full; $('bell').style.setProperty('--v', g.bell / BELL.need);
   $('score').textContent = g.score.toLocaleString('en-US'); $('score').classList.toggle('minus', g.score < 0); $('time').parentElement.classList.toggle('late', late);
-  $('hands').innerHTML = '✋'.repeat(g.hearts) + '<i>✋</i>'.repeat(NIGHT.hearts - g.hearts); $('hands').setAttribute('aria-label', `เหลือ ${g.hearts} มือ`);
+  $('hands').innerHTML = '✋'.repeat(g.hearts) + '<i>✋</i>'.repeat(night.hearts - g.hearts); $('hands').setAttribute('aria-label', `เหลือ ${g.hearts} มือ`);
 }
 function takePhoto() { photo = document.createElement('canvas'); const k = 960 / Math.max(canvas.width, 1); photo.width = 960; photo.height = canvas.height * k; photo.getContext('2d').drawImage(canvas, 0, 0, photo.width, photo.height); }
 let power = 1, last = 0, clock = 0, acc = 0;
@@ -309,7 +320,7 @@ $('go').onclick = () => { A.unlock(); store.get('readRules', false) ? startShift
 $('how').onclick = $('how2').onclick = () => { const from = $('end').hidden ? 'start' : 'end'; $('end').hidden = true; showRules(from); };
 $('rulesBack').onclick = () => { $('rules').hidden = true; $(rulesFrom).hidden = false; document.body.classList.remove('reading'); $(rulesFrom === 'end' ? 'how2' : 'how').focus({ preventScroll: true }); };
 $('ready').onclick = () => { store.set('readRules', true); $('rules').hidden = true; document.body.classList.remove('reading'); startShift(); };
-$('again').onclick = startShift;
+$('again').onclick = () => { if (won && night.n < unlocked) pickNight(night.n + 1); startShift(); };
 $('record').onclick = () => showStats('start', true);
 $('log').onclick = () => showStats('start'); $('log2').onclick = () => showStats('end');
 const muteLabel = () => { $('mute').textContent = A.isMuted() ? 'เปิดเสียง' : 'ปิดเสียง'; }; $('mute').onclick = () => { A.unlock(); A.toggleMute(); muteLabel(); }; muteLabel();
@@ -334,5 +345,5 @@ $('share').onclick = async () => {
 };
 document.addEventListener('visibilitychange', () => { if (document.hidden) { pid = null; g.cancel(); A.silence(); } else if (playing && !paused) A.playMusic(true, !!hot); });
 if (new URLSearchParams(location.search).has('dev')) window.dev = { get g() { return g; }, project: i => project(slotTop(i, 0.35)), renderer, drawCard, frame };
-$('goal').innerHTML = `ผ่านคืนที่ 1 ใน <b>${NIGHT.time}</b> วิ<br>แปะไม่โดนฉก <b>${NIGHT.goal}</b> ชิ้น + หลอก <b>${NIGHT.foolGoal}</b> คน`;
+pickNight(night.n);
 newGame(); shop.sign.visible = false; record(); requestAnimationFrame(frame);

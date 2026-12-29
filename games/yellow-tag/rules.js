@@ -1,5 +1,10 @@
 // กติกาล้วนๆ ไม่มีภาพ ไม่มีเสียง: ฉากกับเทสต์ใช้ตัวเดียวกัน
-export const NIGHT = { time: 75, goal: 10, foolGoal: 30, bonus: 6, hearts: 3 };
+// คืนที่ทำแล้ว: weights = โอกาสออกป้าย 20/50/70/90%, rage = ป้าคว้ามือไวขึ้นกี่เท่า
+export const NIGHTS = [
+  { n: 1, name: 'กะแรก', time: 75, goal: 10, foolGoal: 30, bonus: 6, hearts: 3 },
+  { n: 2, name: 'สิ้นเดือน', intro: 'สิ้นเดือน! ป้ายลดเยอะมาบ่อย ป้าคว้าไวขึ้น', time: 75, goal: 14, foolGoal: 40, bonus: 6, hearts: 3, weights: [0.12, 0.28, 0.36, 0.24], rage: 1.25 },
+];
+export const NIGHT = NIGHTS[0];
 export const CURE = 0.75;        // วินาทีที่ป้ายต้องรอดมือคนก่อนนับว่าได้
 export const STEAL_PENALTY = 1;  // วินาทีที่หายไปเมื่อโดนฉก
 export const SLAP_BONUS = 1;     // วินาทีที่ได้เมื่อตีมือทัน เฉพาะป้ายที่หลอกคนได้ ไม่งั้นแปะมั่วแล้วตบวนได้ไม่จบ
@@ -39,7 +44,7 @@ export const GREEDY = [
 
 export function createGame({ night = NIGHT, rng = Math.random } = {}) {
   const pick = a => a[Math.floor(rng() * a.length)];
-  const drawTag = () => { let r = rng(); return TAGS.find(t => (r -= t.weight) < 0) ?? TAGS[0]; };
+  const drawTag = () => { let r = rng(); return TAGS.find((t, i) => (r -= night.weights?.[i] ?? t.weight) < 0) ?? TAGS[0]; };
   const g = {
     tag: TAGS[1], next: drawTag(),
     night, over: false, win: false, passed: false, bonused: false, started: false,
@@ -187,7 +192,7 @@ export function createGame({ night = NIGHT, rng = Math.random } = {}) {
       }
     }
     const near = bait === null ? 0 : hooked().filter(p => p.target === bait).length;
-    g.danger = Math.max(0, g.danger + dt * (near ? (0.26 + 0.07 * near) * g.tag.rage * ramp('rage') : -0.5));
+    g.danger = Math.max(0, g.danger + dt * (near ? (0.26 + 0.07 * near) * g.tag.rage * ramp('rage') * (night.rage ?? 1) : -0.5));
     // เกจหมดเกลี้ยงแล้วเริ่มจังหวะใหม่ได้โดยไม่ต้องยกนิ้ว
     if (g.danger === 0 && g.peak) { g.peak = 0; newZone(); }
     g.peak = Math.max(g.peak, g.danger);

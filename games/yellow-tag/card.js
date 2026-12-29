@@ -10,7 +10,7 @@ function wrap(c, text, x, y, max, lh, limit = 3) {
 export function drawCard(cv, { stats: s, score, win, title, best, night, photo }) {
   cv.width = W; cv.height = H; const c = cv.getContext('2d'), f = (w, z) => { c.font = `${w} ${z}px Kanit`; };
   c.fillStyle = '#fffaf0'; c.fillRect(0, 0, W, H); c.fillStyle = '#ffd60a'; c.fillRect(0, 0, W, 190); c.fillStyle = INK; c.fillRect(0, 190, W, 8);
-  c.textAlign = 'left'; f(800, 82); c.fillText('ใบเตือนพนักงาน', 60, 122); f(500, 34); c.fillText('ป้ายเหลือง หลบป้า  กะดึก คืนที่ 1', 62, 168);
+  c.textAlign = 'left'; f(800, 82); c.fillText('ใบเตือนพนักงาน', 60, 122); f(500, 34); c.fillText('ป้ายเหลือง หลบป้า  กะดึก คืนที่ ' + night.n, 62, 168);
   if (photo) { const h = 400, k = Math.max((W - 120) / photo.width, h / photo.height), w = (W - 120) / k, hh = h / k; c.drawImage(photo, (photo.width - w) / 2, (photo.height - hh) * 0.42, w, hh, 60, 236, W - 120, h); c.strokeStyle = INK; c.lineWidth = 6; c.strokeRect(60, 236, W - 120, h); }
   c.fillStyle = INK; f(500, 34); c.fillText('ขอมอบฉายา', 60, 704);
   c.fillStyle = RED; let z = 86; do f(800, z--); while (c.measureText(TITLE[title][0]).width > W - 120); c.fillText(TITLE[title][0], 58, 794);

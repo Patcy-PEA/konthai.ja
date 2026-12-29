@@ -130,7 +130,7 @@ test('คืน 3: แมวสองตัว นอนคนละช่อง
 test('คืน 3: ป้ามหาภัยเดินมาชกของ ดึงทันได้แต้ม ไม่ทันเสียของกับเวลา', () => {
   const a = quiet(3); a.bullyIn = 0; const ev = run(a, 0.1); const slot = ev.find(e => e.type === 'bully').slot;
   a.press(slot); a.release(); assert.equal(a.slots[slot].state, 'ready'); // ช่องที่ป้าเล็งแปะไม่ได้
-  assert.equal(a.pull(), true); assert.equal(a.score, 300); assert.equal(a.bully, null); assert.equal(a.pull(), false);
+  assert.equal(a.pull(), true); assert.equal(a.score, 1000); assert.equal(a.bully, null); assert.equal(a.pull(), false);
   const b = quiet(3); b.bullyIn = 0; run(b, 0.1); const s = b.bully.slot, t = b.timeLeft; const hit = run(b, 2.7);
   assert.ok(hit.some(e => e.type === 'bullyHit' && e.slot === s)); assert.equal(b.score, -300); assert.ok(t - b.timeLeft > 4.6);
 });
@@ -147,7 +147,7 @@ test('คืน 3: แปะติดของแพง ได้ รปภ. ม
 });
 test('คืน 4: มนุษย์ลุงต้องตี 3 ทีถึงจะไป ไม่เรียก รปภ.', () => {
   const g = quiet(4); freeze(g); g.bullyIn = 0; run(g, 0.1); assert.ok(g.bully);
-  g.whack(); g.whack(); assert.ok(g.bully); g.whack(); assert.equal(g.bully, null); assert.equal(g.score, 300);
+  g.whack(); g.whack(); assert.ok(g.bully); g.whack(); assert.equal(g.bully, null); assert.equal(g.score, 1000);
   g.slots[4].state = 'ready'; g.slots[4].food = 'steak'; g.press(4); g.release(); run(g, 1); assert.equal(g.guard, false);
 });
 test('ไฟดับ: คืน 4 สองรอบ คืนอื่นไม่เกินรอบเดียว ครั้งละไม่เกิน 2.5 วิ', () => { assert.ok(DARK.time <= 2.5); for (const [night, times] of [[1, 1], [4, 2], [6, 0]]) { const g = quiet(night); g.darkAt = 5; let n = 0; for (let i = 0; i < 50 * 60; i++) { g.tick(1 / 60); n += g.drain().filter(e => e.type === 'dark').length; } assert.equal(n, times); } });

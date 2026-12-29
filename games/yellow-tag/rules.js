@@ -26,7 +26,7 @@ export const TUG = 0.65;         // ช่วงยื้อของ แตะ�
 export const NEEDY = ['student', 'mom', 'guard'];
 export const TRICK = { cut: 500, time: 3 };  // แปะให้ป้าปลอมตัว
 export const SCOLD = 3;                      // วิที่หายเพิ่ม ถ้าพลาดตอนผู้จัดการมอง
-export const BULLY = { gain: 300, cut: 300, time: 2 }; // ดึงทันได้แต้ม ไม่ทันเสียของ แต้ม และเวลา
+export const BULLY = { gain: 1000, cut: 300, time: 2 }; // ดึงทันได้แต้ม ไม่ทันเสียของ แต้ม และเวลา
 export const RUSH = { rage: 1.1, react: 0.8 }; // ช่วงป้าบุก: ป้ายเป็น 90% ทั้งร้าน คะแนน ×5 แต่ป้าไวสุด
 // Promotion: ป้ายขึ้นเองทั้งแผง ป้ารุมคนละชิ้น เหลื่อมกันทีละ gap วิ แต่ละมือยื้อ tug วิ (คนสุดท้ายจบพอดี time)
 export const PROMO = { time: 2.5, lead: 0.35, gap: 0.24, tug: 0.95, gain: 200, cut: 200 };

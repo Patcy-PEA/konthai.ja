@@ -7,10 +7,10 @@ window.T = {
   wait, send,
   async tap(i) { send('pointerdown', i); await wait(40); send('pointerup', i); },
   async lure(a, b, hold = 0, drag = 60) { send('pointerdown', a); if (hold) await wait(hold); else for (let i = 0; i < 300 && dev.g.holding && dev.g.timing() < 1; i++) await wait(12); send('pointermove', b); await wait(drag); send('pointerup', b); },
-  ready: () => dev.g.slots.filter(s => s.state === 'ready' && !dev.g.catOn(s.i) && !(dev.g.needy?.id === 'fake' && s.i % 3 === dev.g.needy.col)).map(s => s.i),
+  ready: () => dev.g.slots.filter(s => s.state === 'ready' && !dev.g.catOn(s.i) && dev.g.bully?.slot !== s.i && !(dev.g.needy?.id === 'fake' && s.i % 3 === dev.g.needy.col)).map(s => s.i),
   async play(o = {}) {
     while (!dev.g.over) {
-      if (o.bell) { dev.g.ding(); dev.g.point(); }
+      if (o.bell) { dev.g.ding(); dev.g.point(); } dev.g.pull();
       const l = T.ready(); if (l.length < 2 || dev.g.lock > 0) { await wait(80); continue; }
       const to = l[Math.floor(Math.random() * l.length)];
       const from = l.filter(i => i !== to).sort((a, b) => Math.abs(b % 3 - to % 3) - Math.abs(a % 3 - to % 3))[0];

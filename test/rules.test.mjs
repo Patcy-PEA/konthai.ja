@@ -111,10 +111,17 @@ test('กะไม่รู้จบ: จบจริง คนเก่งก�
   const N = NIGHTS.at(-1), t = o => { let s = 0; for (let k = 1; k <= 60; k++) { const g = bot(k * 7919, { ...o, night: N }); assert.ok(g.elapsed < 600); assert.equal(g.win, g.elapsed >= N.survive); s += g.elapsed; } return s / 60; };
   const a = t(NEWBIE), b = t(PLAYER), c = t({ hold: 1, off: 0.15, drag: 0.15, think: 0.35, taps: 2, bell: true, slap: 0.35 }); console.log('endless', a, b, c); assert.ok(a < b && b < c);
 });
-const quiet = n => { const g = createGame({ night: NIGHTS[n - 1], rng: seeded(5) }); g.started = true; g.darkAt = Infinity; g.catIn = [99, 99]; g.needyIn = 99; g.dogIn = 99; g.alertIn = 999; return g; };
+const quiet = n => { const g = createGame({ night: NIGHTS[n - 1], rng: seeded(5) }); g.started = true; g.darkAt = Infinity; g.catIn = [99, 99]; g.needyIn = 99; g.dogIn = 99; g.alertIn = 999; g.bullyIn = 999; return g; };
 test('คืน 3: แมวสองตัว นอนคนละช่อง แปะโดนตัวไหนก็ข่วน', () => {
   const g = quiet(3); g.catIn = [0, 0]; run(g, 0.1); assert.equal(g.cats.filter(Boolean).length, 2); assert.notEqual(g.cats[0].slot, g.cats[1].slot);
   g.press(g.cats[1].slot); g.release(); assert.equal(g.stats.catTag, 1); assert.equal(g.cats[1], null); assert.ok(g.cats[0]);
+});
+test('คืน 3: ป้ามหาภัยเดินมาชกของ ดึงทันได้แต้ม ไม่ทันเสียของกับเวลา', () => {
+  const a = quiet(3); a.bullyIn = 0; const ev = run(a, 0.1); const slot = ev.find(e => e.type === 'bully').slot;
+  a.press(slot); a.release(); assert.equal(a.slots[slot].state, 'ready'); // ช่องที่ป้าเล็งแปะไม่ได้
+  assert.equal(a.pull(), true); assert.equal(a.score, 300); assert.equal(a.bully, null); assert.equal(a.pull(), false);
+  const b = quiet(3); b.bullyIn = 0; run(b, 0.1); const s = b.bully.slot, t = b.timeLeft; const hit = run(b, 2.7);
+  assert.ok(hit.some(e => e.type === 'bullyHit' && e.slot === s)); assert.equal(b.score, -300); assert.ok(t - b.timeLeft > 4.6);
 });
 test('คืน 4: ไฟดับซ้ำได้หลายรอบ', () => { const g = quiet(4); g.darkAt = 5; let n = 0; for (let i = 0; i < 50 * 60; i++) { g.tick(1 / 60); n += g.drain().filter(e => e.type === 'dark').length; } assert.ok(n >= 3); });
 test('คืน 5: คนแรกตัวจริง คนที่สองตัวปลอม แปะให้ตัวปลอมโดนหัก ไม่นับว่าแปะติด', () => {
@@ -140,10 +147,10 @@ test('ทุกฉายาได้จริง', () => {
 });
 
 // หุ่นเล่นแทนคน ไว้จูนความยาก: off = พลาดจังหวะจากกลางช่วงเขียวได้แค่ไหน (วินาที), drag = เวลาลาก, think = เวลาคิดต่อตา, taps = จำนวนแปะฟรีตอนเขามึน
-export function bot(seed, { hold, off = 0.2, drag, think, taps, bell = false, slap = 0, night }) {
+export function bot(seed, { hold, off = 0.2, drag, think, taps, bell = false, slap = 0, grab = 0.8, night }) {
   const rng = seeded(seed), g = createGame({ rng, night }), dt = 1 / 60;
-  let tug = 0; const wait = s => { for (let t = 0; t < s && !g.over; t += dt) { g.tick(dt); const u = g.slots.find(x => x.state === 'tug'); tug = u ? tug + dt : 0; if (slap && !g.holding && tug >= slap) { g.press(u.i); tug = 0; } } };
-  const ok = () => g.slots.filter(s => s.state === 'ready' && !g.catOn(s.i) && !(g.needy?.id === 'fake' && s.i % 3 === g.needy.col));
+  let tug = 0; const wait = s => { for (let t = 0; t < s && !g.over; t += dt) { g.tick(dt); if (grab && g.bully && g.bully.max - g.bully.t >= grab) g.pull(); const u = g.slots.find(x => x.state === 'tug'); tug = u ? tug + dt : 0; if (slap && !g.holding && tug >= slap) { g.press(u.i); tug = 0; } } };
+  const ok = () => g.slots.filter(s => s.state === 'ready' && !g.catOn(s.i) && g.bully?.slot !== s.i && !(g.needy?.id === 'fake' && s.i % 3 === g.needy.col));
   g.started = true;
   while (!g.over) {
     if (bell) { g.ding(); g.point(); } const l = ok(); if (l.length < 2) { wait(0.1); continue; }

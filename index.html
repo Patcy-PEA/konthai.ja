@@ -21,8 +21,9 @@ header{text-align:center;padding-top:10px}
 h1{font-size:clamp(2.6rem,13vw,3.6rem);line-height:1.1;font-weight:800;color:var(--tag);-webkit-text-stroke:.16em var(--ink);paint-order:stroke fill;filter:drop-shadow(0 4px 0 var(--red));transform:rotate(-3deg)}
 header p{font-weight:800;margin:4px 0 16px}
 a.play{display:block;position:relative;text-decoration:none;background:var(--tag);border:4px solid var(--ink);box-shadow:0 8px 0 var(--ink);transform:rotate(-1deg);transition:transform .15s}
-a.play:hover{transform:rotate(0) scale(1.02)}
-a.play:active{transform:translateY(6px);box-shadow:0 2px 0 var(--ink)}
+a.play+a.play{margin-top:34px;transform:rotate(1deg)}
+a.play:hover,a.play+a.play:hover{transform:rotate(0) scale(1.02)}
+a.play:active,a.play+a.play:active{transform:translateY(6px);box-shadow:0 2px 0 var(--ink)}
 .play img{display:block;width:100%;height:auto;aspect-ratio:16/9;object-fit:cover;object-position:50% 42%;border-bottom:4px solid var(--ink)}
 .say{position:absolute;left:-6px;top:-10px;background:#fff;border:3px solid var(--ink);border-radius:16px;padding:2px 12px;font-weight:800;font-size:.95rem;transform:rotate(-6deg);animation:bob 1.6s ease-in-out infinite}
 .say::after{content:'';position:absolute;left:28px;bottom:-9px;width:12px;height:12px;background:#fff;border:solid var(--ink);border-width:0 3px 3px 0;transform:rotate(45deg)}
@@ -72,9 +73,14 @@ ul{grid-template-columns:repeat(3,1fr)}
   <span class="burst" aria-hidden="true"><big>หนีป้า</big>ให้ทัน</span>
   <div class="info"><div><h2>ป้ายเหลือง หลบป้า</h2><p>ล่อป้าให้หลง แล้วรีบแปะ!</p></div><span class="go">เล่นเลย</span></div>
 </a>
+<a class="play" href="games/seat-war/">
+  <img src="images/seat.jpg" alt="" width="800" height="600">
+  <span class="say" aria-hidden="true">ยายขอนั่งหน่อยลูก</span>
+  <span class="burst" aria-hidden="true"><big>ใหม่!</big>60 วิจบ</span>
+  <div class="info"><div><h2>ศึกชิงเบาะรถไฟฟ้า</h2><p>แย่งเบาะให้ทัน แล้วลุกให้ไว!</p></div><span class="go">เล่นเลย</span></div>
+</a>
 <h3>กำลังเคี่ยวอยู่ อย่าเร่ง</h3>
 <ul>
-<li><img src="images/seat.jpg" alt="" width="800" height="600" loading="lazy"><em>ลุงยังไม่ลุก</em><b>ที่นั่งนี้มีเจ้าของ</b><small>แย่งที่นั่งรถไฟฟ้า</small></li>
 <li><img src="images/pork.jpg" alt="" width="800" height="600" loading="lazy"><em>ถ่านยังไม่ติด</em><b>หมูปิ้งไม่ไหม้</b><small>ปิ้งให้ทันคิว</small></li>
 <li><img src="images/boss.jpg" alt="" width="800" height="600" loading="lazy"><em>หัวหน้ายังไม่มา</em><b>หัวหน้ามา!</b><small>แอบเล่นมือถือ</small></li>
 <li><img src="images/veg.jpg" alt="" width="800" height="600" loading="lazy"><em>ผักยังไม่บิน</em><b>ผักบุ้งลอยฟ้า</b><small>โยนให้ลงจาน</small></li>

@@ -1,0 +1,76 @@
+<!doctype html>
+<!-- เรนเดอร์ไอคอนแอปจากตัวละครจริงในเกม: ดูคำสั่งใน tools/icon.sh -->
+<meta charset="utf-8">
+<link rel="stylesheet" href="../shared/base.css">
+<style>
+html,body{width:100%;height:100%;overflow:hidden}
+body{background:repeating-conic-gradient(from 7deg at 50% 46%,#e4252b 0 12deg,#c4101c 12deg 24deg)}
+body::before{content:"";position:fixed;inset:0;background:radial-gradient(circle at 50% 40%,#ffe566 0 8%,#ffb02055 34%,#0000 60%,#3a061899 100%)}
+canvas{position:fixed;inset:0;width:100%!important;height:100%!important}
+</style>
+<script type="importmap">{"imports":{"three":"../vendor/three.module.js"}}</script>
+<script type="module">
+import * as THREE from 'three';
+import { Person, yellowTag, textTexture } from '../games/yellow-tag/models.js';
+
+await Promise.all(['800 40px Kanit', '500 40px Kanit'].map(f => document.fonts.load(f, 'Konthai.ja')));
+const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true });
+renderer.setSize(innerWidth, innerHeight); renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap; document.body.append(renderer.domElement);
+const scene = new THREE.Scene(), cam = new THREE.PerspectiveCamera(28.5, 1, 0.1, 60);
+if (location.search === '?mask') { cam.fov = 34; cam.updateProjectionMatrix(); } // ไอคอนแบบ maskable เว้นขอบให้ระบบตัดมุม
+cam.position.set(0, 2.25, 10.4); cam.lookAt(0, 1.74, 0);
+scene.add(new THREE.HemisphereLight('#fff6e6', '#8a4a56', 1.7));
+const sun = new THREE.DirectionalLight('#fff6e0', 2.4); sun.position.set(-3, 6, 7); sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048); sun.shadow.bias = -0.0006; sun.shadow.normalBias = 0.03;
+Object.assign(sun.shadow.camera, { left: -5, right: 5, top: 6, bottom: -4, near: 1, far: 22 }); scene.add(sun);
+const rim = new THREE.DirectionalLight('#ffe08a', 2.2); rim.position.set(4, 4, -5); scene.add(rim);
+
+// มือแต่ละข้างไปจับจุดที่กำหนด (พิกัดในฉาก)
+function pose(id, [x, y, z], hands, opt, { turn = 0, tilt = 0, scale = 1 } = {}) {
+  const p = new Person(id, x, z, y); scene.add(p.root);
+  p.rest = (s, out) => out.set(...hands[s < 0 ? 0 : 1]).sub(p.root.position).divideScalar(scale);
+  p.update(10, opt.t ?? 1, { look: new THREE.Vector3(0, 2, 10), speed: 99, ...opt });
+  p.root.scale.setScalar(scale); p.root.rotation.y = turn; p.root.rotation.z = tilt;
+  p.root.updateMatrixWorld();
+  // แขนคิดในพิกัดตัวละคร: หมุนกลับให้มือยังอยู่ตรงจุด
+  p.rest = (s, out) => p.root.worldToLocal(out.set(...hands[s < 0 ? 0 : 1]));
+  p.update(10, opt.t ?? 1, { look: new THREE.Vector3(0, 2, 10), speed: 99, ...opt });
+  p.root.rotation.y = turn;
+  return p;
+}
+// ลุงเสื้อน้ำเงิน คาดลายธงชาติที่อก (เฉพาะไอคอน): แดง ขาว น้ำเงิน(หนาสองเท่า) ขาว แดง
+function flagShirt(p) {
+  const torso = p.body.children[0], g = torso.geometry = torso.geometry.clone(), pos = g.attributes.position, uv = g.attributes.uv;
+  for (let i = 0; i < pos.count; i++) uv.setY(i, (pos.getY(i) - 0.55) / 0.95);
+  torso.material.color.set('#ffffff');
+  torso.material.map = textTexture(64, 120, (c, w, h) => {
+    c.fillStyle = '#2456c8'; c.fillRect(0, 0, w, h); c.fillStyle = '#ffffff'; c.fillRect(0, 36, w, 56); // ขอบขาวกันแถบกลืนกับเสื้อ
+    [['#c8102e', 1], ['#ffffff', 1], ['#1f2a7a', 2], ['#ffffff', 1], ['#c8102e', 1]].reduce((y, [k, n]) => { c.fillStyle = k; c.fillRect(0, y, w, n * 8); return y + n * 8; }, 40);
+  });
+  torso.material.needsUpdate = true;
+}
+
+// ลุงซ้าย โกรธ / วัยรุ่นขวา ตาโต / ป้ากลาง แหกปาก
+const lung = pose('lung', [-1.6, 0.1, -0.5], [[-2.02, 1.02, 0.75], [-1.4, 0.68, 0.95]], { mood: 1, open: 0.25 }, { turn: 0.16, tilt: -0.14 });
+flagShirt(lung);
+// ผมข้างหัว ท้ายทอย และหนวด เป็นสีขาว (เฉพาะไอคอน)
+lung.head.children.forEach(m => { if (['2b2522', '17100c'].includes(m.material.color.getHexString())) { m.material = m.material.clone(); m.material.color.set('#f4f2ee'); } });
+pose('creator', [1.6, 0.1, -0.5], [[1.4, 0.68, 0.95], [2.0, 1.72, 0.55]], { open: 0.8 }, { turn: -0.18, tilt: 0.15 });
+pose('bully', [0, 0.45, -1.0], [[-0.82, 1.47, 0.7], [0.82, 1.47, 0.7]], { mood: 0.5, open: 1 }, { scale: 1.02 });
+
+const tag = yellowTag({ off: 50, mult: 2 }); tag.scale.setScalar(2.5); tag.rotation.set(1.42, 0, -0.07); tag.position.set(0, 0.6, 0.85); scene.add(tag);
+// บนป้ายเป็นชื่อแอป (สีกับเส้นประแบบป้ายในเกม)
+const face = tag.children[0].material[2].clone();
+face.map = textTexture(640, 440, (c, w, h) => {
+  c.fillStyle = '#ffd60a'; c.fillRect(0, 0, w, h); c.strokeStyle = '#d4141c'; c.lineWidth = 16; c.setLineDash([32, 18]); c.strokeRect(20, 20, w - 40, h - 40);
+  c.fillStyle = '#d4141c'; c.textAlign = 'center'; c.textBaseline = 'middle';
+  c.font = '800 190px Kanit'; c.fillText('Konthai', w / 2, h * 0.36, w - 110);
+  c.font = '800 180px Kanit'; c.fillText('.ja', w / 2, h * 0.72, w - 110);
+});
+tag.children[0].material = tag.children[0].material.map((m, i) => i === 2 ? face : m);
+// แผงปูผ้าน้ำมันแบบในเกม
+const oil = textTexture(512, 384, (c, w, h) => { c.fillStyle = '#f7efdc'; c.fillRect(0, 0, w, h); c.fillStyle = '#e8937b88'; for (let i = 0; i < 16; i++) c.fillRect(i * 64, 0, 32, h); for (let i = 0; i < 6; i++) c.fillRect(0, i * 64, w, 32); });
+const table = new THREE.Mesh(new THREE.BoxGeometry(9, 3.6, 0.5), new THREE.MeshStandardMaterial({ map: oil, roughness: 0.6 }));
+table.position.set(0, -1.67, 0.25); table.receiveShadow = true; scene.add(table);
+renderer.render(scene, cam);
+document.title = 'ready';
+</script>

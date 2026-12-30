@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState, type RefObject } from 'react';
-import { ANNOUNCE, ANNOUNCE_AT, CLIP, CURSES, NEXT_AT, PRANKS, QUEUE_FIRST, QUEUE_LINES, QUEUE_TIME, RIDERS, FAKES, LINES, PASSING_AT, REASONS, targetFor, PRIORITY, STATIONS, STATION_TIME, TICKET_COLOR, DEPOT, drinkFor, destFor, HELPS, hurryFor, type HelpKind, type Story, type TitleId } from '../data/gameData.ts';
+import { GRUMBLES, GRUMBLE_EVERY, ANNOUNCE, ANNOUNCE_AT, CLIP, CURSES, NEXT_AT, PRANKS, QUEUE_FIRST, QUEUE_LINES, QUEUE_TIME, RIDERS, FAKES, LINES, PASSING_AT, REASONS, targetFor, PRIORITY, STATIONS, STATION_TIME, TICKET_COLOR, DEPOT, drinkFor, destFor, HELPS, hurryFor, type HelpKind, type Story, type TitleId } from '../data/gameData.ts';
 import { createGame, scolded, titleFor, type Game, type GameEvent, type PointKey } from '../game/engine.ts';
 import type { Face, TrainScene } from '../scene/train.ts';
 import { crewFor, cutter } from '../scene/platform.ts';
@@ -15,7 +15,7 @@ import { Controls } from './Controls.tsx';
 import { SignBadge, TicketIcon } from './SignIcon.tsx';
 import { MuteButton } from './Corner.tsx';
 import { Ticket } from './Ticket.tsx';
-import { announce, hush, sfx, stopTrain, talkAs, trainSound } from '../utils/sound.ts';
+import { canTalk, isElder, announce, hush, sfx, stopTrain, talkAs, trainSound } from '../utils/sound.ts';
 
 export interface Result { title: TitleId; score: number; dest: string; at: string; target: number; mission: string; color: string; ending: string; yields: number; scolded: number; warns: number; level: number }
 interface Props { scene: TrainScene; high: number; level: number; story: Story; onEnd: (r: Result) => void; onRestart: () => void; onQuit: () => void }
@@ -58,6 +58,12 @@ export function GameBoard({ scene, high, level, story, onEnd, onRestart, onQuit 
       const all = LINES[key], fresh = all.filter(l => l !== lastLine), text = (fresh.length ? fresh : all)[Math.floor(Math.random() * (fresh.length || all.length))];
       lastLine = text; line(text, '', bad);
     };
+    // ลุงหรือป้าที่นั่งอยู่บ่นออกเสียง คืน false ถ้าไม่มีใครบ่นได้ตอนนี้
+    let moanGap = 0, moaned = false;
+    const moan = (kind: keyof typeof GRUMBLES) => {
+      const who = scene.pickSpeaker(game.seat, isElder); if (who === 'me' || !canTalk()) return false;
+      const fresh = GRUMBLES[kind].filter(l => l !== lastLine); lastLine = fresh[Math.floor(Math.random() * fresh.length)]; moanGap = 0; line(lastLine, who); talkAs(scene.dollOf(who), lastLine); return true;
+    };
     const face = (f: Face, sec: number) => { scene.face = f; faceFor = sec; };
     const shake = () => { if (!matchMedia('(prefers-reduced-motion: reduce)').matches) stage.current?.parentElement?.animate([0, -7, 6, -4, 3, 0].map((x, i) => ({ transform: `translate(${x}px, ${i % 2 ? 4 : 0}px)` })), { duration: 260 }); };
     const pop = (text: string, bad: boolean, karma: number) => { if (karma) setKarmaPop({ id: ++id, by: karma }); const at = scene.bodyPoint('me', 0.38) ?? { x: innerWidth / 2, y: innerHeight / 2 }, me = ++id; setPops(p => [...p.slice(-3), { id: me, text, bad, x: Math.max(100, Math.min(innerWidth - 100, at.x)), y: at.y }]); setTimeout(() => setPops(p => p.filter(q => q.id !== me)), 1300); };
@@ -70,7 +76,7 @@ export function GameBoard({ scene, high, level, story, onEnd, onRestart, onQuit 
 
     const handle = (e: GameEvent) => {
       if (e.type === 'station') { sfx.chime(); sfx.door(); if (e.index) announce(`ถึงแล้ว สถานี${STATIONS[e.index].name}`); scene.lostShoe = false; if (e.slid) say(e.asleep ? 'overslept' : 'brake'); else line(STATIONS[e.index].joke); }
-      else if (e.type === 'prank') { sfx.alert(); warned = 0; line(PRANKS[e.who].say, 'k' + e.who); }
+      else if (e.type === 'prank') { sfx.alert(); warned = 0; moaned = false; line(PRANKS[e.who].say, 'k' + e.who); }
       else if (e.type === 'offer') { sfx.alert(); const call = RIDERS[e.rival].call; if (call && !game.prank) line(call, 'r' + e.rival); }
       else if (e.type === 'help') { sfx.alert(); replied = false; line(e.kind === 'tea' ? `ว้าย! ${drink.name}หก ${drink.emoji}` : HELPS[e.kind].who[0][1], 'h0'); }
       else if (e.type === 'visit') sfx.alert();
@@ -81,7 +87,7 @@ export function GameBoard({ scene, high, level, story, onEnd, onRestart, onQuit 
         if (e.key === 'calm') { if (++calm % 3 === 1 && quipAge > 1.5) say('calm'); return; }
         if (e.key === 'tired') { sfx.tick(); say('tired'); return; }
         if (e.key === 'warn') { sfx.ting(3); line(PRANKS[game.prank!.who].warn, 'me'); warned = 1; return; }
-        say(LINE_OF[e.key] ?? (e.key as keyof typeof LINES), bad);
+        if (e.key !== 'noWarn' || !moan('tail')) say(LINE_OF[e.key] ?? (e.key as keyof typeof LINES), bad);
         if (e.key === 'redSeat') { scene.cursed = 2.4; curse(); }
         if (bad) { sfx.bong(); shake(); face('awkward', 1.3); } else if (e.key === 'exit') sfx.ting(4); else if (e.key === 'yield') { sfx.ting(e.combo); face('touched', 1.3); } else sfx.pok();
         if (e.key === 'fastSeat') scene.lostShoe = true; else if (e.key === 'yield' || e.key === 'fakeYield') scene.lostShoe = false;
@@ -130,6 +136,9 @@ export function GameBoard({ scene, high, level, story, onEnd, onRestart, onQuit 
       if (passed(ANNOUNCE_AT)) { if (!notices.length) notices = [...ANNOUNCE].sort(() => Math.random() - 0.5); const text = notices.pop()!; setNotice(text); announce(text); }
       if (passed(NEXT_AT)) { setNotice(''); sfx.chime(); announce(`สถานีต่อไป ${STATIONS[game.station + 1].name}`); }
       if (PASSING_AT.some(s => before < s && game.time >= s)) { scene.passBy(); sfx.whoosh(); if (quipAge > 1) say('nearMiss'); } game.drain().forEach(handle); quipAge += dt; faceFor -= dt;
+      moanGap += dt;
+      if (game.prank) { if (!moaned && !game.prank.done && game.prank.t > 2.4) moaned = moan('scold'); }
+      else if (moanGap > GRUMBLE_EVERY && quipAge > 1.5 && !game.visit && !game.help) moan('idle');
       if (warned && game.prank && game.prank.after > 1.1) { warned = 0; line(PRANKS[game.prank.who].sorry, 'k' + game.prank.who); }
       if (!replied && game.help && game.help.t > 1.6) { replied = true; const back = HELPS[game.help.kind].who[1]; if (back && game.help.state === 'ask') line(back[1], 'h1'); }
       if (quipAge > 3.4 && quipAge - dt <= 3.4) setQuip({ id: ++id, text: '', bad: false });

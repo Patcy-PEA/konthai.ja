@@ -18,8 +18,8 @@ export function Controls({ seated, asleep, offer, visitor, doors, prank, help, g
         <ExitIcon />
         <kbd>F</kbd>
       </button>
-      <button type="button" hidden={!prank} {...act(warn)} aria-label={seated ? 'ลุกไปเตือนตัวป่วน' : 'เตือนตัวป่วน'} className="key key-exit key-off key-warn" data-hot="true">
-        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.500 22.500 21h-21z" fill="none" stroke="currentColor" strokeWidth="2.600" strokeLinejoin="round" /><path d="M12 9v5.500M12 17.200v.6" stroke="currentColor" strokeWidth="2.800" strokeLinecap="round" /></svg><kbd>F</kbd>
+      <button type="button" hidden={!prank} {...act(warn)} aria-label={seated ? 'ลุกไปเตือนตัวป่วน' : 'เตือนตัวป่วน'} className="key key-exit key-off key-warn key-word" data-hot="true">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.500 22.500 21h-21z" fill="none" stroke="currentColor" strokeWidth="2.600" strokeLinejoin="round" /><path d="M12 9v5.500M12 17.200v.6" stroke="currentColor" strokeWidth="2.800" strokeLinecap="round" /></svg><b>เตือน</b><kbd>F</kbd>
       </button>
       <button type="button" hidden={!help} {...act(goHelp)} aria-label={help ? HELPS[help].act : ''} className="key key-exit key-off key-warn" data-hot="true">
         {help === 'tea' ? <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 8h12l-1.500 13h-9zM4.500 8h15M12 8l2-6h3" fill="none" stroke="currentColor" strokeWidth="2.400" strokeLinejoin="round" strokeLinecap="round" /></svg>

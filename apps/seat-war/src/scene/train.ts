@@ -172,8 +172,8 @@ export class TrainScene {
   private real(key: string) { return /^h\d$/.test(key) && this.mode.name === 'play' && this.mode.game.help ? key + this.mode.game.help.kind : key; }
   dollOf(key: string) { const k = this.real(key), kind = this.mode.name === 'play' ? this.mode.game.help?.kind : undefined; return this.figures.get(k)?.doll ?? (kind && /^h\d/.test(k) ? HELPS[kind].who[+k[1]]?.[0] : undefined) ?? ''; }
   /** เลือกคนนั่งสักคนที่ไม่ชิดเรามาเป็นคนแซว */
-  pickSpeaker(mySeat: number | null) {
-    const near = (key: string) => { const x = this.figures.get(key)!.root.position.x; return mySeat !== null && Math.abs(x - seatX(mySeat)) < SEAT_GAP * 1.6; }, all = [...this.figures].filter(([k, f]) => /^[rp]\d/.test(k) && f.root.visible && Math.abs(f.root.position.z - SEAT_Z) < 0.2).map(([k]) => k), far = all.filter(k => !near(k));
+  pickSpeaker(mySeat: number | null, who?: (doll: string) => boolean) {
+    const near = (key: string) => { const x = this.figures.get(key)!.root.position.x; return mySeat !== null && Math.abs(x - seatX(mySeat)) < SEAT_GAP * 1.6; }, all = [...this.figures].filter(([k, f]) => /^[rp]\d/.test(k) && (!who || who(f.doll)) && f.root.visible && Math.abs(f.root.position.z - SEAT_Z) < 0.2).map(([k]) => k), far = all.filter(k => !near(k));
     const from = far.length ? far : all; return from[Math.floor(Math.random() * from.length)] ?? 'me';
   }
   seatPoint(i: number) { return this.project(V(seatX(i), 2.5, SEAT_Z)); }

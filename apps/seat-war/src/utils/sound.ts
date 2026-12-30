@@ -21,21 +21,32 @@ export function announce(text: string) {
   hush(); quietUntil = Date.now() + 1500; const u = new SpeechSynthesisUtterance(text); u.voice = voice; u.lang = voice.lang; u.rate = 1.05; u.pitch = 1.1; synth.speak(u);
 }
 
-/** คนในรถไม่พูดเป็นคำ ใช้เสียงงึมงำสังเคราะห์แทน จะได้ไม่เหมือนเสียงประกาศ [ความสูงเสียง Hz, ความยาวพยางค์ วิ]: ลุงทุ้มช้า ป้าแหลมไว */
+/** ลุงกับป้าบ่นเป็นคำ คนอื่นใช้เสียงงึมงำสังเคราะห์ จะได้ไม่เหมือนเสียงประกาศ [ความสูงเสียง Hz, ความยาวพยางค์ วิ]: ลุงทุ้มช้า ป้าแหลมไว */
 const VOICES: Record<string, [number, number]> = { lung: [95, 0.15], aunt: [330, 0.09], man: [150, 0.11], woman: [260, 0.11], kid: [430, 0.09] };
 const CAST: Record<string, string> = { lung: 'lung', lung2: 'lung', uncle: 'lung', boss: 'lung', guard: 'lung', chef: 'lung', auntie: 'aunt', auntie2: 'aunt', gossip: 'aunt', gossip2: 'aunt', vendor: 'aunt', grandma: 'aunt', mom: 'woman', pregnant: 'woman', nurse: 'woman', genz: 'woman', worker: 'woman', kid: 'kid' };
+export const isElder = (doll: string) => CAST[doll] === 'lung' || CAST[doll] === 'aunt';
+/** เสียงบ่นเบากว่าประกาศ ลุงทุ้มช้า (ใช้เสียงผู้ชายถ้าเครื่องมี) ป้าแหลมไว 0.5 คือทุ้มสุดที่เสียงไทยของ Apple ปรับได้ */
+const ELDER = { lung: { pitch: 0.5, rate: 0.85 }, aunt: { pitch: 1.7, rate: 1.15 } }, GRUMBLE_VOLUME = 0.4;
+function grumble(kind: 'lung' | 'aunt', words: string) {
+  const thai = synth?.getVoices().filter(v => /^th/i.test(v.lang)) ?? [], man = thai.find(v => /pattara|niwat|\bmale/i.test(v.name)), voice = (kind === 'lung' && man) || thai.find(v => v !== man) || man; if (!synth || !voice) return false;
+  const u = new SpeechSynthesisUtterance(words); u.voice = voice; u.lang = voice.lang; u.rate = ELDER[kind].rate; u.pitch = voice === man ? (kind === 'lung' ? 0.8 : 1.7) : ELDER[kind].pitch; u.volume = GRUMBLE_VOLUME; synth.speak(u); return true;
+}
 /** ไม่ให้หนวกหู: คนร้องได้เมื่อห่างจากเสียงก่อนหน้าสักพัก และเงียบระหว่างประกาศ */
 let quietUntil = 0;
+/** ลุงกับป้าออกเสียงแค่ 1 ใน 2-3 ประโยค ที่เหลือขึ้นเป็นข้อความเฉยๆ */
+let skip = 0;
+export const canTalk = () => !synth?.speaking && Date.now() >= quietUntil;
 /** ข้อความที่มีแต่อิโมจิไม่ออกเสียง ข้อความยาวงึมงำหลายพยางค์กว่า */
 export function talkAs(doll: string, text: string) {
-  const words = text.replace(/[\p{Extended_Pictographic}\uFE0F\u200D]/gu, '').trim(); if (!ac || !master || muted || !words || document.hidden || synth?.speaking || Date.now() < quietUntil) return;
-  quietUntil = Date.now() + 4000; const [pitch, len] = VOICES[CAST[doll] ?? 'man'];
+  const words = text.replace(/[\p{Extended_Pictographic}\uFE0F\u200D]/gu, '').trim(); if (!ac || !master || muted || !words || document.hidden || !canTalk()) return;
+  const cast = CAST[doll] ?? 'man'; if (cast === 'lung' || cast === 'aunt') { if (skip-- > 0) return; skip = 1 + Math.floor(Math.random() * 2); if (grumble(cast, words)) { quietUntil = Date.now() + 4000; return; } }
+  quietUntil = Date.now() + 2200; const [pitch, len] = VOICES[cast];
   for (let i = 0; i < Math.max(2, Math.min(7, Math.ceil(words.length / 3))); i++) {
     // ฟันเลื่อยผ่านช่องกรองย่านเสียงสระ ฟังเป็น "งำๆ" เหมือนคนบ่น
     const t = ac.currentTime + i * len, o = ac.createOscillator(), mouth = ac.createBiquadFilter(), g = ac.createGain(), f = pitch * (0.85 + Math.random() * 0.4);
     o.type = 'sawtooth'; o.frequency.setValueAtTime(f, t); o.frequency.exponentialRampToValueAtTime(f * (0.75 + Math.random() * 0.45), t + len);
     mouth.type = 'bandpass'; mouth.Q.value = 3; mouth.frequency.value = [450, 700, 950, 1300][Math.floor(Math.random() * 4)];
-    g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.5, t + 0.02); g.gain.exponentialRampToValueAtTime(0.0001, t + len * 0.95);
+    g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.25, t + 0.02); g.gain.exponentialRampToValueAtTime(0.0001, t + len * 0.95);
     o.connect(mouth).connect(g).connect(master); o.start(t); o.stop(t + len);
   }
 }

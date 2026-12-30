@@ -48,3 +48,10 @@ test('คำแซวกับฉายาครบ ช่อง sprite ตร�
   for (const s of Object.values(SHEETS)) assert.equal(s.cells.length, s.cols * s.rows);
   const a = snap(0, 0.6), b = snap(0, 0.6, { auntie: { x: 0, z: 2 } }), c = snap(4, 1); assert.equal(bestShot([c, a, b]), a); assert.equal(bestShot([c, b]), b); assert.equal(duoWins([a, b]), 1); assert.equal(groupWins([snap(0, 1, { mode: 'group' })]), 1);
 });
+
+test('ไม้ตายกวาดคนบังออกไป และใช้ได้สองครั้ง', async () => {
+  const { createGame } = await import('../apps/main-shot/src/game/engine.ts'), g = createGame(() => 0.5);
+  const a = g.rivals[0]; a.x = 0.1; a.z = 2; g.me.x = 0; g.me.z = 0.7; g.special(); for (let i = 0; i < 40; i++) g.tick(1 / 60, { x: 0, z: 0 });
+  assert.ok(Math.abs(a.x - g.me.x) > 2 && g.me.posing > 0 && g.me.ult === 1);
+  g.special(); assert.equal(g.me.ult, 1); g.me.posing = 0; g.special(); g.me.posing = 0; g.special(); assert.equal(g.me.ult, 0);
+});

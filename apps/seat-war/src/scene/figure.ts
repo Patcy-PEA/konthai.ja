@@ -102,7 +102,7 @@ const PANTS: Record<string, string> = { student: '#1f2c52', uni: '#22262e', stre
 export interface Pose {
   x: number; y?: number; z: number; turn?: number; sit?: boolean; speed?: number;
   look?: THREE.Vector3; hands?: [number, number, number]; pole?: boolean; wave?: boolean;
-  mood?: number; open?: number; lean?: number; shake?: number; dizzy?: number; asleep?: boolean; roll?: number; phone?: boolean; ticket?: boolean;
+  mood?: number; open?: number; lean?: number; shake?: number; dizzy?: number; asleep?: boolean; roll?: number; squat?: number; stance?: number; spread?: number; phone?: boolean; ticket?: boolean;
 }
 const FRONT = new THREE.Vector3(0, 3, 9), damp = (r: number, dt: number) => 1 - Math.exp(-r * dt);
 
@@ -142,8 +142,8 @@ export class Figure {
     const v = Math.min(1, this.last.distanceTo(r.position) / Math.max(dt, 0.001) / 4); this.last.copy(r.position); this.walk += dt * (6 + v * 8);
     const bob = v * Math.abs(Math.sin(this.walk)) * 0.16; r.scale.setScalar(this.size);
     if (this.sheet) { const s = this.sheet; s.mesh.position.y = s.h / 2 + bob; s.tex.offset.x = Math.floor(t * s.fps) % s.frames / s.frames; return; }
-    const p = this.person!, hip = 1.62 - this.sit * 0.62; p.root.position.y = hip + 0.55 + bob;
-    for (const { hip: h, knee, s } of this.legs) { const a = Math.sin(this.walk + (s > 0 ? Math.PI : 0)) * 0.7 * v * (1 - this.sit); h.position.set(s * 0.27, hip + bob, 0); h.rotation.x = a - this.sit * 1.5; knee.rotation.x = Math.max(0, -a) + this.sit * 1.5; }
+    const p = this.person!, squat = o.squat ?? 0, stance = o.stance ?? 0, hip = 1.62 - this.sit * 0.62 - squat - (1 - Math.cos(stance)) * 1.5; p.root.position.y = hip + 0.55 + bob;
+    for (const { hip: h, knee, s } of this.legs) { const a = Math.sin(this.walk + (s > 0 ? Math.PI : 0)) * 0.7 * v * (1 - this.sit); h.position.set(s * 0.27, hip + bob, 0); h.rotation.x = a - this.sit * 1.5 - squat * 1.5; h.rotation.z = s * stance; knee.rotation.x = Math.max(0, -a) + this.sit * 1.5 + squat * 2.6; }
     if (this.crutch) { this.crutch.position.set(0.95, 0, 0.35); this.crutch.rotation.z = -0.08; }
     if (o.ticket) o = { ...o, phone: true }; if (this.held) { this.held.material = mat(o.ticket ? '#ffc929' : '#17191c'); this.held.scale.set(o.ticket ? 0.95 : 0.42, o.ticket ? 0.55 : 0.72, 0.06); }
     if (this.phone) { this.phone.visible = !!o.phone; this.phone.position.set(0, hip + 1.05, 1.02); }
@@ -152,7 +152,7 @@ export class Figure {
     if (o.pole) reach = { to: this.to.set(0.95, 3.15, 0.35), side: 1 };
     else if (o.wave) reach = { to: this.to.set(0, 5.3 + Math.sin(t * 9) * 0.25, 0.4), both: true };
     else if (o.phone) reach = { to: this.to.set(0, hip + 0.85, 0.85), both: true };
-    else if (o.hands) reach = { to: this.to.set(...o.hands), both: true };
+    else if (o.hands) reach = { to: this.to.set(...o.hands), both: true, spread: o.spread };
     else if (this.crutch && !o.sit) reach = { to: this.to.set(0.92, 2.35, 0.4), side: 1 };
     else if (o.sit) reach = { to: this.to.set(0, 1.32, 0.75), both: true };
     p.update(dt, t, { look: this.look, reach, lean: o.lean ?? 0, mood: o.mood ?? 0, open: o.asleep ? 0 : o.open ?? 0, shake: o.shake ?? 0, dizzy: o.dizzy ?? 0 });

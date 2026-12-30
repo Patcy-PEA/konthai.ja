@@ -1,8 +1,8 @@
 import { useCallback, useEffect, useRef, useState, type PointerEvent } from 'react';
 import { MuteButton } from '@seat/components/Corner.tsx';
 import { PauseDialog } from '@seat/components/PauseDialog.tsx';
-import { AUNTIE_GRUMBLES, AUNTIE_IDLE, BAND_NAME, DUO_NAMES, MAX_SCORE, PAUSE_NOTE, PUSH_LINES, RIVAL_LINES, ROUNDS, WHIFF, XL_SIGN } from '../data/gameData.ts';
-import { createGame, PUSH_CD, type GameEvent, type Shot } from '../game/engine.ts';
+import { AUNTIE_GRUMBLES, AUNTIE_IDLE, BAND_NAME, DUO_NAMES, MAX_SCORE, PAUSE_NOTE, PUSH_LINES, RIVAL_LINES, ROUNDS, SPECIALS, WHIFF, XL_SIGN } from '../data/gameData.ts';
+import { createGame, PUSH_CD, SPECIAL_USES, type GameEvent, type Shot } from '../game/engine.ts';
 import { roastFor } from '../game/roast.ts';
 import type { StageScene } from '../scene/stage.ts';
 import { duck, holdMusic, playMusic } from '../utils/music.ts';
@@ -11,14 +11,14 @@ import { PoseIcon, PushIcon } from './icons.tsx';
 
 export interface Snap { shot: Shot; photo: HTMLCanvasElement; line: string }
 export interface Result { score: number; snaps: Snap[] }
-interface Hud { round: number; score: number; left: number; hot: boolean; sign: -1 | 0 | 1; cool: boolean; posing: boolean; snap: Snap | null }
+interface Hud { round: number; score: number; left: number; hot: boolean; sign: -1 | 0 | 1; cool: boolean; posing: boolean; ult: number; snap: Snap | null }
 const pick = <T,>(a: readonly T[]) => a[Math.floor(Math.random() * a.length)];
 const LABEL = { 3: 'เป๊ะ!', 2: 'ติดเฟรม', 1: 'โดนบัง', 0: 'ไม่ติด' } as const, HITSTOP = 0.07;
 type Who = 'me' | 'auntie' | 'lens' | 'bomb' | 'guard';
 
 export function GameBoard({ scene, boost, onEnd, onRestart, onQuit }: { scene: StageScene; boost: number; onEnd: (r: Result) => void; onRestart: () => void; onQuit: () => void }) {
   const [game] = useState(() => createGame(Math.random, boost)), [names] = useState(() => pick(DUO_NAMES)), done = useRef(onEnd);
-  const [hud, setHud] = useState<Hud>({ round: 0, score: 0, left: 5, hot: false, sign: 0, cool: false, posing: false, snap: null }), [talk, setTalk] = useState({ id: 0, text: '' }), [flash, setFlash] = useState(0);
+  const [hud, setHud] = useState<Hud>({ round: 0, score: 0, left: 5, hot: false, sign: 0, cool: false, posing: false, ult: SPECIAL_USES, snap: null }), [ult, setUlt] = useState(''), [talk, setTalk] = useState({ id: 0, text: '' }), [flash, setFlash] = useState(0);
   const stage = useRef<HTMLDivElement>(null), finder = useRef<HTMLDivElement>(null), bubble = useRef<HTMLDivElement>(null), knob = useRef<HTMLElement>(null);
   const keys = useRef(new Set<string>()), stick = useRef({ id: -1, ox: 0, oy: 0, x: 0, z: 0 });
   useEffect(() => { done.current = onEnd; });
@@ -37,7 +37,7 @@ export function GameBoard({ scene, boost, onEnd, onRestart, onQuit }: { scene: S
       else if (e.type === 'push') {
         const near = e.hit[0]; scene.shove(near ? Math.sign(game.rivals.find(r => r.id === near)!.x - game.me.x) || 1 : game.me.dx || 1); if (!near) { sfx.whiff(); say('me', pick(WHIFF)); return; }
         sfx.push(); shake(1); stop = HITSTOP; const hit = e.hit.includes('auntie') ? 'auntie' : near; if (hit === 'auntie' && Math.random() < 0.55) say('auntie', pick(AUNTIE_GRUMBLES)); else say('me', pick(PUSH_LINES[hit]));
-      } else if (e.type === 'pose') sfx.pose(); else if (e.type === 'move') sfx.move(); else if (e.type === 'dash') say('lens', pick(RIVAL_LINES.lens)); else if (e.type === 'beep') sfx.beep(e.n);
+      } else if (e.type === 'pose') sfx.pose(); else if (e.type === 'special') { sfx.encore(); sfx.push(); shake(1); duck(1.2); setUlt(SPECIALS[e.n % SPECIALS.length]!); setTimeout(() => setUlt(''), 1100); } else if (e.type === 'move') sfx.move(); else if (e.type === 'dash') say('lens', pick(RIVAL_LINES.lens)); else if (e.type === 'beep') sfx.beep(e.n);
       else if (e.type === 'hazard') { sfx.alert(); if (e.kind === 'guard') say('guard', pick(RIVAL_LINES.guard)); } else if (e.type === 'bump') { sfx.bong(); shake(0.7); }
       else if (e.type === 'shutter') {
         // รูปจริงจากฉาก ณ วินาทีที่ลั่น
@@ -53,15 +53,15 @@ export function GameBoard({ scene, boost, onEnd, onRestart, onQuit }: { scene: S
       if (idle > 6 && age > 2 && game.phase === 'count' && game.rivals[0].stun <= 0) { idle = 0; if (Math.random() < 0.5 && game.rivals[2].on) say('bomb', pick(RIVAL_LINES.bomb)); else say('auntie', pick(AUNTIE_IDLE)); }
       const f = finder.current, r = scene.finder(game.c, game.mode()); if (f) { f.style.transform = `translate(${r.x}px, ${r.y}px)`; f.style.width = r.w + 'px'; f.style.height = r.h + 'px'; }
       const at = scene.mouth(who), b = bubble.current; if (at && b) { const half = (b.firstElementChild?.clientWidth ?? 0) / 2 + 8; b.style.transform = `translate(${Math.max(half, Math.min(innerWidth - half, at.x))}px, ${Math.max(150, at.y)}px)`; }
-      const h = game.hazard, next: Hud = { round: game.round, score: game.score(), left: Math.max(0, Math.ceil(game.left)), hot: game.phase === 'count' && game.left < 1.2, sign: h?.kind === 'sign' && h.on ? h.side : 0, cool: game.me.cool > 0, posing: game.me.posing > 0, snap: game.phase === 'snap' ? last : null };
-      const key = JSON.stringify([next.round, next.score, next.left, next.hot, next.sign, next.cool, next.posing, !!next.snap]); if (key !== shown) { shown = key; setHud(next); }
+      const h = game.hazard, next: Hud = { round: game.round, score: game.score(), left: Math.max(0, Math.ceil(game.left)), hot: game.phase === 'count' && game.left < 1.2, sign: h?.kind === 'sign' && h.on ? h.side : 0, cool: game.me.cool > 0, posing: game.me.posing > 0, ult: game.me.ult, snap: game.phase === 'snap' ? last : null };
+      const key = JSON.stringify([next.round, next.score, next.left, next.hot, next.sign, next.cool, next.posing, next.ult, !!next.snap]); if (key !== shown) { shown = key; setHud(next); }
     };
     if (new URLSearchParams(location.search).has('dev')) Object.assign(window, { shotGame: game, shotScene: scene });
     return () => { scene.onFrame = undefined; hush(); };
   }, [game, scene]);
 
   useEffect(() => {
-    const held = keys.current, down = (e: KeyboardEvent) => { if (pausedRef.current || e.ctrlKey || e.metaKey || e.altKey) return; if (e.code === 'Escape') { e.preventDefault(); pause(); return; } if (/^(Arrow|Space)/.test(e.code)) e.preventDefault(); if (e.repeat) return; if (e.code === 'Space') game.push(); else if (e.code === 'KeyE' || e.code.startsWith('Shift')) game.pose(); else held.add(e.code); };
+    const held = keys.current, down = (e: KeyboardEvent) => { if (pausedRef.current || e.ctrlKey || e.metaKey || e.altKey) return; if (e.code === 'Escape') { e.preventDefault(); pause(); return; } if (/^(Arrow|Space)/.test(e.code)) e.preventDefault(); if (e.repeat) return; if (e.code === 'Space') game.push(); else if (e.code === 'KeyE' || e.code.startsWith('Shift')) game.pose(); else if (e.code === 'KeyQ') game.special(); else held.add(e.code); };
     const up = (e: KeyboardEvent) => { held.delete(e.code); }, blur = () => { held.clear(); }, hide = () => { if (document.hidden) pause(); }; document.addEventListener('visibilitychange', hide); addEventListener('keydown', down); addEventListener('keyup', up); addEventListener('blur', blur);
     return () => { removeEventListener('keydown', down); removeEventListener('keyup', up); removeEventListener('blur', blur); document.removeEventListener('visibilitychange', hide); };
   }, [game, pause]);
@@ -80,6 +80,7 @@ export function GameBoard({ scene, boost, onEnd, onRestart, onQuit }: { scene: S
         <div ref={finder} className="finder" data-hot={hud.hot} hidden={!!snap}><i /><i /><i /><i /><small><b />REC</small><strong key={hud.left} className="chunky">{hud.left}</strong></div>
         <div className="xl-sign chunky" data-on={hud.sign !== 0} data-side={hud.sign || undefined} aria-hidden="true"><img src={face} alt="" /><span>{XL_SIGN}</span></div>
         <div ref={bubble} hidden={!talk.text || !!snap} className="absolute top-0 left-0" role="status"><p key={talk.id} className="talk talk-up animate-quip">{talk.text}</p></div>
+        {ult && !snap && <p className="ult-call chunky">{ult}</p>}
         {!snap && <p key={`r${hud.round}`} className="round-call chunky">{group ? 'วงเต็ม! ตามไฟไป' : hud.round === 0 ? 'แทรกกลางให้ทัน!' : `รูปที่ ${hud.round + 1}`}</p>}
       </div>
       {flash > 0 && <div key={flash} className="flash" aria-hidden="true" />}
@@ -93,6 +94,7 @@ export function GameBoard({ scene, boost, onEnd, onRestart, onQuit }: { scene: S
         </div>
       </header>
       <button type="button" aria-label="พักเกม หรือออกจากเกม" onClick={pause} className="shot-pause"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 4h4.500v16H6zM13.500 4H18v16h-4.500z" /></svg></button>
+      <button type="button" {...act(() => game.special())} disabled={hud.ult === 0} className="ult-btn"><b>ไม้ตายบังป้า</b><i>×{hud.ult}</i><kbd>Q</kbd></button>
       <footer data-inset="bottom" className="shot-deck">
         <div className="joy" aria-hidden="true"><i ref={knob} /><small>ลากเดิน</small><kbd>WASD</kbd></div>
         <button type="button" {...act(() => game.pose())} data-hot={hud.hot && !hud.posing && !snap} className="key key-round key-pose"><PoseIcon /><b>โพสท่า!</b><kbd>E</kbd></button>

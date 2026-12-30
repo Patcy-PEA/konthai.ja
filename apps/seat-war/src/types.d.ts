@@ -9,7 +9,7 @@ declare module '@dolls' {
     eyes: { e: Mesh; p: Mesh; s: number }[];
     arms: { hand: Object3D }[];
     rest(side: number, out: Vector3): Vector3;
-    update(dt: number, t: number, o: { look: Vector3; reach?: { to: Vector3; side?: number; both?: boolean }; lean?: number; mood?: number; open?: number; speed?: number; shake?: number; dizzy?: number }): void;
+    update(dt: number, t: number, o: { look: Vector3; reach?: { to: Vector3; side?: number; both?: boolean; spread?: number }; lean?: number; mood?: number; open?: number; speed?: number; shake?: number; dizzy?: number }): void;
   }
 }
 declare module '@rounded' {

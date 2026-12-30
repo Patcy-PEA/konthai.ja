@@ -6,7 +6,9 @@ export const HOW_TO: { icon: 'run' | 'push' | 'pose' | 'snap'; what: string; why
   { icon: 'pose', what: 'โพสท่า', why: 'ให้ทันชัตเตอร์' }, { icon: 'snap', what: 'แชะ!', why: '7 รูป 7 รอบ' },
 ];
 export const PAUSE_NOTE = 'เมนยืนยิ้มค้างรออยู่';
-export const HOW_NOTE = 'วงเต็มมาเมื่อไร วิ่งตามสปอตไลต์';
+export const HOW_NOTE = 'วงเต็มวิ่งตามไฟ · ป้าดื้อนักใช้ไม้ตาย';
+/** ท่าไม้ตาย วนตามลำดับที่กด กวาดทุกคนที่บังออกจากเฟรม */
+export const SPECIALS = ['ย่อชูสองนิ้ว สะท้านด้อม!', 'ชี้ฟ้าท้าป้า!', 'ปลาดาวบังป้า!'];
 
 // ---------- จังหวะและความยาก ----------
 export type Mode = 'duo' | 'group';
@@ -102,6 +104,6 @@ export const TITLES: { min: number; name: string; stamp: string; mood: 'proud' |
   { min: -99, name: 'ผู้ประสบภัยจากป้ายไฟป้า', stamp: 'โดนครอป', mood: 'cry', lines: ['ขอไว้อาลัยแด่ค่าบัตร กับหัวเข่าสองข้าง', 'กลับบ้านไปพร้อมรูปป้า 7 ใบ'] },
 ];
 export const titleFor = (score: number) => TITLES.find(t => score >= t.min)!;
-export const DEFAULT_NAME = 'ติ่งผู้กล้า', SIGNED = 'คณะกรรมการหน้าเวที', SEAL = 'ป้าเซ็น\nกำกับ';
+export const DEFAULT_NAME = 'ติ่งผู้กล้า', SIGNED = 'คณะกรรมการหน้าไหว้หลังหลอก', SEAL = 'ป้าเซ็น\nกำกับ';
 export const SHARE = (name: string, title: string, score: number, duo: number, group: number, url: string) =>
   `อยากถ่ายรูปกับเมนเท่านั้น!\n${name} ได้ฉายา: ${title}\nคะแนน ${score}/${MAX_SCORE}\nประกบคู่สำเร็จ ${duo}/5 รอบ ติดเฟรมวงเต็ม ${group}/2 รอบ\nมาเบียดป้ากัน ${url}`;

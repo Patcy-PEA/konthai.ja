@@ -3,7 +3,7 @@ import * as THREE from 'three';
 import { mat } from '@dolls';
 import { Figure, part, type Pose } from '@seat/scene/figure.ts';
 import { BACKDROP, FAN_SIGNS, SPRINT_TIME, type ActorId, type Cell, type Mode as ShotMode } from '../data/gameData.ts';
-import { HALF, LENS, STAR_AT, type Game, type Rival } from '../game/engine.ts';
+import { HALF, LENS, STAR_AT, type Game, type Rival, SPECIAL_USES } from '../game/engine.ts';
 import { Actor, ball, board, fanBoard, cone, cube, cyl } from './actor.ts';
 
 /** taps/เกจ เป็นของหน้าจอวิ่ง ฉากแค่อ่าน */
@@ -132,9 +132,10 @@ export class StageScene {
       this.put(ids[i], dt, { x: g.c + o, z: 0, y: mode === 'group' && !ready ? Math.abs(Math.sin(t * 6 + i)) * 0.16 : 0, speed: 14, turn: moving ? Math.sign(g.to - g.c) * 0.8 : 0, look: ready ? lens : V(g.c + Math.sin(t + i) * 4, 3.2, 9), roll: mode === 'group' && !ready ? Math.sin(t * 6) * 0.1 : 0, ...(shocked ? { open: 1, mood: -0.8, hands: [0, 3.3, 0.7] as [number, number, number] } : ready ? pose : { wave: mode === 'duo' && i === 0 && g.left > 3.5 }) }, c); });
     // เรา
     const p = POSES[(me.pose + 4) % POSES.length], posing = me.posing > 0, run = Math.abs(me.dx) > 0.1; let pose: Partial<Pose> = { turn: me.dx * 1.1, lean: run ? 0.18 : 0, look: posing || !run ? lens : V(me.x + me.dx * 6, 3, me.z), mood: 0.2 }, cell: Cell = run ? (Math.sin(t * 16) > 0 ? 'run1' : 'run2') : 'pant';
-    if (posing) { pose = { ...p.pose, look: lens }; cell = p.cell; } else if (shot) { const sad = shot.total === 0; pose = sad ? { hands: [0, 3.4, 0.6], mood: -1, open: 1, look: lens } : { look: lens, open: 0.6 }; cell = sad ? 'blocked' : shot.total >= 3 ? 'smile' : 'pant'; }
+    const big: [Cell, Partial<Pose>][] = [['peace', { squat: 0.5, stance: 0.42, hands: [0, 3.2, 0.8], spread: 1.15, open: 0.8 }], ['point', { squat: 0.3, stance: 0.55, hands: [1.5, 4.5, 0.5], spread: 0.45, roll: -0.2, open: 0.9 }], ['spot', { stance: 0.6, y: 0.3, hands: [0, 4.4, 0.5], spread: 1.9, open: 1 }]];
+    if (posing && me.big) { const [c, b] = big[(SPECIAL_USES - me.ult - 1) % big.length]!; pose = { ...b, look: lens, mood: 1, speed: 40 }; cell = c; } else if (posing) { pose = { ...p.pose, look: lens }; cell = p.cell; } else if (shot) { const sad = shot.total === 0; pose = sad ? { hands: [0, 3.4, 0.6], mood: -1, open: 1, look: lens } : { look: lens, open: 0.6 }; cell = sad ? 'blocked' : shot.total >= 3 ? 'smile' : 'pant'; }
     if (this.push > 0) { pose = { hands: [this.pushAt * 1.3, 2.3, 0.8], roll: -this.pushAt * 0.28, turn: this.pushAt * 0.9, look: V(me.x + this.pushAt * 5, 3, me.z), mood: 1 }; cell = 'push'; } if (me.stun > 0) { pose = { roll: 0.4, dizzy: 1, open: 1 }; cell = 'knocked'; }
-    this.put('me', dt, { x: me.x, z: me.z, speed: 40, ...pose }, cell); this.heart.visible = posing && !!p.heart && this.push <= 0; const m = this.actors.get('me')!, top = m.fig.headY(); this.heart.position.set(me.x, (p.pose.hands?.[1] ?? 3) * 0.8 + 0.5, me.z + 0.95); this.heart.scale.setScalar(1.3 + Math.sin(t * 10) * 0.2);
+    this.put('me', dt, { x: me.x, z: me.z, speed: 40, ...pose }, cell); this.heart.visible = posing && !me.big && !!p.heart && this.push <= 0; const m = this.actors.get('me')!, top = m.fig.headY(); this.heart.position.set(me.x, (p.pose.hands?.[1] ?? 3) * 0.8 + 0.5, me.z + 0.95); this.heart.scale.setScalar(1.3 + Math.sin(t * 10) * 0.2);
     this.arrow.position.set(me.x, top + 0.75 + Math.sin(t * 6) * 0.1, me.z); this.arrow.visible = !posing;
     for (const r of g.rivals) if (r.on) this.drawRival(dt, r, me, lens, !!shot);
     const h = g.hazard; if (h?.kind === 'guard' && h.on) { this.guard.root.visible = true; this.guard.update(dt, t, { x: h.x, z: h.z, speed: 60, turn: h.dir * 1.3, look: V(h.x + h.dir * 5, 3, h.z), hands: [0, 2.6, 1], mood: 0.8 }); }

@@ -4,7 +4,7 @@ import { ROUNDS, SNAP_TIME, SPRINT_BUFF, type Mode } from '../data/gameData.ts';
 
 export const LENS = 12, FIELD = { x: 5.7, z: 5.4 }, HALF: Record<Mode, number> = { duo: 2.7, group: 4.3 };
 export const STAR_AT: Record<Mode, number[]> = { duo: [-1.35, 1.35], group: [-3.2, -1.35, 1.35, 3.2] };
-export const PUSH_CD = 1, PUSH_REACH = 1.9, POSE_TIME = 1.2, BEAM = 1.25, NEAR = 0.75, CENTER = 0.45;
+export const SPECIAL_USES = 2, SPECIAL_TIME = 2.2, PUSH_CD = 1, PUSH_REACH = 1.9, POSE_TIME = 1.2, BEAM = 1.25, NEAR = 0.75, CENTER = 0.45;
 const SIDES = [-2.4, 0, 2.4], SPEED = 5.2, ME_R = 0.42;
 
 export type RivalId = 'auntie' | 'lens' | 'bomb';
@@ -13,13 +13,13 @@ export interface Rival extends Body { id: RivalId; /** ครึ่งควา�
 export type Fault = '' | 'out' | 'hidden' | 'partial' | 'dark';
 export interface Shot { round: number; mode: Mode; base: 0 | 1 | 2 | 3; bonus: boolean; penalty: boolean; total: number; posed: boolean; cover: number; by: RivalId | 'guard' | null; fault: Fault }
 export type Hazard = { kind: 'sign'; side: -1 | 1; on: boolean } | { kind: 'guard'; dir: -1 | 1; x: number; z: number; on: boolean };
-export type GameEvent = { type: 'round'; mode: Mode } | { type: 'push'; hit: RivalId[] } | { type: 'pose' } | { type: 'bump'; by: 'guard' } | { type: 'move' } | { type: 'dash' } | { type: 'hazard'; kind: Hazard['kind'] } | { type: 'beep'; n: number } | { type: 'shutter'; shot: Shot } | { type: 'end' };
+export type GameEvent = { type: 'round'; mode: Mode } | { type: 'push'; hit: RivalId[] } | { type: 'pose' } | { type: 'special'; n: number; hit: RivalId[] } | { type: 'bump'; by: 'guard' } | { type: 'move' } | { type: 'dash' } | { type: 'hazard'; kind: Hazard['kind'] } | { type: 'beep'; n: number } | { type: 'shutter'; shot: Shot } | { type: 'end' };
 
 export interface Game {
-  readonly me: Body & { pose: number; posing: number; cool: number; dx: number }; readonly rivals: Rival[]; readonly shots: Shot[];
+  readonly me: Body & { pose: number; posing: number; cool: number; dx: number; /** ไม้ตายที่เหลือ */ ult: number; /** กำลังโพสไม้ตาย */ big: boolean }; readonly rivals: Rival[]; readonly shots: Shot[];
   round: number; phase: 'count' | 'snap' | 'done'; left: number; /** จุดกลางเฟรมตอนนี้ และที่กำลังจะย้ายไป */ c: number; to: number; beam: number; hazard: Hazard | null; swapped: boolean;
   mode(): Mode; stars(): number[]; score(): number;
-  push(): void; pose(): void; tick(dt: number, dir: { x: number; z: number }): void; drain(): GameEvent[];
+  push(): void; pose(): void; special(): void; tick(dt: number, dir: { x: number; z: number }): void; drain(): GameEvent[];
 }
 
 const clamp = (n: number, a: number, b: number) => Math.max(a, Math.min(b, n));
@@ -53,7 +53,7 @@ export function createGame(rng: () => number = Math.random, boost = 0): Game {
   const cfg = () => ROUNDS[g.round];
 
   const g: Game = {
-    me: { ...body(0, 4.6), pose: 0, posing: 0, cool: 0, dx: 0 },
+    me: { ...body(0, 4.6), pose: 0, posing: 0, cool: 0, dx: 0, ult: SPECIAL_USES, big: false },
     rivals: [{ ...body(-4.6, 3), id: 'auntie', half: 0.95, on: true, up: false }, { ...body(5.2, 2.6), id: 'lens', half: 0.5, on: false, up: false }, { ...body(-5.2, 4.4), id: 'bomb', half: 0.6, on: false, up: false }],
     shots: [], round: 0, phase: 'count', left: ROUNDS[0].time, c: 0, to: 0, beam: 0, hazard: null, swapped: false,
     mode: () => cfg().mode, stars: () => STAR_AT[cfg().mode].map(o => g.c + o), score: () => g.shots.reduce((n, s) => n + s.total, 0),
@@ -66,7 +66,12 @@ export function createGame(rng: () => number = Math.random, boost = 0): Game {
       }
       emit({ type: 'push', hit: hit.map(r => r.id) });
     },
-    pose() { const { me } = g; if (g.phase !== 'count' || me.stun > 0) return; me.pose++; me.posing = POSE_TIME; emit({ type: 'pose' }); },
+    pose() { const { me } = g; if (g.phase !== 'count' || me.stun > 0) return; me.pose++; me.big = false; me.posing = POSE_TIME; emit({ type: 'pose' }); },
+    special() {
+      const { me } = g; if (g.phase !== 'count' || me.stun > 0 || me.ult <= 0 || (me.big && me.posing > 0)) return; me.ult--; me.big = true; me.posing = SPECIAL_TIME;
+      const hit = g.rivals.filter(r => r.on); for (const r of hit) { const side = Math.sign(r.x - me.x) || 1; r.vx = side * 16; r.vz = 3; r.stun = 2.4; r.up = false; }
+      emit({ type: 'special', n: SPECIAL_USES - me.ult - 1, hit: hit.map(r => r.id) });
+    },
     tick(dt, dir) {
       if (g.phase === 'done') return;
       g.left -= dt;

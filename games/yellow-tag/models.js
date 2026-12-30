@@ -214,7 +214,7 @@ export class Person {
     this.hurt = Math.max(0, this.hurt - dt);
     for (const a of this.arms) {
       a.mark.visible = this.hurt > 0;
-      if (reach && (reach.side === a.s || reach.both)) { a.goal.copy(reach.to).sub(r.position); if (reach.both) a.goal.x += a.s * 0.25; } else this.rest(a.s, a.goal);
+      if (reach && (reach.side === a.s || reach.both)) { a.goal.copy(reach.to).sub(r.position); if (reach.both) a.goal.x += a.s * (reach.spread ?? 0.25); } else this.rest(a.s, a.goal);
       if (shake) { a.goal.x += Math.sin(t * 47 + this.seed) * 0.05 * shake; a.goal.y += Math.sin(t * 39 + a.s) * 0.05 * shake; }
       a.pos.lerp(a.goal, k(speed));
       const sh = a.sh.position.set(a.s * 0.56 * this.fat, 1.2, 0).applyMatrix4(this.body.matrix);

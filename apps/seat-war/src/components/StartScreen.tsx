@@ -17,7 +17,7 @@ export function StartScreen({ scene, level, onReset, onPlay }: { scene: TrainSce
         <h1 className="chunky mt-2 -rotate-2 text-[clamp(2.7rem,14vw,5rem)] leading-[1.12] text-gold [@media(max-height:520px)]:text-[2.2rem]">
           <span className="inline-block">{BRAND.title[0]}</span><span className="inline-block text-white [--stroke:0.18em]">{BRAND.title[1]}</span>
         </h1>
-        <AlbumButton className="album-open" />{level > 1 && <button type="button" className="album-open" onClick={onReset}>กลับไปด่าน 1</button>}
+        {level > 1 && <button type="button" className="album-open" onClick={onReset}>กลับไปด่าน 1</button>}
       </header>
       <section data-inset="bottom" className="how absolute" aria-label="วิธีเล่น">
         <ol>
@@ -27,6 +27,7 @@ export function StartScreen({ scene, level, onReset, onPlay }: { scene: TrainSce
       </section>
       <HubLink compact />
       <MuteButton className="float-mute right" />
+      <AlbumButton className="float-mute right album-icon" icon />
       <PlayButton onClick={onPlay}>{level > 1 ? `เริ่มด่าน ${level}` : 'เริ่มเลย'}</PlayButton>
     </>
   );

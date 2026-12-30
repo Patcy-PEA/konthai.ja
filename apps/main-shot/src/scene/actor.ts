@@ -16,9 +16,9 @@ const idol = (hair: string, cloth: string, trim: string, skin = '#f3cdb0', style
   for (let i = 0; i < 7; i++) part(b, ball, trim, [-0.36 + (i * 0.29) % 0.75, 0.25 + (i * 0.37) % 0.8, 0.5], 0.045);
 } });
 Object.assign(LOOK, {
-  // ตัวเอก: สาวเก๋สายคอนเสิร์ต คาดผมกับเสื้อแขนยาวเขียวนีออน เกาะอกดำ กระเป๋าน้ำตาล
-  fangirl: { skin: '#f4cfb4', cloth: () => mat('#b8f23a', { roughness: 0.7 }), fat: 0.86, extra(h: THREE.Group, b: THREE.Group) {
-    const hair = '#4a2a20', band = '#b8f23a';
+  // ตัวเอก: สาวเก๋สายคอนเสิร์ต คาดผมกับเสื้อแขนยาวสีฟ้า เกาะอกดำ กระเป๋าน้ำตาล
+  fangirl: { skin: '#f4cfb4', cloth: () => mat('#4cc3ff', { roughness: 0.7 }), fat: 0.86, extra(h: THREE.Group, b: THREE.Group) {
+    const hair = '#4a2a20', band = '#4cc3ff';
     part(h, ball, hair, [0, 0.19, -0.1], [0.59, 0.52, 0.54]); part(h, ball, hair, [0, -0.35, -0.38], [0.52, 0.85, 0.24]);
     [-1, 1].forEach(s => { part(h, ball, hair, [s * 0.49, -0.42, 0.04], [0.15, 0.74, 0.2]); part(h, ball, '#ff9fb0', [s * 0.31, -0.14, 0.43], [0.11, 0.065, 0.04]); part(h, ball, '#ffe27a', [s * 0.57, -0.24, 0.1], 0.065); });
     part(h, new THREE.TorusGeometry(1, 0.09, 8, 28, Math.PI), band, [0, 0.14, 0.1], [0.6, 0.58, 0.9]); part(h, ball, '#d9506a', [0, -0.27, 0.515], [0.11, 0.045, 0.04]);

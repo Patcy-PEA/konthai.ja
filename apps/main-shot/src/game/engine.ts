@@ -1,6 +1,6 @@
 // กติกาล้วนๆ ไม่แตะหน้าจอ ทดสอบได้ด้วย npm test ที่ root
 // แกน x ซ้าย-ขวา, z ยิ่งมากยิ่งใกล้กล้อง ดารายืนที่ z = 0 หันหน้าหากล้องที่ z = LENS
-import { ROUNDS, SHOO_PER_ULT, ULT_MAX, THANK_REACH, SNAP_TIME, SPRINT_BUFF, type Mode } from '../data/gameData.ts';
+import { ROUNDS, SHOO_PER_ULT, ULT_MAX, THANK_REACH, PASS_MIN, HEARTS, SNAP_TIME, SPRINT_BUFF, type Mode } from '../data/gameData.ts';
 
 export const LENS = 12, FIELD = { x: 5.7, z: 5.4 }, HALF: Record<Mode, number> = { duo: 2.7, group: 4.3 };
 export const STAR_AT: Record<Mode, number[]> = { duo: [-1.35, 1.35], group: [-3.2, -1.35, 1.35, 3.2] };
@@ -19,7 +19,7 @@ export type GameEvent = { type: 'round'; mode: Mode } | { type: 'push'; hit: Riv
 export interface Game {
   readonly me: Body & { pose: number; posing: number; cool: number; dx: number; /** ไม้ตายที่เหลือ */ ult: number; /** กำลังโพสไม้ตาย */ big: boolean; /** ใช้ไม้ตายไปกี่ครั้ง */ used: number; /** ป้าที่ผลักกระเด็นสะสม */ shooed: number }; readonly rivals: Rival[]; readonly shots: Shot[];
   round: number; phase: 'count' | 'snap' | 'done'; left: number; /** จุดกลางเฟรมตอนนี้ และที่กำลังจะย้ายไป */ c: number; to: number; beam: number; hazard: Hazard | null; swapped: boolean;
-  mode(): Mode; stars(): number[]; score(): number; /** แต้มขอบคุณ staff */ bonus: number; thanked: boolean; canThank(): boolean; thank(): void;
+  mode(): Mode; stars(): number[]; score(): number; /** แต้มขอบคุณ staff */ bonus: number; thanked: boolean; canThank(): boolean; thank(): void; /** พลาดได้อีกกี่รูป */ hearts: number;
   push(): void; pose(): void; special(): void; tick(dt: number, dir: { x: number; z: number }): void; drain(): GameEvent[];
 }
 
@@ -47,14 +47,14 @@ export function judge(g: Pick<Game, 'me' | 'rivals' | 'c' | 'beam' | 'hazard' | 
   return { round: g.round, mode, base, bonus, penalty, total: Math.max(0, base + (bonus ? 1 : 0) - (penalty ? 1 : 0)), posed, cover, by, fault };
 }
 
-export function createGame(rng: () => number = Math.random, boost = 0): Game {
+export function createGame(rng: () => number = Math.random, boost = 0, hearts = HEARTS): Game {
   let events: GameEvent[] = [], beamTo = 0, moved = false, dashed = false, beeped = 9, hazardSeed = rng() < 0.5;
   const emit = (e: GameEvent) => { events.push(e); }, pick = <T,>(a: T[]) => a[Math.floor(rng() * a.length)];
   const body = (x: number, z: number): Body => ({ x, z, vx: 0, vz: 0, stun: 0 });
   const cfg = () => ROUNDS[g.round];
 
   const g: Game = {
-    me: { ...body(0, 4.6), pose: 0, posing: 0, cool: 0, dx: 0, ult: SPECIAL_USES, big: false, used: 0, shooed: 0 }, bonus: 0, thanked: false,
+    me: { ...body(0, 4.6), pose: 0, posing: 0, cool: 0, dx: 0, ult: SPECIAL_USES, big: false, used: 0, shooed: 0 }, bonus: 0, thanked: false, hearts,
     rivals: [{ ...body(-4.6, 3), id: 'auntie', half: 0.95, on: true, up: false }, { ...body(5.2, 2.6), id: 'lens', half: 0.5, on: false, up: false }, { ...body(-5.2, 4.4), id: 'bomb', half: 0.6, on: false, up: false },
       { ...body(4.8, 4), id: 'auntie2', half: 0.8, on: false, up: false }, { ...body(-5.4, 2), id: 'auntie3', half: 0.8, on: false, up: false }, { ...body(5.6, 1), id: 'staff', half: 0.5, on: false, up: false }],
     shots: [], round: 0, phase: 'count', left: ROUNDS[0].time, c: 0, to: 0, beam: 0, hazard: null, swapped: false,
@@ -82,7 +82,7 @@ export function createGame(rng: () => number = Math.random, boost = 0): Game {
     tick(dt, dir) {
       if (g.phase === 'done') return;
       g.left -= dt;
-      if (g.phase === 'snap') { if (g.left <= 0) { if (g.round === ROUNDS.length - 1) { g.phase = 'done'; emit({ type: 'end' }); } else next(); } return; }
+      if (g.phase === 'snap') { if (g.left <= 0) { if (g.hearts <= 0 || g.round === ROUNDS.length - 1) { g.phase = 'done'; emit({ type: 'end' }); } else next(); } return; }
       const { me } = g, r = cfg(), len = Math.hypot(dir.x, dir.z), m = len > 1 ? 1 / len : 1;
       me.cool = Math.max(0, me.cool - dt); me.posing = Math.max(0, me.posing - dt);
       const speed = SPEED * (g.round === 0 ? 1 + SPRINT_BUFF * boost : 1) * (me.posing > 0 ? 0.35 : 1);
@@ -93,7 +93,7 @@ export function createGame(rng: () => number = Math.random, boost = 0): Game {
       if (r.mode === 'group') { const k = clamp((g.left - 1) / 0.9, 0, 1), sweep = Math.sin((r.time - g.left) * 2.3) * 3.2; const want = beamTo * (1 - k) + sweep * k; g.beam += clamp(want - g.beam, -9 * dt, 9 * dt); }
       hazard(dt); g.rivals.forEach(v => { if (v.on) think(v, dt); }); for (const b of [me, ...g.rivals]) slide(b, dt); collide();
       const n = Math.ceil(g.left); if (n <= 3 && n >= 1 && n < beeped) { beeped = n; emit({ type: 'beep', n }); }
-      if (g.left <= 0) { const shot = judge(g, g.stars(), r.mode); g.shots.push(shot); g.phase = 'snap'; g.left = SNAP_TIME; emit({ type: 'shutter', shot }); }
+      if (g.left <= 0) { const shot = judge(g, g.stars(), r.mode); g.shots.push(shot); if (shot.total < PASS_MIN) g.hearts--; g.phase = 'snap'; g.left = SNAP_TIME; emit({ type: 'shutter', shot }); }
     },
     drain() { const e = events; events = []; return e; },
   };

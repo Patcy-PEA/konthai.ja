@@ -7,7 +7,7 @@ const seeded = (s = 1) => () => ((s = Math.imul(s ^ (s >>> 15), 1 | s) + 0x6D2B7
 const still = { x: 0, z: 0 };
 /** จัดฉากหนึ่งรูปเอง: เราอยู่ (x, z) มีป้าหรือไม่ */
 const snap = (x, z, { mode = 'duo', posed = true, auntie, beam = 0, c = 0 } = {}) => judge({ me: { x, z, vx: 0, vz: 0, stun: 0, pose: 0, posing: posed ? 1 : 0, cool: 0, dx: 0 }, rivals: auntie ? [{ id: 'auntie', half: 0.95, on: true, up: true, vx: 0, vz: 0, stun: 0, ...auntie }] : [], c, beam, hazard: null, round: 0 }, STAR_AT[mode].map(o => c + o), mode);
-const play = (seed, brain) => { const g = createGame(seeded(seed)); for (let i = 0; i < 60 * 90 && g.phase !== 'done'; i++) { g.tick(1 / 60, brain(g, i / 60) ?? still); g.drain(); } assert.equal(g.phase, 'done'); return g; };
+const play = (seed, brain) => { const g = createGame(seeded(seed), 0, Infinity); for (let i = 0; i < 60 * 90 && g.phase !== 'done'; i++) { g.tick(1 / 60, brain(g, i / 60) ?? still); g.drain(); } assert.equal(g.phase, 'done'); return g; };
 const mean = a => a.reduce((x, y) => x + y, 0) / a.length, seeds = Array.from({ length: 60 }, (_, i) => i + 1);
 
 /** คนเล่นรู้เรื่อง: วิ่งเข้าจุด เบียดคนที่บัง โพสตอนใกล้ลั่น (ช้ากว่าคนจริงนิดๆ: ตัดสินใจทุก 0.25 วิ) */
@@ -57,7 +57,7 @@ test('ไม้ตายกวาดคนบังออกไป และใ�
 });
 
 test('รอบท้ายมีแก๊งป้ากับ staff และ staff ดันเราออกจากเฟรม', async () => {
-  const { createGame } = await import('../apps/main-shot/src/game/engine.ts'), g = createGame(() => 0.5);
+  const { createGame } = await import('../apps/main-shot/src/game/engine.ts'), g = createGame(() => 0.5, 0, Infinity);
   const on = () => g.rivals.filter(r => r.on).map(r => r.id);
   while (g.round < 7) g.tick(0.05, { x: 0, z: 0 });
   assert.deepEqual(on(), ['auntie', 'lens', 'bomb', 'auntie2', 'auntie3', 'staff']);
@@ -66,10 +66,15 @@ test('รอบท้ายมีแก๊งป้ากับ staff และ 
 });
 
 test('ไล่ป้าครบ 3 ครั้งได้ไม้ตายเพิ่ม และขอบคุณ staff ใกล้ๆ ได้โบนัสรอบละครั้ง', async () => {
-  const { createGame } = await import('../apps/main-shot/src/game/engine.ts'), g = createGame(() => 0.5), a = g.rivals[0], still = { x: 0, z: 0 };
+  const { createGame } = await import('../apps/main-shot/src/game/engine.ts'), g = createGame(() => 0.5, 0, Infinity), a = g.rivals[0], still = { x: 0, z: 0 };
   for (let i = 0; i < 3; i++) { g.me.cool = 0; g.me.stun = 0; a.x = g.me.x + 0.2; a.z = g.me.z - 0.5; g.push(); }
   assert.equal(g.me.ult, 3); assert.ok(g.drain().some(e => e.type === 'unlock'));
   while (g.round < 6) g.tick(0.05, still);
   const s = g.rivals.find(r => r.id === 'staff'); g.me.stun = 0; s.x = g.me.x + 4; s.z = g.me.z; g.thank(); assert.equal(g.bonus, 0);
   s.x = g.me.x + 1; const before = g.score(); g.thank(); g.thank(); assert.deepEqual([g.bonus, g.score() - before], [1, 1]);
+});
+
+test('พลาดครบ 3 รูปจบเกม', () => {
+  const g = createGame(seeded(3)); for (let i = 0; i < 60 * 90 && g.phase !== 'done'; i++) { g.me.x = -5.7; g.me.z = 5.4; g.tick(1 / 60, still); g.drain(); }
+  assert.deepEqual([g.phase, g.hearts, g.shots.length], ['done', 0, 3]);
 });

@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState, type PointerEvent } from 'react';
 import { MuteButton } from '@seat/components/Corner.tsx';
 import { PauseDialog } from '@seat/components/PauseDialog.tsx';
-import { AUNTIE_GRUMBLES, AUNTIE_IDLE, BAND_NAME, DUO_NAMES, MAX_SCORE, PAUSE_NOTE, POSE_TEASE, THANKS, THANK_REPLY, PUSH_LINES, RIVAL_LINES, ROUNDS, SPECIALS, WHIFF, XL_SIGN } from '../data/gameData.ts';
+import { AUNTIE_GRUMBLES, AUNTIE_IDLE, BAND_NAME, DUO_NAMES, HEARTS, MAX_SCORE, PASS_MIN, PAUSE_NOTE, POSE_TEASE, THANKS, THANK_REPLY, PUSH_LINES, RIVAL_LINES, ROUNDS, SPECIALS, WHIFF, XL_SIGN } from '../data/gameData.ts';
 import { createGame, isAunt, PUSH_CD, SPECIAL_USES, type GameEvent, type Shot } from '../game/engine.ts';
 import { roastFor } from '../game/roast.ts';
 import type { StageScene } from '../scene/stage.ts';
@@ -11,7 +11,7 @@ import { PoseIcon, PushIcon } from './icons.tsx';
 
 export interface Snap { shot: Shot; photo: HTMLCanvasElement; line: string }
 export interface Result { score: number; snaps: Snap[] }
-interface Hud { round: number; score: number; left: number; hot: boolean; sign: -1 | 0 | 1; warn: -1 | 0 | 1; thank: 0 | 1 | 2; cool: boolean; posing: boolean; ult: number; snap: Snap | null }
+interface Hud { round: number; score: number; left: number; hot: boolean; sign: -1 | 0 | 1; warn: -1 | 0 | 1; thank: 0 | 1 | 2; hearts: number; cool: boolean; posing: boolean; ult: number; snap: Snap | null }
 const pick = <T,>(a: readonly T[]) => a[Math.floor(Math.random() * a.length)];
 const LABEL = { 3: 'เป๊ะ!', 2: 'ติดเฟรม', 1: 'โดนบัง', 0: 'ไม่ติด' } as const, HITSTOP = 0.07;
 type Who = 'me' | 'auntie' | 'auntie2' | 'auntie3' | 'staff' | 'lens' | 'bomb' | 'guard';
@@ -19,7 +19,7 @@ type Who = 'me' | 'auntie' | 'auntie2' | 'auntie3' | 'staff' | 'lens' | 'bomb' |
 export function GameBoard({ scene, boost, onEnd, onRestart, onQuit }: { scene: StageScene; boost: number; onEnd: (r: Result) => void; onRestart: () => void; onQuit: () => void }) {
   const [game] = useState(() => createGame(Math.random, boost)), [names] = useState(() => pick(DUO_NAMES)), done = useRef(onEnd);
   const thanks = useRef<HTMLButtonElement>(null);
-  const [hud, setHud] = useState<Hud>({ round: 0, score: 0, left: 5, hot: false, sign: 0, warn: 0, thank: 0, cool: false, posing: false, ult: SPECIAL_USES, snap: null }), [ult, setUlt] = useState(''), [talk, setTalk] = useState({ id: 0, text: '' }), [flash, setFlash] = useState(0);
+  const [hud, setHud] = useState<Hud>({ round: 0, score: 0, left: 5, hot: false, sign: 0, warn: 0, thank: 0, hearts: HEARTS, cool: false, posing: false, ult: SPECIAL_USES, snap: null }), [ult, setUlt] = useState(''), [talk, setTalk] = useState({ id: 0, text: '' }), [flash, setFlash] = useState(0);
   const stage = useRef<HTMLDivElement>(null), finder = useRef<HTMLDivElement>(null), bubble = useRef<HTMLDivElement>(null), knob = useRef<HTMLElement>(null);
   const keys = useRef(new Set<string>()), stick = useRef({ id: -1, ox: 0, oy: 0, x: 0, z: 0 });
   useEffect(() => { done.current = onEnd; });
@@ -55,8 +55,8 @@ export function GameBoard({ scene, boost, onEnd, onRestart, onQuit }: { scene: S
       const f = finder.current, r = scene.finder(game.c, game.mode()); if (f) { f.style.transform = `translate(${r.x}px, ${r.y}px)`; f.style.width = r.w + 'px'; f.style.height = r.h + 'px'; }
       const at = scene.mouth(who), b = bubble.current; if (at && b) { const half = (b.firstElementChild?.clientWidth ?? 0) / 2 + 8; b.style.transform = `translate(${Math.max(half, Math.min(innerWidth - half, at.x))}px, ${Math.max(150, at.y)}px)`; }
       const tb = thanks.current, head = tb && scene.mouth('staff'); if (tb && head) { const half = tb.offsetWidth / 2 + 8; tb.style.transform = `translate(${Math.max(half, Math.min(innerWidth - half, head.x))}px, ${Math.max(190, Math.min(innerHeight - 240, head.y - 8))}px) translate(-50%, -100%)`; }
-      const h = game.hazard, next: Hud = { round: game.round, score: game.score(), left: Math.max(0, Math.ceil(game.left)), hot: game.phase === 'count' && game.left < 1.2, sign: h?.kind === 'sign' && h.on ? h.side : 0, warn: h?.kind === 'sign' && game.phase === 'count' && game.left >= 3.5 && game.left < 4.5 ? h.side : 0, cool: game.me.cool > 0, posing: game.me.posing > 0, ult: game.me.ult, thank: game.phase === 'count' && !game.thanked && game.rivals.some(r => r.id === 'staff' && r.on) ? (game.canThank() ? 2 : 1) : 0, snap: game.phase === 'snap' ? last : null };
-      const key = JSON.stringify([next.round, next.score, next.left, next.hot, next.sign, next.cool, next.posing, next.ult, next.thank, !!next.snap]); if (key !== shown) { shown = key; setHud(next); }
+      const h = game.hazard, next: Hud = { round: game.round, score: game.score(), left: Math.max(0, Math.ceil(game.left)), hot: game.phase === 'count' && game.left < 1.2, sign: h?.kind === 'sign' && h.on ? h.side : 0, warn: h?.kind === 'sign' && game.phase === 'count' && game.left >= 3.5 && game.left < 4.5 ? h.side : 0, cool: game.me.cool > 0, posing: game.me.posing > 0, ult: game.me.ult, hearts: game.hearts, thank: game.phase === 'count' && !game.thanked && game.rivals.some(r => r.id === 'staff' && r.on) ? (game.canThank() ? 2 : 1) : 0, snap: game.phase === 'snap' ? last : null };
+      const key = JSON.stringify([next.round, next.score, next.left, next.hot, next.sign, next.cool, next.posing, next.ult, next.thank, next.hearts, !!next.snap]); if (key !== shown) { shown = key; setHud(next); }
     };
     if (new URLSearchParams(location.search).has('dev')) Object.assign(window, { shotGame: game, shotScene: scene });
     return () => { scene.onFrame = undefined; hush(); };
@@ -90,7 +90,7 @@ export function GameBoard({ scene, boost, onEnd, onRestart, onQuit }: { scene: S
       {snap && <Polaroid key={hud.round} snap={snap} />}
       <header data-inset="top" className="pointer-events-none absolute inset-x-0 top-0 z-20 mx-auto max-w-[760px] px-2.5 pt-[max(10px,env(safe-area-inset-top))]">
         <div className="flex items-stretch gap-2">
-          <div className="hud-box bg-gold"><b>{hud.round + 1}/{ROUNDS.length}</b><small>รอบ</small></div>
+          <div className="hud-box bg-gold"><b>{hud.round + 1}/{ROUNDS.length}</b><small>รอบ</small><small className="hearts" aria-label={`พลาดได้อีก ${hud.hearts} รูป`}>{'♥'.repeat(Math.max(0, hud.hearts))}<i>{'♥'.repeat(HEARTS - Math.max(0, hud.hearts))}</i></small></div>
           <div className="hud-box mode flex-1" data-group={group}><b>{group ? BAND_NAME : `${names[0]} × ${names[1]}`}</b><small>{group ? 'ยืนในลำแสง' : 'แทรกตรงกลาง'}</small></div>
           <div className="hud-box bg-paper"><b>{hud.score}</b><small>เต็ม {MAX_SCORE}</small></div>
           <MuteButton className="pointer-events-auto grid w-12 place-content-center rounded-xl border-4 border-ink bg-paper" />
@@ -116,6 +116,7 @@ function Polaroid({ snap: { shot, photo, line } }: { snap: Snap }) {
       <div ref={box} />
       <span className="mark" data-score={shot.total === 0 ? 0 : shot.base}>+{shot.total}<small>{shot.total === 0 && shot.base > 0 ? 'โดนหัก' : LABEL[shot.base]}</small></span>
       <figcaption>{line}</figcaption>
+      <p><b className={shot.total >= PASS_MIN ? 'up' : 'down'}>{shot.total >= PASS_MIN ? 'ผ่าน! ไปต่อ' : 'ไม่ผ่าน เสียหัวใจ 1 ดวง'}</b></p>
       {(shot.bonus || shot.penalty || shot.fault === 'dark') && <p>{shot.bonus && <b className="up">แทรกกลาง +1</b>}{shot.penalty && <b className="down">บังเมนคนอื่น −1</b>}{shot.fault === 'dark' && <b className="down">นอกลำแสง −1</b>}</p>}
     </figure></div>
   );

@@ -1,6 +1,6 @@
 // ข้อความและตัวเลขทั้งหมดของเกม แก้มุก ชื่อดารา ฉายา ความยาก และช่องใส่รูปได้ที่ไฟล์นี้ไฟล์เดียว
 
-export const BRAND = { logo: 'konthai.ja', tagline: 'No subtitles needed.', title: ['อยากถ่ายรูปกับ', 'เมน', 'เท่านั้น'] as const };
+export const BRAND = { logo: 'konthai.ja', tagline: 'No subtitles needed.', title: ['อยากถ่ายรูปกับ', 'เมน', 'เท่านั้น!'] as const };
 export const HOW_TO: { icon: 'run' | 'push' | 'pose' | 'snap'; what: string; why: string }[] = [
   { icon: 'run', what: 'วิ่งเข้าเฟรม', why: 'แทรกกลางคู่ดารา' }, { icon: 'push', what: 'เบียดป้า', why: 'ป้าบัง ผลักเลย' },
   { icon: 'pose', what: 'โพสท่า', why: 'ให้ทันชัตเตอร์' }, { icon: 'snap', what: 'แชะ!', why: '7 รูป 7 รอบ' },
@@ -104,4 +104,4 @@ export const TITLES: { min: number; name: string; stamp: string; mood: 'proud' |
 export const titleFor = (score: number) => TITLES.find(t => score >= t.min)!;
 export const DEFAULT_NAME = 'ติ่งผู้กล้า', SIGNED = 'คณะกรรมการหน้าเวที', SEAL = 'ป้าเซ็น\nกำกับ';
 export const SHARE = (name: string, title: string, score: number, duo: number, group: number, url: string) =>
-  `อยากถ่ายรูปกับเมนเท่านั้น\n${name} ได้ฉายา: ${title}\nคะแนน ${score}/${MAX_SCORE}\nประกบคู่สำเร็จ ${duo}/5 รอบ ติดเฟรมวงเต็ม ${group}/2 รอบ\nมาเบียดป้ากัน ${url}`;
+  `อยากถ่ายรูปกับเมนเท่านั้น!\n${name} ได้ฉายา: ${title}\nคะแนน ${score}/${MAX_SCORE}\nประกบคู่สำเร็จ ${duo}/5 รอบ ติดเฟรมวงเต็ม ${group}/2 รอบ\nมาเบียดป้ากัน ${url}`;

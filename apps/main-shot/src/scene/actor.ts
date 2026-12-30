@@ -51,4 +51,27 @@ export function board(text: string, w: number, h: number, bg = '#1b1424', fg = '
   paint(); void document.fonts.load('800 40px Kanit', 'กA').then(paint);
   part(g, cube, '#17131f', [0, 0, -0.05], [w + 0.12, h + 0.12, 0.08]); const face = part(g, new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({ map: tex }), [0, 0, 0.01]); face.castShadow = false; return g;
 }
+/** ป้ายของป้า: รูปเมนบนพื้นลายดอกไม้สดๆ แบบผ้าถุงป้า */
+export function fanBoard(text: string, face: HTMLCanvasElement, w: number, h: number) {
+  const g = board('', w, h), mesh = g.children[1] as THREE.Mesh<THREE.PlaneGeometry, THREE.MeshBasicMaterial>, cv = document.createElement('canvas'); cv.width = 512; cv.height = Math.round(512 * h / w);
+  const c = cv.getContext('2d')!, tex = new THREE.CanvasTexture(cv), W = cv.width, H = cv.height; tex.colorSpace = THREE.SRGBColorSpace; mesh.material = new THREE.MeshBasicMaterial({ map: tex });
+  const dot = (x: number, y: number, r: number, color: string) => { c.fillStyle = color; c.beginPath(); c.arc(x, y, r, 0, Math.PI * 2); c.fill(); };
+  const flower = (x: number, y: number, r: number, petal: string, heart: string) => {
+    for (const s of [-1, 1]) { c.fillStyle = '#1f9d55'; c.beginPath(); c.ellipse(x + s * r * 1.15, y + r * 0.8, r * 0.75, r * 0.34, s * 0.6, 0, Math.PI * 2); c.fill(); }
+    for (let i = 0; i < 6; i++) dot(x + Math.cos(i * Math.PI / 3) * r * 0.8, y + Math.sin(i * Math.PI / 3) * r * 0.8, r * 0.56, petal);
+    dot(x, y, r * 0.48, heart);
+  };
+  const paint = () => {
+    c.fillStyle = '#ff4f9a'; c.fillRect(0, 0, W, H);
+    const colors = [['#ffe14d', '#ff7a1a'], ['#ffffff', '#ffc929'], ['#3fd0e0', '#fff3a8'], ['#b56cf0', '#ffe14d']];
+    for (let row = 0, n = 0; row * 62 < H + 40; row++) for (let col = 0; col * 76 < W + 60; col++, n++) flower(col * 76 + (row % 2) * 38, row * 62 + 8, 19 + (n % 3) * 4, ...(colors[n % 4] as [string, string]));
+    const r = H * 0.41, x = r + 24, y = H / 2; dot(x, y, r + 13, '#ffc929'); dot(x, y, r + 5, '#fff');
+    c.save(); c.beginPath(); c.arc(x, y, r, 0, Math.PI * 2); c.clip(); c.drawImage(face, x - r, y - r, r * 2, r * 2); c.restore();
+    const lines = text.split('\n'), left = x + r + 26, mid = (left + W - 10) / 2; c.textAlign = 'center'; c.textBaseline = 'middle'; c.lineJoin = 'round'; c.font = '800 100px Kanit';
+    const z = Math.min(100 * (W - left - 26) / Math.max(...lines.map(l => c.measureText(l).width)), H / 4.2); c.font = `800 ${z}px Kanit`;
+    lines.forEach((l, i) => { const at = H / 2 + (i - (lines.length - 1) / 2) * z * 1.4; c.strokeStyle = '#17323b'; c.lineWidth = z * 0.42; c.strokeText(l, mid, at); c.fillStyle = '#fff'; c.fillText(l, mid, at); });
+    c.strokeStyle = '#ffc929'; c.lineWidth = 14; c.strokeRect(7, 7, W - 14, H - 14); tex.needsUpdate = true;
+  };
+  paint(); void document.fonts.load('800 40px Kanit', 'กA').then(paint); return g;
+}
 export { cone, cube, ball, cyl };

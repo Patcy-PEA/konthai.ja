@@ -20,6 +20,8 @@
 
 ใช้ three.js (MIT) และฟอนต์ Kanit (OFL) เก็บไว้ในโปรเจกต์ เสียงหมาตัดจาก [Barking Dog Inside](https://bigsoundbank.com/barking-dog-inside-s0112.html) โดย Joseph SARDIN (CC0)
 
+เพลงในเกมอยากถ่ายรูปกับเมนเท่านั้น ตัดท่อนวนจากเพลงบน [Pixabay](https://pixabay.com/) (Pixabay Content License) โดยผู้ใช้ชื่อ ultrafi, kulakovka, jonasblakewood, music_for_videos และ alexgrohl สร้างใหม่ด้วย `python3 -I tools/music.py <โฟลเดอร์ mp3 ต้นฉบับ>` ซึ่งไม่ได้เก็บต้นฉบับไว้ใน repo
+
 ## เกมที่รอทำ
 
 หมูปิ้ง, แอบเล่นหลบหัวหน้า, ผักบุ้งลอยฟ้า **ครกแตกแน่เจ๊**: ลูกค้าสั่งส้มตำ ต้องใส่วัตถุดิบให้ถูกแล้วตำ

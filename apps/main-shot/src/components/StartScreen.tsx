@@ -1,14 +1,18 @@
 import { useEffect } from 'react';
+import { unlockSound } from '@seat/utils/sound.ts';
 import { HubLink, MuteButton } from '@seat/components/Corner.tsx';
 import { PlayButton } from '@seat/components/PlayButton.tsx';
 import { BRAND, HOW_NOTE, HOW_TO, MAX_SCORE } from '../data/gameData.ts';
 import type { StageScene } from '../scene/stage.ts';
+import { playMusic } from '../utils/music.ts';
 import { PoseIcon, PushIcon, RunIcon, SnapIcon } from './icons.tsx';
 
 const ICONS = { run: <RunIcon />, push: <PushIcon />, pose: <PoseIcon />, snap: <SnapIcon /> };
 
 export function StartScreen({ scene, high, onPlay }: { scene: StageScene; high: number; onPlay: () => void }) {
   useEffect(() => { scene.setView({ name: 'start' }); }, [scene]);
+  // เบราว์เซอร์ให้มีเสียงได้หลังแตะครั้งแรก แตะตรงไหนก็ได้ ยกเว้นปุ่มที่พาออกจากหน้านี้
+  useEffect(() => { void playMusic('chill', 1.5); const first = (e: MouseEvent) => { if ((e.target as Element).closest('a, .chunk-btn')) return; unlockSound(); void playMusic('chill', 1.5); }; addEventListener('click', first); return () => removeEventListener('click', first); }, []);
   return (
     <>
       <header data-inset="top" className="absolute inset-x-0 top-0 z-10 px-4 pt-[max(18px,env(safe-area-inset-top))] text-center">

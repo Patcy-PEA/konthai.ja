@@ -5,6 +5,7 @@ import { AUNTIE_GRUMBLES, AUNTIE_IDLE, BAND_NAME, DUO_NAMES, MAX_SCORE, PAUSE_NO
 import { createGame, PUSH_CD, type GameEvent, type Shot } from '../game/engine.ts';
 import { roastFor } from '../game/roast.ts';
 import type { StageScene } from '../scene/stage.ts';
+import { duck, holdMusic, playMusic } from '../utils/music.ts';
 import { hush, sfx, talkAs } from '../utils/sound.ts';
 import { PoseIcon, PushIcon } from './icons.tsx';
 
@@ -21,14 +22,16 @@ export function GameBoard({ scene, boost, onEnd, onRestart, onQuit }: { scene: S
   const stage = useRef<HTMLDivElement>(null), finder = useRef<HTMLDivElement>(null), bubble = useRef<HTMLDivElement>(null), knob = useRef<HTMLElement>(null);
   const keys = useRef(new Set<string>()), stick = useRef({ id: -1, ox: 0, oy: 0, x: 0, z: 0 });
   useEffect(() => { done.current = onEnd; });
+  const [face] = useState(() => scene.portrait().toDataURL());
+  useEffect(() => { void playMusic(Math.random() < 0.5 ? 'playA' : 'playB'); }, []);
   const [paused, setPaused] = useState(false), pausedRef = useRef(false);
-  const pause = useCallback(() => { if (game.phase === 'done') return; pausedRef.current = true; setPaused(true); keys.current.clear(); Object.assign(stick.current, { id: -1, x: 0, z: 0 }); if (knob.current) knob.current.style.transform = ''; hush(); }, [game]);
-  const resume = useCallback(() => { pausedRef.current = false; setPaused(false); }, []);
+  const pause = useCallback(() => { if (game.phase === 'done') return; pausedRef.current = true; setPaused(true); keys.current.clear(); Object.assign(stick.current, { id: -1, x: 0, z: 0 }); if (knob.current) knob.current.style.transform = ''; hush(); holdMusic(true); }, [game]);
+  const resume = useCallback(() => { pausedRef.current = false; setPaused(false); holdMusic(false); }, []);
 
   useEffect(() => {
     let stop = 0, who: Who = 'me', age = 9, id = 0, shown = '', last: Snap | null = null, idle = 0; const snaps: Snap[] = [], used = new Set<string>(); scene.setView({ name: 'play', game });
     const calm = matchMedia('(prefers-reduced-motion: reduce)').matches, shake = (k: number) => { if (!calm) scene.shake = k; };
-    const say = (w: Who, text: string) => { who = w; age = 0; setTalk({ id: ++id, text }); if (w !== 'me') talkAs({ auntie: 'auntie', lens: 'genz', bomb: 'creator', guard: 'guard' }[w], text); };
+    const say = (w: Who, text: string) => { who = w; age = 0; setTalk({ id: ++id, text }); if (w !== 'me') { duck(1.5); talkAs({ auntie: 'auntie', lens: 'genz', bomb: 'creator', guard: 'guard' }[w], text); } };
     const handle = (e: GameEvent) => {
       if (e.type === 'round') { last = null; if (e.mode === 'group') sfx.encore(); else sfx.round(); }
       else if (e.type === 'push') {
@@ -38,7 +41,7 @@ export function GameBoard({ scene, boost, onEnd, onRestart, onQuit }: { scene: S
       else if (e.type === 'hazard') { sfx.alert(); if (e.kind === 'guard') say('guard', pick(RIVAL_LINES.guard)); } else if (e.type === 'bump') { sfx.bong(); shake(0.7); }
       else if (e.type === 'shutter') {
         // รูปจริงจากฉาก ณ วินาทีที่ลั่น
-        last = { shot: e.shot, photo: scene.photo(game), line: roastFor(e.shot, used) }; snaps.push(last); sfx.shutter(); setFlash(f => f + 1); age = 9; setTalk({ id: ++id, text: '' }); const good = e.shot.total; setTimeout(() => (good >= 3 ? sfx.ting() : good >= 1 ? sfx.ok() : sfx.bong()), 260);
+        last = { shot: e.shot, photo: scene.photo(game), line: roastFor(e.shot, used) }; snaps.push(last); sfx.shutter(); duck(1.1); setFlash(f => f + 1); age = 9; setTalk({ id: ++id, text: '' }); const good = e.shot.total; setTimeout(() => (good >= 3 ? sfx.ting() : good >= 1 ? sfx.ok() : sfx.bong()), 260);
       } else if (e.type === 'end') { scene.onFrame = undefined; done.current({ score: game.score(), snaps }); }
     };
     scene.onFrame = dt => {
@@ -75,7 +78,7 @@ export function GameBoard({ scene, boost, onEnd, onRestart, onQuit }: { scene: S
       <div className="absolute inset-0 z-10 touch-none" onPointerDown={grab} onPointerMove={move} onPointerUp={drop} onPointerCancel={drop} />
       <div ref={stage} className="pointer-events-none absolute inset-0 z-10 overflow-hidden">
         <div ref={finder} className="finder" data-hot={hud.hot} hidden={!!snap}><i /><i /><i /><i /><small><b />REC</small><strong key={hud.left} className="chunky">{hud.left}</strong></div>
-        <div className="xl-sign chunky" data-on={hud.sign !== 0} data-side={hud.sign || undefined} aria-hidden="true"><span>{XL_SIGN}</span></div>
+        <div className="xl-sign chunky" data-on={hud.sign !== 0} data-side={hud.sign || undefined} aria-hidden="true"><img src={face} alt="" /><span>{XL_SIGN}</span></div>
         <div ref={bubble} hidden={!talk.text || !!snap} className="absolute top-0 left-0" role="status"><p key={talk.id} className="talk talk-up animate-quip">{talk.text}</p></div>
         {!snap && <p key={`r${hud.round}`} className="round-call chunky">{group ? 'วงเต็ม! ตามไฟไป' : hud.round === 0 ? 'แทรกกลางให้ทัน!' : `รูปที่ ${hud.round + 1}`}</p>}
       </div>

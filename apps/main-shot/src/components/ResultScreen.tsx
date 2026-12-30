@@ -5,6 +5,7 @@ import { DEFAULT_NAME, SHARE, titleFor } from '../data/gameData.ts';
 import { bestShot, duoWins, groupWins } from '../game/engine.ts';
 import type { StageScene } from '../scene/stage.ts';
 import type { CertInfo } from '../utils/certificate.ts';
+import { playMusic } from '../utils/music.ts';
 import { sfx } from '../utils/sound.ts';
 import { CertificateCard } from './CertificateCard.tsx';
 import type { Result, Snap } from './GameBoard.tsx';
@@ -18,9 +19,11 @@ export function ResultScreen({ scene, result, record, onPlay }: { scene: StageSc
   const { score, snaps } = result, [name, setName] = useState(() => localStorage.getItem(NAME_KEY) ?? ''), [note, setNote] = useState(''), blob = useRef<Blob | null>(null), [ready, setReady] = useState(false);
   const title = titleFor(score), shots = snaps.map(s => s.shot), duo = duoWins(shots), group = groupWins(shots);
   // ถ่ายหน้าและสุ่มเลขที่ครั้งเดียวต่อตา แก้ชื่อแล้วไม่เปลี่ยน
-  const [fixed] = useState(() => { const best = snaps[shots.indexOf(bestShot(shots))]; return { photo: best.photo, caption: best.line, face: scene.face(title.mood), line: title.lines[Math.floor(Math.random() * title.lines.length)], no: `ติ่ง ${String(Math.floor(Math.random() * 9000) + 1000)}/${new Date().getFullYear() + 543}` }; });
+  const [fixed] = useState(() => { const best = snaps[shots.indexOf(bestShot(shots))]; return { photo: best.photo, caption: best.line, face: scene.face(title.mood), line: title.lines[Math.floor(Math.random() * title.lines.length)] }; });
   const shown = name.trim() || DEFAULT_NAME, info = useMemo<CertInfo>(() => ({ ...fixed, name: shown, title: title.name, stamp: title.stamp, score, record, duo, group }), [fixed, shown, title, score, record, duo, group]);
-  const got = useCallback((b: Blob) => { blob.current = b; setReady(true); }, []); useEffect(() => { if (score >= 12) sfx.win(); else sfx.lose(); }, [score]);
+  const got = useCallback((b: Blob) => { blob.current = b; setReady(true); }, []); 
+  // แต้มถึงฉายาครึ่งบนนับว่าชนะ ได้เพลงแฮปปี้ ไม่ถึงได้เพลงเศร้า
+  useEffect(() => { const won = score >= 12; if (won) sfx.win(); else sfx.lose(); void playMusic(won ? 'win' : 'sad', won ? 1 : 2); }, [score]);
   const tell = (t: string) => { setNote(t); setTimeout(() => setNote(n => (n === t ? '' : n)), 2200); };
   return (
     <div className="end cert-end">

@@ -10,6 +10,8 @@ export function unlockSound() {
   // มือถือให้พูดได้ต่อเมื่อเคยเริ่มพูดจากการแตะครั้งแรก
   if (!spoke && synth) { spoke = true; synth.getVoices(); const u = new SpeechSynthesisUtterance(' '); u.volume = 0; synth.speak(u); }
 }
+/** ให้เกมอื่นต่อเสียงของตัวเองเข้าปุ่มปิดเสียงเดียวกัน */
+export const mixer = () => (ac && master ? { ac, master } : null);
 export function toggleMute() { muted = !muted; localStorage.setItem(MUTE_KEY, muted ? '1' : '0'); if (master) master.gain.value = muted ? 0 : 0.7; if (muted) hush(); return muted; }
 
 // เสียงประกาศ: ใช้เสียงอ่านภาษาไทยของเครื่อง เลือกเสียงผู้หญิงก่อน เครื่องไหนไม่มีเสียงไทยก็เงียบ ยังอ่านจากป้ายได้

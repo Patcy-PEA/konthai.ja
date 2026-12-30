@@ -4,7 +4,7 @@ import { mat } from '@dolls';
 import { Figure, part, type Pose } from '@seat/scene/figure.ts';
 import { BACKDROP, FAN_SIGNS, SPRINT_TIME, type ActorId, type Cell, type Mode as ShotMode } from '../data/gameData.ts';
 import { HALF, LENS, STAR_AT, type Game, type Rival } from '../game/engine.ts';
-import { Actor, ball, board, cone, cube, cyl } from './actor.ts';
+import { Actor, ball, board, fanBoard, cone, cube, cyl } from './actor.ts';
 
 /** taps/เกจ เป็นของหน้าจอวิ่ง ฉากแค่อ่าน */
 export interface Sprint { t: number; gauge: number }
@@ -30,12 +30,22 @@ export class StageScene {
 
   constructor(host: HTMLElement) {
     this.host = host; const r = this.r = new THREE.WebGLRenderer({ antialias: true }); r.setPixelRatio(Math.min(devicePixelRatio, 2)); r.shadowMap.enabled = true; r.toneMapping = THREE.ACESFilmicToneMapping; r.toneMappingExposure = 1.1; host.append(r.domElement); r.domElement.style.display = 'block';
-    const S = this.s; S.background = new THREE.Color('#e9e1f6'); S.add(new THREE.HemisphereLight('#fffaf0', '#a08cb8', 2)); const sun = this.sun = new THREE.DirectionalLight('#fff6e0', 2.2); sun.position.set(-4, 12, 9); sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048); sun.shadow.normalBias = 0.03; Object.assign(sun.shadow.camera, { left: -11, right: 11, top: 10, bottom: -8, far: 40 }); S.add(sun, sun.target);
-    // เวที: พรมม่วง ฉากหลังมีชื่องาน ไฟดวงกลมสองข้าง
-    this.ground = part(S, cube, '#cfc4e4', [0, -0.15, 3], [44, 0.3, 26]); part(S, cube, '#7f49bd', [0, 0.012, 2.2], [15, 0.03, 8.4]); part(S, cube, '#ffc929', [0, 0.01, 2.2], [15.4, 0.02, 8.8]);
-    part(S, cube, '#5a2894', [0, 3.6, -2.3], [16, 7.6, 0.3]); part(S, cube, '#ffc929', [0, 7.45, -2.2], [16.2, 0.2, 0.4]);
-    const name = board(BACKDROP.title, 7, 1.7, '#3a1761', '#fffaf0', '#ffc929'); name.position.set(0, 5.95, -2.1); const sub = board(BACKDROP.sub, 5.6, 0.7, '#ffc929', '#17323b', '#17323b'); sub.position.set(0, 4.6, -2.1); this.name = new THREE.Group(); this.name.add(name, sub); S.add(this.name);
-    for (let i = 0; i < 26; i++) { const m = part(S, ball, new THREE.MeshBasicMaterial({ color: ['#ffc929', '#ff9ccc', '#fffaf0'][i % 3] }), [-7.6 + (i % 13) * 1.27, i < 13 ? 7.1 : 0.45, -2.08], 0.11); m.castShadow = false; this.stars.push(m); }
+    const S = this.s; S.background = new THREE.Color('#1c1018'); S.add(new THREE.HemisphereLight('#fffaf0', '#8a5a4a', 2)); const sun = this.sun = new THREE.DirectionalLight('#fff6e0', 2.2); sun.position.set(-4, 12, 9); sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048); sun.shadow.normalBias = 0.03; Object.assign(sun.shadow.camera, { left: -11, right: 11, top: 10, bottom: -8, far: 40 }); S.add(sun, sun.target);
+    // เวทีแกรนด์: ม่านกำมะหยี่แดง เสาทอง โคมระย้า พรมแดงขอบทองบนพื้นหินดำ
+    const gold = mat('#d9a93a', { metalness: 0.55, roughness: 0.3 }), velvet = ['#8c0f24', '#66081a'].map(c => mat(c, { roughness: 0.75 }));
+    this.ground = part(S, cube, mat('#2b2026', { roughness: 0.35, metalness: 0.2 }), [0, -0.15, 3], [44, 0.3, 26]); part(S, cube, '#b3132f', [0, 0.012, 2.2], [15, 0.03, 8.4]); part(S, cube, gold, [0, 0.01, 2.2], [15.4, 0.02, 8.8]);
+    part(S, cube, velvet[1]!, [0, 3.6, -2.45], [17, 7.6, 0.2]); for (let i = 0; i < 27; i++) part(S, cyl, velvet[i % 2]!, [-7.8 + i * 0.6, 3.6, -2.38], [0.34, 7.4, 0.16]);
+    part(S, cube, gold, [0, 7.55, -2.2], [17, 0.3, 0.5]); for (let i = 0; i < 9; i++) { const x = -6.8 + i * 1.7; part(S, ball, velvet[0]!, [x, 7.4, -2.15], [0.95, 0.42, 0.3]); part(S, ball, gold, [x + 0.85, 7.1, -1.9], 0.15); }
+    [-1, 1].forEach(x => {
+      part(S, cyl, gold, [x * 6.9, 3.6, -1.6], [0.36, 7.2, 0.36]); [0.2, 0.55, 6.9, 7.25].forEach((y, i) => part(S, cyl, gold, [x * 6.9, y, -1.6], [i === 0 || i === 3 ? 0.62 : 0.48, 0.3, i === 0 || i === 3 ? 0.62 : 0.48]));
+      // โคมระย้า
+      part(S, cyl, gold, [x * 4.6, 7, -1.5], [0.03, 1.1, 0.03]); part(S, cyl, gold, [x * 4.6, 6.4, -1.5], [0.6, 0.1, 0.6]);
+      for (let i = 0; i < 6; i++) { const t = i * Math.PI / 3, m = part(S, ball, new THREE.MeshBasicMaterial({ color: '#fff3c4' }), [x * 4.6 + Math.cos(t) * 0.58, 6.58, -1.5 + Math.sin(t) * 0.58], [0.11, 0.17, 0.11]); m.castShadow = false; this.stars.push(m); part(S, ball, gold, [x * 4.6 + Math.cos(t) * 0.36, 6.12, -1.5 + Math.sin(t) * 0.36], 0.08); }
+      // ราวกั้นทองกับเชือกกำมะหยี่
+      for (let i = 0; i < 4; i++) { part(S, cyl, gold, [x * 7.6, 0.5, -0.6 + i * 2.4], [0.09, 1, 0.09]); part(S, ball, gold, [x * 7.6, 1.08, -0.6 + i * 2.4], 0.15); if (i < 3) part(S, cube, velvet[0]!, [x * 7.6, 0.86, 0.6 + i * 2.4], [0.11, 0.13, 2.4]); }
+    });
+    const name = board(BACKDROP.title, 7, 1.7, '#14090d', '#ffd873', '#d9a93a'); name.position.set(0, 5.95, -2.05); const sub = board(BACKDROP.sub, 5.6, 0.7, '#d9a93a', '#2a0d12', '#2a0d12'); sub.position.set(0, 4.6, -2.05); this.name = new THREE.Group(); this.name.add(name, sub); S.add(this.name);
+    for (let i = 0; i < 13; i++) { const m = part(S, ball, new THREE.MeshBasicMaterial({ color: ['#ffd873', '#fff6dc'][i % 2] }), [-7.6 + i * 1.27, 0.2, -1.95], 0.11); m.castShadow = false; this.stars.push(m); }
     [-1, 1].forEach(s => { for (let i = 0; i < 5; i++) part(S, ball, ['#ff9ccc', '#ffc929', '#b98be0'][i % 3], [s * (6.6 + (i % 2) * 0.7), 0.6 + i * 1.05, -1.7], 0.62); part(S, cube, '#8d8896', [s * 7.6, 0.95, 3], [0.1, 0.12, 9]); for (let i = 0; i < 4; i++) part(S, cyl, '#8d8896', [s * 7.6, 0.48, -0.6 + i * 2.4], [0.06, 0.95, 0.06]); });
     // กรอบกล้องบนพื้น แคบลงเมื่อเข้าใกล้เลนส์
     const Z = 4.6, k = 1 - Z / LENS, trap = (a: number, b: number, z0: number, z1: number) => [[-a, -z0], [a, -z0], [b, -z1], [-b, -z1]].map(([x, y]) => new THREE.Vector2(x, y)), shape = new THREE.Shape(trap(1, k, -0.35, Z)), ring = new THREE.Shape(trap(1, k, -0.35, Z)); ring.holes.push(new THREE.Path(trap(0.965, k * 0.955, -0.25, Z - 0.1).reverse()));
@@ -47,7 +57,7 @@ export class StageScene {
     // กล้องของงาน
     part(this.tripod, cube, '#2a2d33', [0, 1.5, 0], [0.7, 0.5, 0.45]); part(this.tripod, cyl, '#6f7783', [0, 1.5, -0.32], [0.18, 0.3, 0.18], [Math.PI / 2, 0, 0]); [-0.35, 0, 0.35].forEach(x => part(this.tripod, cyl, '#17191c', [x, 0.7, Math.abs(x) - 0.1], [0.04, 1.5, 0.04], [0, 0, x * 0.7])); S.add(this.tripod);
     // ของในมือ
-    const sg = board(FAN_SIGNS[0], 2.3, 1.45); const phone = new THREE.Group(), zoom = new THREE.Group(); part(phone, cube, '#17191c', [0, 0, 0], [0.62, 1.05, 0.08]); part(phone, ball, '#6fc3f5', [-0.17, 0.36, 0.05], 0.08); part(zoom, cube, '#2a2d33', [0, 0, 0], [0.62, 0.42, 0.3]); part(zoom, cyl, '#f2f0ea', [0, 0, 0.6], [0.2, 0.95, 0.2], [Math.PI / 2, 0, 0]); part(zoom, cyl, '#17191c', [0, 0, 1.08], [0.24, 0.12, 0.24], [Math.PI / 2, 0, 0]); this.signs = { auntie: sg, phone, zoom };
+    const sg = fanBoard(FAN_SIGNS[0], this.portrait(), 2.3, 1.45); const phone = new THREE.Group(), zoom = new THREE.Group(); part(phone, cube, '#17191c', [0, 0, 0], [0.62, 1.05, 0.08]); part(phone, ball, '#6fc3f5', [-0.17, 0.36, 0.05], 0.08); part(zoom, cube, '#2a2d33', [0, 0, 0], [0.62, 0.42, 0.3]); part(zoom, cyl, '#f2f0ea', [0, 0, 0.6], [0.2, 0.95, 0.2], [Math.PI / 2, 0, 0]); part(zoom, cyl, '#17191c', [0, 0, 1.08], [0.24, 0.12, 0.24], [Math.PI / 2, 0, 0]); this.signs = { auntie: sg, phone, zoom };
     (['me', 'auntie', 'lens', 'bomb', ...DUO, ...BAND] as ActorId[]).forEach((id, i) => { const a = new Actor(id, i * 1.7 + 0.4); this.actors.set(id, a); S.add(a.root); a.root.visible = false; }); this.actors.get('auntie')!.root.add(sg); this.actors.get('bomb')!.root.add(phone); this.actors.get('lens')!.root.add(zoom);
     this.guard = new Figure({ doll: 'guard' }, 3); this.guard.root.visible = false; S.add(this.guard.root);
     // แฟนคลับสองข้างเวที กับแถวยาวตอนวิ่งเข้างาน
@@ -151,10 +161,16 @@ export class StageScene {
     const half = HALF[g.mode()] * 1.12, c = this.lens, high = half * h / w; c.aspect = w / h; c.fov = THREE.MathUtils.radToDeg(2 * Math.atan(high / LENS)); c.position.set(g.c, Math.max(2.3, high - 0.35), LENS); c.lookAt(g.c, Math.max(2.3, high - 0.35), 0); c.updateProjectionMatrix();
     this.draw(0); const hide = [this.guide, this.arrow, this.tripod].map(o => [o, o.visible] as const); hide.forEach(([o]) => { o.visible = false; }); const cv = this.shoot(c, w, h); hide.forEach(([o, on]) => { o.visible = on; }); return cv;
   }
+  /** รูปเมนติดป้ายป้า ถ่ายจากตุ๊กตาดาราตัวจริงในเกม */
+  portrait() {
+    const s = new THREE.Scene(), idol = new Actor('duoA', 1), sun = new THREE.DirectionalLight(0xffffff, 1.6), cam = new THREE.PerspectiveCamera(20, 1, 0.1, 50); s.background = new THREE.Color('#aee4ff'); sun.position.set(-2, 6, 6); s.add(new THREE.HemisphereLight(0xffffff, 0x8a7a9a, 2), sun, idol.root);
+    for (let i = 0; i < 30; i++) idol.update(0.04, i * 0.04, { x: 0, z: 0, look: V(0, 3.2, 10), open: 0.4, mood: 1 }, 'idle');
+    const y = idol.fig.headY() - 0.55; cam.position.set(0, y, 7.2); cam.lookAt(0, y, 0); return this.shoot(cam, 256, 256, s);
+  }
   /** สีหน้าเราบนใบประกาศ */
   face(mood: Mood) { this.setView({ name: 'result', mood }); for (let i = 0; i < 40; i++) { this.t += 0.04; this.draw(0.04); } const c = this.lens; c.aspect = 1; c.fov = 15; c.position.set(0, 3.5, 11); c.lookAt(0, 3.25, 0.8); c.updateProjectionMatrix(); return this.shoot(c, 360, 360); }
-  private shoot(cam: THREE.Camera, w: number, h: number) {
-    const cv = document.createElement('canvas'), ratio = this.r.getPixelRatio(); cv.width = w; cv.height = h; this.r.setPixelRatio(1); this.r.setSize(w, h, false); this.r.render(this.s, cam); cv.getContext('2d')!.drawImage(this.r.domElement, 0, 0, w, h); this.r.setPixelRatio(ratio); this.r.setSize(this.w, this.h); return cv;
+  private shoot(cam: THREE.Camera, w: number, h: number, s: THREE.Scene = this.s) {
+    const cv = document.createElement('canvas'), ratio = this.r.getPixelRatio(); cv.width = w; cv.height = h; this.r.setPixelRatio(1); this.r.setSize(w, h, false); this.r.render(s, cam); cv.getContext('2d')!.drawImage(this.r.domElement, 0, 0, w, h); this.r.setPixelRatio(ratio); this.r.setSize(this.w, this.h); return cv;
   }
   dispose() { cancelAnimationFrame(this.raf); this.ro.disconnect(); this.s.traverse(o => { if (o instanceof THREE.Mesh) o.geometry.dispose(); }); this.r.dispose(); this.r.domElement.remove(); }
 }

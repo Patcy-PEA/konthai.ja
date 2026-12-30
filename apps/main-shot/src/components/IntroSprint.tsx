@@ -1,12 +1,14 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { INTRO_LINE, SPRINT_LINES, SPRINT_TAPS, SPRINT_TIME } from '../data/gameData.ts';
 import type { Sprint, StageScene } from '../scene/stage.ts';
+import { playMusic, warmMusic } from '../utils/music.ts';
 import { sfx } from '../utils/sound.ts';
 import { RunIcon } from './icons.tsx';
 
 /** รัวปุ่มวิ่งเข้างาน เกจที่ได้เป็นบัฟเดินไวรอบแรก */
 export function IntroSprint({ scene, onDone }: { scene: StageScene; onDone: (boost: number) => void }) {
   const [run] = useState<Sprint & { taps: number }>(() => ({ t: 0, gauge: 0, taps: 0 })), [hud, setHud] = useState({ left: SPRINT_TIME, gauge: 0 }), done = useRef(onDone), over = useRef(false);
+  useEffect(() => { void playMusic('sprint', 0.2); warmMusic('playA', 'playB'); }, []);
   useEffect(() => { done.current = onDone; });
   const finish = useCallback(() => { if (over.current) return; over.current = true; done.current(run.gauge); }, [run]);
   const tap = useCallback(() => { if (over.current || run.t >= SPRINT_TIME) return; run.taps++; run.gauge = Math.min(1, run.taps / SPRINT_TAPS); if (!matchMedia('(prefers-reduced-motion: reduce)').matches) scene.shake = Math.max(scene.shake, 0.12); sfx.step(); if (run.taps === SPRINT_TAPS) sfx.ting(); setHud(h => ({ ...h, gauge: run.gauge })); }, [run, scene]);

@@ -75,6 +75,13 @@ test('ไล่ป้าครบ 3 ครั้งได้ไม้ตาย�
 });
 
 test('พลาดครบ 3 รูปจบเกม', () => {
-  const g = createGame(seeded(3)); for (let i = 0; i < 60 * 90 && g.phase !== 'done'; i++) { g.me.x = -5.7; g.me.z = 5.4; g.tick(1 / 60, still); g.drain(); }
+  const g = createGame(seeded(3), 0, 3); for (let i = 0; i < 60 * 90 && g.phase !== 'done'; i++) { g.me.x = -5.7; g.me.z = 5.4; g.tick(1 / 60, still); g.drain(); }
   assert.deepEqual([g.phase, g.hearts, g.shots.length], ['done', 0, 3]);
+});
+
+test('3 ด่าน: ง่ายไม่มีแก๊งป้า ยากมาตั้งแต่รอบ 3 และแลกชุดตามแต้ม', async () => {
+  const gang = level => { const g = createGame(() => 0.5, 0, Infinity, level), seen = []; while (g.round < 7) { g.tick(0.05, still); if (g.rivals.find(r => r.id === 'auntie2').on) seen.push(g.round); } return seen[0]; };
+  assert.deepEqual([gang(0), gang(1), gang(2)], [undefined, 5, 2]);
+  const { pickOutfit } = await import('../apps/main-shot/src/utils/save.ts'), s = { points: 40, owned: [0], wear: 0, cleared: 0, level: 0 };
+  assert.deepEqual(pickOutfit(s, 1), { ...s, points: 10, owned: [0, 1], wear: 1 }); assert.equal(pickOutfit(s, 2), s);
 });

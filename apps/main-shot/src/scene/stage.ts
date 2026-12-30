@@ -4,7 +4,7 @@ import { mat } from '@dolls';
 import { Figure, part, type Pose } from '@seat/scene/figure.ts';
 import { BACKDROP, FAN_SIGNS, SPRINT_TIME, type ActorId, type Cell, type Mode as ShotMode } from '../data/gameData.ts';
 import { HALF, LENS, STAR_AT, type Game, type Rival } from '../game/engine.ts';
-import { Actor, ball, board, fanBoard, cone, cube, cyl } from './actor.ts';
+import { outfit, Actor, ball, board, fanBoard, cone, cube, cyl } from './actor.ts';
 
 /** taps/เกจ เป็นของหน้าจอวิ่ง ฉากแค่อ่าน */
 export interface Sprint { t: number; gauge: number }
@@ -173,6 +173,11 @@ export class StageScene {
   photo(g: Game, w = 640, h = 480) {
     const half = HALF[g.mode()] * 1.12, c = this.lens, high = half * h / w; c.aspect = w / h; c.fov = THREE.MathUtils.radToDeg(2 * Math.atan(high / LENS)); c.position.set(g.c, Math.max(2.3, high - 0.35), LENS); c.lookAt(g.c, Math.max(2.3, high - 0.35), 0); c.updateProjectionMatrix();
     this.draw(0); const hide = [this.guide, this.arrow, this.tripod].map(o => [o, o.visible] as const); hide.forEach(([o]) => { o.visible = false; }); const cv = this.shoot(c, w, h); hide.forEach(([o, on]) => { o.visible = on; }); return cv;
+  }
+  /** เปลี่ยนสีชุดเรา: สร้างตุ๊กตาใหม่ทั้งตัว */
+  wear(color: string) {
+    if (outfit.color === color) return; outfit.color = color;
+    const old = this.actors.get('me')!, a = new Actor('me', 0.4); a.root.visible = old.root.visible; a.root.position.copy(old.root.position); this.s.remove(old.root); this.s.add(a.root); this.actors.set('me', a);
   }
   /** รูปเมนติดป้ายป้า ถ่ายจากตุ๊กตาดาราตัวจริงในเกม */
   portrait(who: ActorId = 'duoA') {

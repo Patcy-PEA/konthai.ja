@@ -6,14 +6,27 @@ export const HOW_TO: { icon: 'run' | 'push' | 'pose' | 'snap'; what: string; why
   { icon: 'pose', what: 'โพสท่า', why: 'ให้ทันชัตเตอร์' }, { icon: 'snap', what: 'แชะ!', why: '8 รูป 8 รอบ' },
 ];
 export const PAUSE_NOTE = 'เมนยืนยิ้มค้างรออยู่';
-export const HOW_NOTE = 'ได้ 2 แต้มขึ้นไปถึงผ่าน พลาด 3 รูปจบเกม';
+export const HOW_NOTE = 'รูปละ 2 แต้มถึงผ่าน หัวใจหมดจบเกม';
 /** ท่าไม้ตาย วนตามลำดับที่กด กวาดทุกคนที่บังออกจากเฟรม */
 /** ผลักป้ากระเด็นครบกี่ครั้งได้ไม้ตายเพิ่ม, ถือได้สูงสุด, ระยะขอบคุณ staff */
 export const SHOO_PER_ULT = 3, ULT_MAX = 3, THANK_REACH = 2.2;
 export const THANKS = ['ขอบคุณนะคะพี่ staff 🙏', 'พี่ทำงานเหนื่อยมากเลยค่ะ', 'ขอบคุณค่ะ พี่ใจดีที่สุด'];
 export const THANK_REPLY = ['เอ้า…แชะได้เลยน้อง', 'ปากหวาน พี่ให้ผ่าน', 'น่ารักแบบนี้พี่ไม่ไล่'];
 /** ผ่านรอบต้องได้กี่แต้ม และพลาดได้กี่รูปก่อนจบเกม (ฟิลเดียวกับป้ายเหลือง ครบ 3 ครั้งจบ) */
-export const PASS_MIN = 2, HEARTS = 3;
+export const PASS_MIN = 2;
+/** 3 ด่าน ผ่านได้เมื่อหัวใจไม่หมดและแต้มถึงขั้นต่ำ ผ่านแล้วปลดด่านถัดไป; gang 0 ไม่มีแก๊งป้า, 1 ตามรอบ, 2 มาเร็ว */
+export const LEVELS = [
+  { name: 'ง่าย', min: 8, hearts: 5, speed: 0.75, gang: 0, note: 'ป้าเดินช้า ไม่มีแก๊ง' },
+  { name: 'กลาง', min: 15, hearts: 4, speed: 1, gang: 1, note: 'แก๊งป้ามารอบท้าย' },
+  { name: 'ยาก', min: 21, hearts: 3, speed: 1.2, gang: 2, note: 'แก๊งป้ามาตั้งแต่รอบ 3' },
+] as const;
+/** ผ่านด่าน = หัวใจไม่หมด และแต้มถึงขั้นต่ำ */
+export const isAlive = (level: number, totals: number[]) => totals.filter(t => t < PASS_MIN).length < LEVELS[level]!.hearts;
+/** ชุดแลกด้วยแต้มสะสม (แต้มทุกตาบวกเข้ากระเป๋า) */
+export const OUTFITS = [
+  { name: 'ฟ้าใส', color: '#4cc3ff', price: 0 }, { name: 'ชมพูบูธ', color: '#ff6fb5', price: 30 }, { name: 'เขียวนีออน', color: '#b8f23a', price: 60 },
+  { name: 'ม่วงด้อม', color: '#a77bff', price: 100 }, { name: 'ทองตัวแม่', color: '#ffc929', price: 150 },
+] as const;
 export const SPECIALS = ['ย่อชูสองนิ้ว สะท้านด้อม!', 'ชี้ฟ้าท้าป้า!', 'ปลาดาวบังป้า!'];
 
 // ---------- จังหวะและความยาก ----------

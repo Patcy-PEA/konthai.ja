@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState, type PointerEvent } from 'react';
 import { MuteButton } from '@seat/components/Corner.tsx';
 import { PauseDialog } from '@seat/components/PauseDialog.tsx';
-import { AUNTIE_GRUMBLES, AUNTIE_IDLE, BAND_NAME, DUO_NAMES, HEARTS, MAX_SCORE, PASS_MIN, PAUSE_NOTE, POSE_TEASE, THANKS, THANK_REPLY, PUSH_LINES, RIVAL_LINES, ROUNDS, SPECIALS, WHIFF, XL_SIGN } from '../data/gameData.ts';
+import { AUNTIE_GRUMBLES, AUNTIE_IDLE, BAND_NAME, DUO_NAMES, LEVELS, PASS_MIN, PAUSE_NOTE, POSE_TEASE, THANKS, THANK_REPLY, PUSH_LINES, RIVAL_LINES, ROUNDS, SPECIALS, WHIFF, XL_SIGN } from '../data/gameData.ts';
 import { createGame, isAunt, PUSH_CD, SPECIAL_USES, type GameEvent, type Shot } from '../game/engine.ts';
 import { roastFor } from '../game/roast.ts';
 import type { StageScene } from '../scene/stage.ts';
@@ -16,10 +16,10 @@ const pick = <T,>(a: readonly T[]) => a[Math.floor(Math.random() * a.length)];
 const LABEL = { 3: 'เป๊ะ!', 2: 'ติดเฟรม', 1: 'โดนบัง', 0: 'ไม่ติด' } as const, HITSTOP = 0.07;
 type Who = 'me' | 'auntie' | 'auntie2' | 'auntie3' | 'staff' | 'lens' | 'bomb' | 'guard';
 
-export function GameBoard({ scene, boost, onEnd, onRestart, onQuit }: { scene: StageScene; boost: number; onEnd: (r: Result) => void; onRestart: () => void; onQuit: () => void }) {
-  const [game] = useState(() => createGame(Math.random, boost)), [names] = useState(() => pick(DUO_NAMES)), done = useRef(onEnd);
+export function GameBoard({ scene, boost, level, onEnd, onRestart, onQuit }: { scene: StageScene; boost: number; level: number; onEnd: (r: Result) => void; onRestart: () => void; onQuit: () => void }) {
+  const [game] = useState(() => createGame(Math.random, boost, undefined, level)), [names] = useState(() => pick(DUO_NAMES)), done = useRef(onEnd);
   const thanks = useRef<HTMLButtonElement>(null);
-  const [hud, setHud] = useState<Hud>({ round: 0, score: 0, left: 5, hot: false, sign: 0, warn: 0, thank: 0, hearts: HEARTS, cool: false, posing: false, ult: SPECIAL_USES, snap: null }), [ult, setUlt] = useState(''), [talk, setTalk] = useState({ id: 0, text: '' }), [flash, setFlash] = useState(0);
+  const [hud, setHud] = useState<Hud>({ round: 0, score: 0, left: 5, hot: false, sign: 0, warn: 0, thank: 0, hearts: LEVELS[level]!.hearts, cool: false, posing: false, ult: SPECIAL_USES, snap: null }), [ult, setUlt] = useState(''), [talk, setTalk] = useState({ id: 0, text: '' }), [flash, setFlash] = useState(0);
   const stage = useRef<HTMLDivElement>(null), finder = useRef<HTMLDivElement>(null), bubble = useRef<HTMLDivElement>(null), knob = useRef<HTMLElement>(null);
   const keys = useRef(new Set<string>()), stick = useRef({ id: -1, ox: 0, oy: 0, x: 0, z: 0 });
   useEffect(() => { done.current = onEnd; });
@@ -90,9 +90,9 @@ export function GameBoard({ scene, boost, onEnd, onRestart, onQuit }: { scene: S
       {snap && <Polaroid key={hud.round} snap={snap} />}
       <header data-inset="top" className="pointer-events-none absolute inset-x-0 top-0 z-20 mx-auto max-w-[760px] px-2.5 pt-[max(10px,env(safe-area-inset-top))]">
         <div className="flex items-stretch gap-2">
-          <div className="hud-box bg-gold"><b>{hud.round + 1}/{ROUNDS.length}</b><small>รอบ</small><small className="hearts" aria-label={`พลาดได้อีก ${hud.hearts} รูป`}>{'♥'.repeat(Math.max(0, hud.hearts))}<i>{'♥'.repeat(HEARTS - Math.max(0, hud.hearts))}</i></small></div>
+          <div className="hud-box bg-gold"><b>{hud.round + 1}/{ROUNDS.length}</b><small>รอบ</small><small className="hearts" aria-label={`พลาดได้อีก ${hud.hearts} รูป`}>{'♥'.repeat(Math.max(0, hud.hearts))}<i>{'♥'.repeat(LEVELS[level]!.hearts - Math.max(0, hud.hearts))}</i></small></div>
           <div className="hud-box mode flex-1" data-group={group}><b>{group ? BAND_NAME : `${names[0]} × ${names[1]}`}</b><small>{group ? 'ยืนในลำแสง' : 'แทรกตรงกลาง'}</small></div>
-          <div className="hud-box bg-paper"><b>{hud.score}</b><small>เต็ม {MAX_SCORE}</small></div>
+          <div className="hud-box bg-paper"><b>{hud.score}</b><small>ผ่านที่ {LEVELS[level]!.min}</small></div>
           <MuteButton className="pointer-events-auto grid w-12 place-content-center rounded-xl border-4 border-ink bg-paper" />
         </div>
       </header>

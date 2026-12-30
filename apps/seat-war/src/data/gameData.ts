@@ -10,8 +10,12 @@ export const HOW_TO: { icon: 'door' | 'seat' | 'heart' | 'exit'; what: string; w
 ];
 export const KARMA_NOTE = 'ไม่ลุก Karma ลด หมดเมื่อไรโดนไล่ลง';
 
-/** ลำดับสถานีปลายทางที่สุ่มได้ (0 = สถานีแรก) */
-export const DESTINATIONS = [3, 4, 5];
+/** ด่าน: ผ่านแล้วไปไกลขึ้นทีละสถานี ด่าน 1 นั่ง 4 สถานี ด่าน 5 ครบ 8 สถานี และทุกอย่างไวขึ้นด่านละ 4% */
+export const MAX_LEVEL = 5;
+export const destFor = (level: number) => 2 + level;
+export const hurryFor = (level: number) => 1 - (level - 1) * 0.04;
+/** เลยสุดสายไปโผล่ที่ไหน */
+export const DEPOT = 'โรงจอดรถ';
 
 /** ต่อแถวขึ้นรถ: กี่คิวแรกถึงได้นั่งเลย, เรามาถึงเป็นคิวที่เท่าไร (โดนแซงหนึ่งคนถอยหนึ่งคิว), ต้องกั้นกี่วิกว่ารถจะมา */
 export const RUSH_SEATS = 5, QUEUE_FIRST = 3, QUEUE_TIME = 14, QUEUE_START = -QUEUE_TIME;
@@ -53,14 +57,14 @@ export interface Station {
 }
 
 export const STATIONS: Station[] = [
-  { name: 'หมอชิดเกินไป', code: 'H1', crowd: ['engineer', 'nurse', 'chef'], joke: 'ประตูเปิดปุ๊บ รีบพุ่งก่อนคนอื่นจะตื่น', seatTime: 3.6, seatGap: 1.3, decoySeat: 0, visitGap: 3.4, fakeVisit: 0.5, react: 3.5, caught: 0.3, glance: 0.04 },
-  { name: 'สะพานควายล้ม', code: 'H2', crowd: ['farang', 'chef', 'engineer'], joke: 'เห็นเบาะว่างอย่าเพิ่งดีใจ อาจมีร่มเฝ้าอยู่', seatTime: 3.3, seatGap: 1.3, decoySeat: 0.5, visitGap: 3.2, fakeVisit: 0.5, react: 3.5, caught: 0.35, glance: 0.05 },
-  { name: 'สยามสแควรอ', code: 'H3', crowd: ['genz', 'farang', 'nurse'], joke: 'เตรียมนิ้วให้พร้อม จะนั่งต่อหรือจะลุกให้?', seatTime: 3.1, seatGap: 1.2, decoySeat: 0.25, visitGap: 2.2, fakeVisit: 0.15, react: 3.4, caught: 0.45, glance: 0.07 },
-  { name: 'อโศกเศร้า', code: 'H4', crowd: ['chef', 'nurse', 'genz'], joke: 'หลอกให้ลุกเก่งมากแม่', seatTime: 2.9, seatGap: 1.1, decoySeat: 0.3, visitGap: 2, fakeVisit: 0.45, react: 3.1, caught: 0.55, glance: 0.1 },
-  { name: 'ท่าพระเจ้าช่วย', code: 'H5', crowd: ['farang', 'genz', 'engineer'], joke: 'หลับตาพริ้มเชียว พอมีคนเดินมาคิ้วกระตุก', seatTime: 2.7, seatGap: 1.1, decoySeat: 0.3, visitGap: 1.8, fakeVisit: 0.35, react: 2.8, caught: 0.95, glance: 0.3 },
-  { name: 'หลักสองใจ', code: 'H6', crowd: ['nurse', 'engineer', 'farang'], joke: 'อีก 10 วิ อย่าเพิ่งพังตอนท้ายเกม!', seatTime: 2.4, seatGap: 0.9, decoySeat: 0.4, visitGap: 1.4, fakeVisit: 0.4, react: 2.5, caught: 0.8, glance: 0.2 },
-  // สุดสาย อยู่บนป้ายเฉยๆ เกมสุ่มปลายทางระหว่างทาง (สถานีที่ 4-6) ไม่เคยถึงสถานีนี้
-  { name: 'สุดสายปลายฝัน', code: 'H7', crowd: ['nurse', 'engineer', 'farang'], joke: 'เลยมาไกลขนาดนี้ หาโรงแรมเถอะ', seatTime: 2.4, seatGap: 0.9, decoySeat: 0.4, visitGap: 1.4, fakeVisit: 0.4, react: 2.5, caught: 0.8, glance: 0.2 },
+  { name: 'หมอชิดเกินไป', code: 'H1', crowd: ['engineer', 'nurse', 'chef'], joke: 'พุ่งเลย! 🏃', seatTime: 3.6, seatGap: 1.3, decoySeat: 0, visitGap: 3.4, fakeVisit: 0.5, react: 3.5, caught: 0.3, glance: 0.04 },
+  { name: 'สะพานควายล้ม', code: 'H2', crowd: ['farang', 'chef', 'engineer'], joke: 'ระวังเบาะมีของจอง', seatTime: 3.3, seatGap: 1.3, decoySeat: 0.5, visitGap: 3.2, fakeVisit: 0.5, react: 3.5, caught: 0.35, glance: 0.05 },
+  { name: 'สยามสแควรอ', code: 'H3', crowd: ['genz', 'farang', 'nurse'], joke: 'นั่งต่อหรือลุกให้?', seatTime: 3.1, seatGap: 1.2, decoySeat: 0.25, visitGap: 2.2, fakeVisit: 0.15, react: 3.4, caught: 0.45, glance: 0.07 },
+  { name: 'อโศกเศร้า', code: 'H4', crowd: ['chef', 'nurse', 'genz'], joke: 'หลอกให้ลุกเก่งมาก', seatTime: 2.9, seatGap: 1.1, decoySeat: 0.3, visitGap: 2, fakeVisit: 0.45, react: 3.1, caught: 0.55, glance: 0.1 },
+  { name: 'ท่าพระเจ้าช่วย', code: 'H5', crowd: ['farang', 'genz', 'engineer'], joke: 'คิ้วกระตุกนะเรา 👀', seatTime: 2.7, seatGap: 1.1, decoySeat: 0.3, visitGap: 1.8, fakeVisit: 0.35, react: 2.8, caught: 0.95, glance: 0.3 },
+  { name: 'หลักสองใจ', code: 'H6', crowd: ['nurse', 'engineer', 'farang'], joke: 'อย่าพังตอนท้าย!', seatTime: 2.4, seatGap: 0.9, decoySeat: 0.4, visitGap: 1.4, fakeVisit: 0.4, react: 2.5, caught: 0.8, glance: 0.2 },
+  { name: 'บางซื่อบื้อ', code: 'H7', crowd: ['nurse', 'engineer', 'farang'], joke: 'ใกล้แล้ว สู้ๆ ✊', seatTime: 2.4, seatGap: 0.9, decoySeat: 0.4, visitGap: 1.4, fakeVisit: 0.4, react: 2.5, caught: 0.8, glance: 0.2 },
+  { name: 'สุดสายปลายฝัน', code: 'H8', crowd: ['chef', 'genz', 'nurse'], joke: 'สุดสายแล้ว! 🎉', seatTime: 2.3, seatGap: 0.9, decoySeat: 0.4, visitGap: 1.4, fakeVisit: 0.4, react: 2.4, caught: 0.8, glance: 0.2 },
 ];
 
 export const FAST_DASH = 0.8;   // พุ่งไวกว่านี้ได้โบนัส
@@ -77,6 +81,8 @@ export const WARM_SEAT = 3;     // ลุกเองก่อนนั่งค
 export const POINTS = {
   warn: { score: 150, karma: 10 },
   noWarn: { score: -80, karma: -5 },
+  /** เหตุช่วงหลัง: ช่วยทัน +100 ไม่ช่วยหรือทำไม่ทัน -100 */
+  tea: { score: 100, karma: 10 }, noTea: { score: -100, karma: -5 }, call: { score: 100, karma: 10 }, noCall: { score: -100, karma: -5 },
   rush: { score: 150, karma: 0 }, // คูณตามคิว: คิวที่ 3 x3 คิวที่ 5 x1
   seat: { score: 200, karma: -2 },
   fastSeat: { score: 260, karma: -2 },
@@ -96,38 +102,44 @@ export const POINTS = {
 
 /** เหตุผลสั้นๆ ที่เด้งคู่กับแต้ม และใช้ในตารางแต้มบนตั๋ว */
 export const REASONS: Record<keyof typeof POINTS, string> = {
+  tea: 'เช็ดน้ำหก', noTea: 'น้ำเลอะตู้', call: 'แจ้งพนักงาน', noCall: 'ไม่แจ้งเหตุ',
   warn: 'เตือนตัวป่วน', noWarn: 'ปล่อยให้ป่วน', rush: 'รักษาคิวไว้ได้', seat: 'พุ่งนั่ง', fastSeat: 'พุ่งไวใน 0.8 วิ', sitting: 'นั่งต่อทุกวิ', yield: 'ลุกให้', exit: 'ลงถูกสถานี', dodge: 'หลับใส่ถูกคน', calm: 'ยืนชิล',
   noYield: 'ไม่ลุกให้', redSeat: 'ไม่ลุกเบาะแดง', caught: 'หลับโป๊ะ', fakeYield: 'ลุกผิดคน', decoySeat: 'เบาะมีของจอง', tired: 'ยืนจนเมื่อย', coldSeat: 'ลุกเร็วไป',
 };
 
+// สั้นไว้ อ่านทันในแวบเดียว บางอันเป็นอิโมจิล้วนก็ได้ (อิโมจิไม่ถูกอ่านออกเสียง)
 export const LINES = {
-  noYield: ['เบาะนี้ทากาวตราช้างไว้เหรอครับ?', 'หลับลึกจนวิญญาณออกจากร่างไปแล้วมั้ง', 'สงสัยกลัวเบาะหายไปกับสายลม ดูแลดีเกินเบอร์', 'สายตาทั้งโบกี้กำลังสแกนกรรมคุณอยู่ครับ', 'ยินดีด้วย คุณปลดล็อกสกิลหูหนวกชั่วคราว', 'นั่งแน่นยิ่งกว่าคนจ่ายค่าตั๋วเหมารายปี'],
-  redSeat: ['นั่งทับสิทธิ์คนอื่น สบายก้นไหม', 'เบาะสีแดงขนาดนี้ ยังมองไม่เห็นอีก'],
-  fakeSleepCaught: ['ออสการ์ต้องเข้าแล้ว... แต่เข้าคุกความเกรงใจ', 'หลับตาพริ้มเชียว พอประตูเปิดปุ๊บตาสว่างปั๊บ', 'บทนี้ซ้อมมาดี แต่หน้าไม่ให้เลยครับ', 'แกล้งหลับเก่ง แต่กรนไม่เนียนนะ'],
-  badSeatGrab: ['รีบขนาดนี้กลัวรถไฟหนีไปแต่งงานเหรอ?', 'สไลด์เข้าเบาะเหมือนจะไปกู้ระเบิด', 'วางกระเป๋าจองซะนึกว่าโฉนดที่ดิน', 'มารยาทอยู่สถานีไหน บอกที เดี๋ยวลงไปตาม'],
-  yieldSuccess: ['อ้าว ลุกได้ด้วยเหรอ นึกว่าติดสตั๊น', 'พลเมืองดีศรีขบวน คะแนนความเท่พุ่ง!', 'ยอมใจ ยอมรับความจริงได้ไวกว่าที่คิด'],
-  warn: ['ขอบคุณครับ ผมไม่กล้าเตือน'],
-  noWarn: ['ไม่มีใครเตือนเลยเหรอ', 'ทุกคนก้มหน้าดูมือถือพร้อมกัน'],
-  rush: ['กั้นคิวเก่งขนาดนี้ ไปเป็นผู้รักษาประตูเถอะ', 'ต่อแถวมาอย่างถูกต้อง นั่งได้เต็มก้น', 'เบาะยังเย็นอยู่เลย คุ้มที่กั้นมา'],
-  rushLate: ['ต่อแถวก่อน แต่ได้ยืน ประเทศนี้แหละ', 'เบาะหมดแล้ว เหลือแต่ราว', 'คนแซงนั่งโบกมือให้อยู่ตรงนั้น'],
-  seat: ['สไลด์เข้าเบาะนิ่มเหมือนแมวตกโซฟา'],
-  fastSeat: ['ความเร็วแสงระดับส่งอาหารทันเวลา', 'พุ่งไวจนรองเท้าหลุดอยู่กลางโบกี้'],
-  sitting: ['เบาะนี้เริ่มอุ่นจนคนข้างๆ มองแรง'],
-  fakeYield: ['ขยันเกินเบอร์ เขาแค่จัดกระเป๋าครับ'],
-  calm: ['สายชิลผู้รอดพ้นทุกดราม่าในขบวน', 'มองไปหน้ารถ ไม่มีคนขับ... งั้นใครขับ'],
-  exit: ['ลงทัน! ขาพันกันแต่ศักดิ์ศรียังอยู่'],
-  tired: ['ยืนนานจนเข่าคุยกันเองแล้ว', 'เมื่อยขนาดนี้ หาที่นั่งเถอะ'],
-  coldSeat: ['ก้นยังไม่ทันแตะเบาะ ลุกแล้วเหรอ'],
-  dodge: ['หลับใส่ถูกคน เขาแค่มาจัดกระเป๋า', 'หลับได้ถูกจังหวะ รางวัลตุ๊กตาทองเข้าแล้ว'],
+  noYield: ['ก้นติดกาวเหรอ', 'ใจดำ!', '🙄', 'หูหนวกชั่วคราว?', '👀👀👀', 'ไม่เห็นคนยืนเหรอ'],
+  redSeat: ['นั่งทับสิทธิ์คนอื่น!', 'เบาะแดงนะ! 😡'],
+  fakeSleepCaught: ['ตุ๊กตาทองเข้าแล้ว 🏆', 'กรนไม่เนียน!', 'เห็นนะว่าลืมตา', '🤨'],
+  badSeatGrab: ['ของเขาจองไว้!', 'รีบไปไหน', 'มารยาท!', '😤'],
+  yieldSuccess: ['หล่อมาก! 👍', 'คนดีศรีขบวน', '🥹', 'ใจดีจัง'],
+  warn: ['ขอบคุณครับ'],
+  noWarn: ['ไม่มีใครเตือนเลย?', '🫣'],
+  rush: ['กั้นคิวเก่ง!', 'ต่อแถวแล้วได้ดี', 'เบาะยังเย็นอยู่เลย 😌'],
+  rushLate: ['ต่อก่อน แต่ได้ยืน', 'เหลือแต่ราว', '😭'],
+  seat: ['นิ่มมม 😌'],
+  fastSeat: ['ไวกว่าแสง ⚡', 'รองเท้าหลุด! 👟'],
+  sitting: ['😌', 'เบาะเริ่มอุ่น'],
+  fakeYield: ['เขาไม่ได้ขอ 😅'],
+  calm: ['ชิลๆ 😎', 'ใครขับรถนะ?'],
+  exit: ['ลงทัน! 🎉'],
+  tired: ['เข่าสั่นแล้ว', '🥵'],
+  coldSeat: ['ลุกแล้วเหรอ?'],
+  dodge: ['หลับถูกคน 😴', 'เนียน!'],
+  tea: ['ขอบคุณมากค่ะ 🥹', 'วิ้งเลย ✨'],
+  noTea: ['เหนียวทั้งตู้เลย', 'รองเท้าติดพื้น! 👟'],
+  call: ['พนักงานมาแล้ว! 👮', 'โทรไวมาก 👍'],
+  noCall: ['ไม่มีใครแจ้งเหรอ', '😱'],
   // จังหวะอื่นๆ ที่ไม่มีคะแนน
-  missedSeat: ['ช้าไปก้าวเดียว เบาะมีเจ้าของแล้ว', 'คนนั้นเขาพุ่งมาตั้งแต่สถานีที่แล้ว'],
-  noSeat: ['ยังไม่มีเบาะว่าง พุ่งใส่ใครครับ'],
-  standUp: ['ลุกเองก็ได้ เข้มแข็งมาก'],
-  needSeat: ['ต้องได้นั่งก่อน ถึงจะแกล้งหลับได้'],
-  sleptThrough: ['เนียนมาก เขาเดินไปหาเบาะอื่นแล้ว'],
-  brake: ['เบรกหัวทิ่ม ไหลตกเบาะกันทั้งแถว', 'เบรกแรงมาก จะด่าคนขับก็ไม่มีคนขับ'],
-  overslept: ['หลับลึกจนเลยสถานี ตื่นมาเจออีกจังหวัด', 'แกล้งหลับจนหลับจริง เลยบ้านไปแล้ว'],
-  nearMiss: ['นึกว่าจะชนกัน ที่แท้เขาแค่สวนราง', 'เฉียดขนาดนี้ เกือบได้ทักทายคนขบวนนู้น'],
+  missedSeat: ['ช้าไปก้าวเดียว', '💨'],
+  noSeat: ['พุ่งใส่ใคร?'],
+  standUp: ['เข้มแข็งมาก 💪'],
+  needSeat: ['ต้องได้นั่งก่อน'],
+  sleptThrough: ['เนียนมาก 😴'],
+  brake: ['เบรกหัวทิ่ม! 😵', 'ไหลทั้งแถว!'],
+  overslept: ['หลับจริงเฉย 😴'],
+  nearMiss: ['เฉียด! 😱', 'แค่สวนราง'],
 };
 
 export const KICKED_LINE = 'ทั้งโบกี้พร้อมใจกันส่งคุณลงป้ายแบบไม่ต้องรอรถจอด';
@@ -183,7 +195,7 @@ export interface Character { doll: string; scale?: number; sprite?: Sprite }
 
 export const PLAYER: Character = { doll: 'student' };
 export const RIDERS: (Character & { call?: string; act?: 'hang' })[] = [{ doll: 'creator' }, { doll: 'rider' }, { doll: 'gossip' }, { doll: 'lung' }, { doll: 'vendor', scale: 0.92 }, { doll: 'bully', scale: 0.95 }, { doll: 'auntie', scale: 0.95 }, { doll: 'office' }, { doll: 'auntie2', scale: 0.95 }, { doll: 'lung2' }, { doll: 'gossip2' },
-  { doll: 'superstar', call: 'กรี๊ด! พระเอกซุปตาร์ก็แย่งเบาะ' }, { doll: 'runner', call: 'นักโหนมาแล้ว! ข้ามหัวละนะ', act: 'hang' }];
+  { doll: 'superstar', call: 'ซุปตาร์มาแล้ว ✨' }, { doll: 'runner', call: 'ข้ามหัวละนะ!', act: 'hang' }];
 /** คู่แข่งสายเด่น (ลำดับใน RIDERS) โผล่มาแย่งบ่อยกว่าคนอื่น */
 export const STAR_RIVALS = [11, 12], STAR_CHANCE = 0.4;
 
@@ -233,16 +245,16 @@ export const CLIP: [number, string][] = [[QUEUE_START - 4.2, 'เราก็ต
 
 /** ขาประจำสายแซงคิว มาพร้อมข้ออ้าง (แชมป์ประจำตามาแทรกเป็นคนแรก) */
 export const CUTTERS: (Character & { say: string[] })[] = [
-  { doll: 'auntie', scale: 0.95, say: ['ป้าต่ออยู่ก่อนแล้ว ตั้งแต่เมื่อวาน', 'ถุงป้ามาถึงก่อนตัวป้า', 'ป้าแค่มาถามทาง'] },
-  { doll: 'auntie2', scale: 0.95, say: ['เพื่อนป้าจองไว้ตรงนี้', 'ป้าตัวนิดเดียว ไม่กินที่', 'ขอป้ายืนแป๊บ แป๊บเดียว'] },
-  { doll: 'backpacker', say: ['ไกด์บอกให้ตามธง', 'กรุ๊ปเดียวกัน 40 คนครับ'] },
-  { doll: 'gossip', say: ['เจ๊คุยโทรศัพท์อยู่ ไม่เห็นแถว', 'อ้าว นี่แถวเหรอ'] },
-  { doll: 'gossip2', say: ['คนข้างหน้านั่นลูกเจ๊เอง', 'เจ๊มาดูป้ายเฉยๆ'] },
+  { doll: 'auntie', scale: 0.95, say: ['ป้าต่อตั้งแต่เมื่อวาน', 'ถุงป้ามาก่อน 🛍️', 'ป้าแค่ถามทาง'] },
+  { doll: 'auntie2', scale: 0.95, say: ['เพื่อนป้าจองไว้', 'ป้าตัวนิดเดียว', 'ขอแป๊บเดียว'] },
+  { doll: 'backpacker', say: ['ไกด์ให้ตามธง 🚩', 'มากัน 40 คน'] },
+  { doll: 'gossip', say: ['เจ๊คุยสายอยู่ 📱', 'อ้าว นี่แถวเหรอ'] },
+  { doll: 'gossip2', say: ['ข้างหน้านั่นลูกเจ๊', 'เจ๊ดูป้ายเฉยๆ'] },
 ];
 /** ข้ออ้างของแชมป์ที่ไม่ได้อยู่ใน CUTTERS */
-export const CHAMP_SAY = ['แชมป์มา หลบหน่อย', 'คิวมีไว้ให้คนอื่นต่อ', 'ขอป้องกันแชมป์แป๊บ'];
+export const CHAMP_SAY = ['แชมป์มา หลบหน่อย', 'คิวคืออะไร 🤷', '😏'];
 export const QUEUE_LINES = {
-  block: ['ท้ายแถวทางโน้นครับ', 'คิวครับคิว!', 'แถวมีหางนะครับ', 'ผมก็รีบครับ', 'เมื่อกี้ก็มาแล้วนี่ครับ', 'ไม่ผ่านครับ!'],
+  block: ['ท้ายแถวโน่น!', 'คิวครับคิว!', 'ไม่ผ่าน! ✋', 'ผมก็รีบ', '🙅', 'มาอีกแล้ว!'],
   slip: ['โดนแซง!', 'หายไปหนึ่งคิว', 'แซงเนียนมาก'], whiff: ['กั้นลม', 'กั้นใครครับ'], rude: 'คนท้อง ให้เขาไปก่อน!', pass: 'ใจหล่อมาก!',
 };
 export const POSTERS = ['หาย! เบาะนั่ง\nเจอแล้วโทรกลับ', 'รักกันจริง\nต้องลุกให้นั่ง', 'รับสมัคร\nคนจองที่'];
@@ -266,11 +278,32 @@ export const STORIES: Story[] = [
 export const PRANK_AT = 10, PRANK_TIME = 6;
 export interface Prank extends Character { act: 'hang' | 'dance' | 'plank' | 'sprint'; say: string; warn: string; sorry: string }
 export const PRANKS: Prank[] = [
-  { doll: 'uni', act: 'hang', say: 'ดูนะ ท่านี้ได้เกรด A พละ', warn: 'น้อง! นั่นราวจับ ไม่ใช่บาร์โหน', sorry: 'ขอโทษครับ ผมเรียนวิศวะ' },
-  { doll: 'streamer', act: 'dance', say: 'Yo! ไลฟ์จาก BTS ครับพี่น้อง', warn: 'พี่! ปิดลำโพงก่อน คนเขาจะหลับ', sorry: 'Sorry ครับแม่ ไปละครับ' },
-  { doll: 'uni', act: 'plank', say: 'พรุ่งนี้สอบ ขอนอนตรงนี้แป๊บ', warn: 'น้อง! ตื่น นี่ทางเดิน ไม่ใช่หอ', sorry: 'ถึงหอแล้วเหรอครับ' },
-  { doll: 'streamer', act: 'sprint', say: 'วิ่งแข่งกับรถไฟ จับเวลาให้ที!', warn: 'พี่! วิ่งในรถก็ถึงพร้อมกันครับ', sorry: 'Oh no จริงด้วย!' },
+  { doll: 'uni', act: 'hang', say: 'ท่านี้ได้เกรด A!', warn: 'นั่นราวจับ!', sorry: 'ขอโทษครับ 🙏' },
+  { doll: 'streamer', act: 'dance', say: 'Yo! ไลฟ์อยู่ 🎵', warn: 'ปิดลำโพงหน่อย!', sorry: 'Sorry ครับแม่' },
+  { doll: 'uni', act: 'plank', say: 'ขอนอนแป๊บ 😴', warn: 'ตื่น! นี่ทางเดิน', sorry: 'ถึงหอแล้วเหรอ' },
+  { doll: 'streamer', act: 'sprint', say: 'แข่งกับรถไฟ! 🏃', warn: 'ก็ถึงพร้อมกัน!', sorry: 'Oh no จริงด้วย' },
 ];
+
+/** เหตุช่วงหลัง เริ่มตั้งแต่สถานีลำดับที่ HELP_FROM (0 = สถานีแรก) มาแทนตัวป่วน ต้องกดไปช่วยใน HELP_TIME วิ แล้วเล่นมินิเกมให้ทัน */
+export const HELP_FROM = 3, HELP_TIME = 6, WIPE_TIME = 7, CALL_TIME = 5;
+export type HelpKind = 'tea' | 'broken' | 'fight';
+/** act = คำบนปุ่ม, who = [ตุ๊กตา, คำพูด] คนแรกพูดก่อน คนสองเถียงกลับ */
+/** น้ำที่สาวออฟฟิศทำหก ด่าน 2 เป็นต้นไปเปลี่ยนเมนูด่านละอย่าง (ด่าน 1 ลงก่อนเจอเหตุ) */
+export interface Drink { name: string; emoji: string; color: string; bit: string; /** มีไข่มุก */ pearls?: boolean }
+export const DRINKS: Drink[] = [
+  { name: 'ชานมไข่มุก', emoji: '🧋', color: '#c98f5a', bit: '#3a2015', pearls: true },
+  { name: 'ชาเขียวปั่น', emoji: '🍵', color: '#8fbf4d', bit: '#5d8a2a' },
+  { name: 'โกโก้เข้มๆ', emoji: '🍫', color: '#7a4a32', bit: '#4a2a1c' },
+  { name: 'นมชมพู', emoji: '🍓', color: '#f49ac1', bit: '#d4578c' },
+];
+export const drinkFor = (level: number) => DRINKS[Math.max(0, level - 2) % DRINKS.length];
+export const HELPS: Record<HelpKind, { act: string; who: [string, string][] }> = {
+  tea: { act: 'ไปช่วยเช็ด!', who: [['worker', 'ว้าย! ชานมหก 🧋']] },
+  broken: { act: 'แจ้งพนักงาน!', who: [['lung2', 'แอร์พัง! ร้อน 🥵']] },
+  fight: { act: 'แจ้งพนักงาน!', who: [['auntie2', 'เหยียบเท้าฉันทำไม! 😡'], ['gossip2', 'เท้าเธอมาอยู่ใต้ฉันเอง!']] },
+};
+/** ปุ่มบนเครื่องแจ้งเหตุ: ข้อถูกของแต่ละเหตุ กับข้อกวนที่สุ่มมาปน */
+export const CALLS = { broken: 'แอร์พัง ❄️', fight: 'ป้าทะเลาะกัน 👵', silly: ['สั่งชานม 1 แก้ว 🧋', 'ขอเพลงช้า 🎵', 'เบาะไม่นุ่ม 💺', 'แค่เหงา 🥺', 'รหัสไวไฟอะไร 📶'] };
 
 export const EXTRAS: (Character & { act: 'phone' | 'sleep' | 'gaze' })[] = [
   { doll: 'genz', act: 'phone' }, { doll: 'farang', act: 'gaze' }, { doll: 'chef', act: 'sleep' }, { doll: 'nurse', act: 'sleep' }, { doll: 'engineer', act: 'gaze' },

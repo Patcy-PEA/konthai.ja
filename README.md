@@ -6,7 +6,7 @@
 - `games/yellow-tag/` ป้ายเหลือง หลบป้า: `rules.js` กติกา, `lines.js` คำพูดและฉายาทั้งหมด, `models.js` โมเดล 3D (รวมแมวกับหมา), `main.js` ฉากและการควบคุม, `album.js` สมุดใบเตือนย้อนหลัง (เก็บในเครื่องผู้เล่น)
 - `apps/seat-war/` ซอร์สของ ศึกชิงเบาะรถไฟฟ้า (React + TypeScript + Vite + Tailwind) ส่วน `games/seat-war/` คือไฟล์ที่ build แล้ว ห้ามแก้ตรงๆ
   - `src/data/gameData.ts` ชื่อสถานี ความเร็ว คำแซว ฉายา คะแนน มุกบนจอทีวี และช่องใส่ sprite/PNG
-    - `STATIONS` ชื่อสถานี, `LINES` คำแซว, `TITLES` ฉายา, `MASTER` ความเห็นนายสถานีบนใบสรุป, `ANNOUNCE` ประกาศกวนๆ, `STORIES` ภารกิจกับตอนจบ, `CUTTERS` คนแซงคิวกับข้ออ้าง, `QUEUE_TIME` / `QUEUE_FIRST` ความยากตอนต่อแถว
+    - `STATIONS` ชื่อสถานี, `LINES` คำแซว, `TITLES` ฉายา, `MASTER` ความเห็นนายสถานีบนใบสรุป, `ANNOUNCE` ประกาศกวนๆ, `STORIES` ภารกิจกับตอนจบ, `CUTTERS` คนแซงคิวกับข้ออ้าง, `MAX_LEVEL` / `destFor` / `hurryFor` ด่าน, `DRINKS` / `HELPS` / `CALLS` เหตุช่วงหลัง, `QUEUE_TIME` / `QUEUE_FIRST` ความยากตอนต่อแถว
   - `src/game/engine.ts` กติกา, `src/game/queue.ts` ช่วงต่อแถวกั้นคนแซง, `src/utils/card.ts` วาดใบสรุปทรงตั๋ว, `src/scene/` ฉาก 3D, `src/utils/sound.ts` เสียง (ประกาศสถานีใช้เสียงอ่านไทยของเครื่องผู้เล่น ไม่มีก็เงียบ), `src/components/` หน้าจอ (`Corner.tsx` ปุ่มเสียงกับปุ่มเกมอื่น)
   - รัน: `cd apps/seat-war && npm install && npm run dev` (http://localhost:5220) แก้เสร็จต้อง `npm run build` แล้ว commit `games/seat-war/` ด้วย
   - ลองให้บอตเล่น: เปิดเกมด้วย `?dev` กดเริ่ม แล้วโหลด `test/seat-drive.js`

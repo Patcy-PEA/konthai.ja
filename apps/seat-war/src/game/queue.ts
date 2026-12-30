@@ -24,22 +24,22 @@ export const sideOf = (c: Cut, t: number): Side => (c.swap && progress(c, t) < S
 export const inZone = (c: Cut, t: number) => c.state === 'run' && progress(c, t) >= ZONE;
 
 /** สุ่มว่าใครมาแซงฝั่งไหนเมื่อไร: ยิ่งใกล้รถมายิ่งถี่และไว คนท้องมาครั้งเดียวช่วงกลาง */
-export function planCuts(rng: () => number = Math.random): Cut[] {
+export function planCuts(rng: () => number = Math.random, hurry = 1): Cut[] {
   const cuts: Cut[] = [], vipAt = 4 + Math.floor(rng() * 3); let at = 1.7, run = 0, last: Side = 1;
   while (at < QUEUE_TIME - 0.4) {
     const k = at / QUEUE_TIME, n = cuts.length; let side: Side = rng() < 0.5 ? -1 : 1; if (side === last && ++run >= 2) side = -side as Side; if (side !== last) run = 0; last = side;
     const vip = n === vipAt, swap = !vip && n > 2 && rng() < 0.35;
-    cuts.push({ side, at: QUEUE_START + at, reach: 1.6 - k * 0.55 + (swap ? 0.35 : 0) + (vip ? 0.5 : 0), swap, vip, who: -1, state: 'wait', since: 0 });
+    cuts.push({ side, at: QUEUE_START + at, reach: (1.6 - k * 0.55) * hurry + (swap ? 0.35 : 0) + (vip ? 0.5 : 0), swap, vip, who: -1, state: 'wait', since: 0 });
     at += (1.35 - k * 0.55) * (0.9 + rng() * 0.25);
   }
   return cuts;
 }
 
 /** ต่อแถวรอรถ กั้นคนแซงซ้ายขวา  crew = มีคนแซงกี่คน, first = เรามาเป็นคิวที่เท่าไร */
-export function createQueue({ from = BOARD.ready, crew, first, rng = Math.random }: { from?: number; crew: number; first: number; rng?: () => number }): Queue {
+export function createQueue({ from = BOARD.ready, crew, first, hurry = 1, rng = Math.random }: { hurry?: number; from?: number; crew: number; first: number; rng?: () => number }): Queue {
   let turn = 0;
   const q: Queue = {
-    t: from, cuts: planCuts(rng), rank: first, blocks: 0, guard: { side: 1, left: 0 }, lock: 0,
+    t: from, cuts: planCuts(rng, hurry), rank: first, blocks: 0, guard: { side: 1, left: 0 }, lock: 0,
     get live() { return q.t >= BOARD.ready && q.t < 0; },
     skip() { q.t = Math.max(q.t, BOARD.ready); },
     tap(side) {

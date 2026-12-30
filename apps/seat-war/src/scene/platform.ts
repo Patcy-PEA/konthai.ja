@@ -61,7 +61,7 @@ export function dealCrowd(champ: string) {
 export const crewFor = (champ: string) => 1 + CUTTERS.filter(c => c.doll !== champ).length;
 /** ชื่อตัวในฉากกับข้ออ้างของคนที่กำลังแซง (who = -1 คือคนท้อง) */
 export function cutter(who: number) {
-  const [key, c] = who < 0 ? VIP : crew[who], say = who < 0 ? PRIORITY[5].say : CUTTERS.find(x => x.doll === c.doll)?.say ?? CHAMP_SAY;
+  const [key, c] = who < 0 ? VIP : crew[who], say = who < 0 ? ['ขอทางหน่อยค่ะ ❤️'] : CUTTERS.find(x => x.doll === c.doll)?.say ?? CHAMP_SAY;
   return { key, say: say[Math.floor(Math.random() * say.length)] };
 }
 
@@ -72,7 +72,7 @@ const STAGE_Z = -1.2, MY_Z = 0.3, WALK_IN = 1.6;
 export function clipCamera(t: number, aspect: number): { from: THREE.Vector3; to: THREE.Vector3 } {
   const at = (x: number, y: number, z: number) => V(PLATFORM_X + x, y, z), wide = Math.max(1, 1 / aspect);
   if (t >= INTRO_AT && t < INTRO_END) { const k = (t - INTRO_AT) / (INTRO_END - INTRO_AT); return { from: at(0.9 - k * 0.3, 3.3, STAGE_Z - 6 + k * 0.9), to: at(0, 2.8, STAGE_Z) }; }
-  if (t < 0) { const flat = aspect > 1.3, d = Math.max(flat ? 16.5 : 14.5, 5.6 / (0.536 * aspect)); return { from: at(0, 5.4, MY_Z - d), to: at(0, flat ? 2.7 : 1.5, MY_Z) }; } // จอนอนกดคนลงล่าง ไม่ให้ป้ายบังหัว
+  if (t < 0) { const flat = aspect > 1.3, d = Math.max(flat ? 19 : 15.5, 5.6 / (0.536 * aspect)); return { from: at(0, 5.4, MY_Z - d), to: at(0, flat ? 1.7 : 1.1, MY_Z) }; }
   if (t < 1.7) { const k = clamp(t / 1.7); return { from: at(-9 + k * 3, 6.5 - k, 13 + wide * 3), to: at(0, 3, -1) }; }
   const k = clamp((t - 1.7) / 1.6), d = Math.max(13, 5.6 / (0.536 * aspect)) * (1.1 - k * 0.15); return { from: at(0, 7, -2 + d), to: at(0, 3, -2) };
 }
@@ -104,10 +104,10 @@ export function boardPoses(queue: Queue | null) {
     } else if (c.state === 'blocked') {
       if (ago > 0.9 || (t >= 0)) continue;
       out.push({ key, who, pose: { x: PLATFORM_X + lane * (1.7 + ago * 4), y: Math.sin(Math.min(1, ago / 0.8) * Math.PI) * 1.9, z: 1 + ago * 3, turn: Math.PI, speed: 13, roll: lane * ago * -6, look: view, mood: -1, open: 1, dizzy: 1, wave: true } });
-    } else if (c.vip) out.push({ key, who, pose: board(-lane * 1.7, -0.9, 0, { x: PLATFORM_X + lane * 1.9, z: -0.6, turn: Math.PI, speed: 5, look: view, mood: 1, wave: ago < 1.4 }) });
+    } else if (c.vip) out.push({ key, who, pose: board(lane * 5, -0.7, 0, { x: PLATFORM_X + lane * (ago < 1 ? 1.9 : 5), z: -0.7, turn: Math.PI, speed: 5, look: view, mood: 1, wave: ago < 1.4 }) });
     else {
-      const n = slot++, sx = lane * (1.15 + Math.floor(n / 2) * 0.55), sz = -0.35 - (n % 2) * 0.3;
-      out.push({ key, who, pose: board(sx, sz, 2 + n, { x: PLATFORM_X + sx, z: sz, turn: Math.PI, speed: 9, look: view, mood: 1, open: ago < 1.2 ? 0.8 : 0.1, wave: ago < 1.2, phone: ago > 2.4 }) });
+      const n = slot++, sx = lane * (ago < 0.9 ? 1.2 : 4.5 + Math.floor(n / 2) * 0.8), sz = -0.5 - (n % 2) * 0.3; // โบกมือเย้ยหน้าเราแป๊บ แล้วหลบออกข้าง ไม่บังคนที่กำลังมา
+      out.push({ key, who, pose: board(sx, sz, 2 + n, { x: PLATFORM_X + sx, z: sz, turn: Math.PI, speed: 5, look: view, mood: 1, open: ago < 1.2 ? 0.8 : 0.1, wave: ago < 1.2, phone: ago > 2.4 }) });
     }
   }
   if (t >= INTRO_AT && t < INTRO_END) { const [key, who] = crew[0]; out.push({ key, who, pose: { x: PLATFORM_X, z: STAGE_Z, turn: Math.PI, speed: 18, look: V(PLATFORM_X + 0.8, 3.2, -7), mood: 0.6, open: 0.5, wave: true } }); }

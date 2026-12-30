@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { readCards } from '../utils/album.ts';
+import { TicketIcon } from './SignIcon.tsx';
 import { saveCard } from '../utils/card.ts';
 
 function Album({ onClose }: { onClose: () => void }) {
@@ -21,7 +22,7 @@ function Album({ onClose }: { onClose: () => void }) {
   );
 }
 
-export function AlbumButton({ className }: { className: string }) {
+export function AlbumButton({ className, icon = false }: { className: string; /** โชว์แค่รูปตั๋ว */ icon?: boolean }) {
   const [on, setOn] = useState(false);
-  return (<><button type="button" className={className} onClick={() => setOn(true)}>ตั๋วเก่า</button>{on && <Album onClose={() => setOn(false)} />}</>);
+  return (<><button type="button" className={className} aria-label="ตั๋วเก่า" onClick={() => setOn(true)}>{icon ? <TicketIcon /> : 'ตั๋วเก่า'}</button>{on && <Album onClose={() => setOn(false)} />}</>);
 }

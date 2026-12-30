@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 import { mat } from '@dolls';
 import { RoundedBoxGeometry } from '@rounded';
-import { RED_SEATS, RED_SIGN, PRANKS, EXTRAS, FAKES, PLAYER, TV_JOKES, WALL_STICKERS, PRIORITY, RIDERS, STATIONS, STATION_TIME, type Character, type DecoyId, type TitleId } from '../data/gameData.ts';
+import { HELPS, type HelpKind, type Drink, RED_SEATS, RED_SIGN, PRANKS, EXTRAS, FAKES, PLAYER, TV_JOKES, WALL_STICKERS, PRIORITY, RIDERS, STATIONS, STATION_TIME, type Character, type DecoyId, type TitleId } from '../data/gameData.ts';
 import { SEATS, type Game } from '../game/engine.ts';
 import type { Queue } from '../game/queue.ts';
 import { boardPoses, dealCrowd, buildPlatform, clipCamera, type Label, PLATFORM_X } from './platform.ts';
@@ -39,7 +39,7 @@ export class TrainScene {
   /** วินาทีที่เหลือของการรุมสาปส่ง */
   cursed = 0; private inClip = false;
   private raf = 0; private last = 0; private t = 0; private since = 0; private w = 1; private h = 1; free = { top: 0, height: 1 }; private portrait = true; private ro: ResizeObserver; private seated = false; private hop = 0; private prankSide = { of: null as object | null, side: 1 };
-  private host: HTMLElement; private sun: THREE.DirectionalLight; private platform: (t: number, boarding: boolean) => void; private crown: THREE.Group;
+  private host: HTMLElement; private sun: THREE.DirectionalLight; private platform: (t: number, boarding: boolean) => void; private crown: THREE.Group; private mess = { tea: new THREE.Group(), broken: new THREE.Group() };
 
   constructor(host: HTMLElement) {
     this.host = host;
@@ -84,6 +84,9 @@ export class TrainScene {
 
     this.me = new Figure(PLAYER, 0.4); S.add(this.me.root); this.addFace();
     this.crown = new THREE.Group(); part(this.crown, G.cyl, GOLD, [0, 0, 0], [0.42, 0.24, 0.42]); for (let i = 0; i < 6; i++) { const a = i / 6 * Math.PI * 2 + 0.52; part(this.crown, new THREE.ConeGeometry(0.15, 0.36, 4), GOLD, [Math.sin(a) * 0.33, 0.27, Math.cos(a) * 0.33]); } part(this.crown, G.ball, '#d4141c', [0, 0, 0.42], 0.09); this.crown.position.y = 0.66; this.me.head?.add(this.crown);
+    // ของประกอบเหตุช่วงหลัง: ชานมหกกับแก้ว และตู้แอร์ห้อยร่องแร่งพ่นควัน
+    const { tea, broken } = this.mess; S.add(tea, broken); [[0, 0, 1], [0.8, 0.3, 0.55], [-0.7, 0.35, 0.45], [0.2, -0.5, 0.5]].forEach(([x, z, r]) => { part(tea, G.cyl, '#c98f5a', [x * 1.4, 0.03, z * 1.4], [r * 1.45, 0.04, r]).name = 'juice'; }); for (let i = 0; i < 11; i++) part(tea, G.ball, '#3a2015', [Math.sin(i * 2.4) * 1.1, 0.09, Math.cos(i * 2.4) * 0.6], 0.11).name = 'bit'; part(tea, G.cyl, '#8fc6e0', [-1.1, 0.2, 0.1], [0.2, 0.7, 0.2], [0, 0, 1.4]);
+    part(broken, G.cube, '#e8e3f0', [0, 0, 0], [2.2, 0.6, 0.8], [0, 0, 0.28]); [-0.15, 0.05].forEach(y => part(broken, G.cube, '#6b6480', [0, y - 0.05, 0.42], [1.8, 0.07, 0.04], [0, 0, 0.28])); part(broken, G.cyl, '#2a2d33', [0.9, 0.9, 0], [0.04, 1.3, 0.04]); for (let i = 0; i < 6; i++) { const p = part(broken, G.ball, new THREE.MeshBasicMaterial({ color: '#8d8896', transparent: true, opacity: 0.75 }), [0, 0, 0.4], 0.2); p.name = 'smoke'; p.castShadow = false; }
     this.arrow = part(S, new THREE.ConeGeometry(0.26, 0.42, 4), new THREE.MeshBasicMaterial({ color: '#7b2fe0' }), [0, 6, 0], 1, [Math.PI, 0, 0]); this.arrow.castShadow = false;
 
     this.ro = new ResizeObserver(() => this.measure()); this.ro.observe(host); this.measure();
@@ -162,7 +165,12 @@ export class TrainScene {
     const p = f.root.position; return this.project(V(p.x, p.y + f.headY() + 0.35, p.z));
   }
   /** จุดบนตัวใครสักคน k: 0 = เท้า 1 = เหนือหัว */
-  bodyPoint(key: string, k: number) { const f = key === 'me' ? this.me : this.figures.get(key); if (!f?.root.visible) return null; const p = f.root.position; return this.project(V(p.x, p.y + f.headY() * k, p.z)); }
+  bodyPoint(key: string, k: number) { const f = key === 'me' ? this.me : this.figures.get(this.real(key)); if (!f?.root.visible) return null; const p = f.root.position; return this.project(V(p.x, p.y + f.headY() * k, p.z)); }
+  /** สีคราบบนพื้นตามเมนูที่หก */
+  spill(d: Drink) { this.mess.tea.children.forEach(c => { if (c.name) (c as THREE.Mesh).material = mat(c.name === 'bit' ? d.bit : d.color); }); }
+  /** h0/h1 = คนในเหตุตอนนี้ */
+  private real(key: string) { return /^h\d$/.test(key) && this.mode.name === 'play' && this.mode.game.help ? key + this.mode.game.help.kind : key; }
+  dollOf(key: string) { const k = this.real(key), kind = this.mode.name === 'play' ? this.mode.game.help?.kind : undefined; return this.figures.get(k)?.doll ?? (kind && /^h\d/.test(k) ? HELPS[kind].who[+k[1]]?.[0] : undefined) ?? ''; }
   /** เลือกคนนั่งสักคนที่ไม่ชิดเรามาเป็นคนแซว */
   pickSpeaker(mySeat: number | null) {
     const near = (key: string) => { const x = this.figures.get(key)!.root.position.x; return mySeat !== null && Math.abs(x - seatX(mySeat)) < SEAT_GAP * 1.6; }, all = [...this.figures].filter(([k, f]) => /^[rp]\d/.test(k) && f.root.visible && Math.abs(f.root.position.z - SEAT_Z) < 0.2).map(([k]) => k), far = all.filter(k => !near(k));
@@ -222,6 +230,13 @@ export class TrainScene {
           : act === 'plank' ? { ...base, x: x + side * 0.4 + 1.4, y: 0.5, z: 2.4, roll: Math.PI / 2, asleep: true }
           : { ...base, x: Math.sin(T * 2.6) * 4.6, z: 2.6, turn: Math.cos(T * 2.6) > 0 ? 1.45 : -1.45, speed: 14, lean: 0.35, open: 1, mood: -0.4 }, V(side * 9, 0, 1.9));
       }
+      const hp = game.help, side0 = this.prankSide, helpOn = hp && hp.after < 1.9 && !game.over ? hp : null;
+      if (helpOn) {
+        if (side0.of !== helpOn) this.prankSide = { of: helpOn, side: (game.seat !== null ? game.seat < SEATS / 2 : stand.x < 0) ? 1 : -1 };
+        const side = this.prankSide.side, x = side * (this.portrait ? 0.8 : 2.8), calm = helpOn.state === 'ok', T = this.t, { kind } = helpOn;
+        HELPS[kind].who.forEach(([doll], i) => { const fight = kind === 'fight', dx = fight ? (i ? 0.95 : -0.95) : kind === 'tea' ? side * 0.9 : 0, hit = fight && !calm ? Math.sin(T * 9 + i * 3) : 0;
+          put('h' + i + kind, { doll }, { x: x + dx, z: 3.3, speed: 7, turn: fight ? (i ? -1.1 : 1.1) : 0, look: fight && !calm ? V(x - dx, 3.4, 3.3) : calm ? meAt : front, mood: calm ? -0.6 : fight ? 1 : -1, open: calm ? 0.3 : 0.5 + Math.abs(Math.sin(T * 8 + i * 2)) * 0.5, lean: hit * 0.12, roll: hit * 0.1, hands: calm ? undefined : fight ? [0, 3.1 + hit * 0.5, 1.1] : [0, 3.3, 0.6], shake: calm ? 0 : 0.5 }, V(side * 9, 0, 3.3)); });
+      }
       if (game.offer) { offer = game.offer.seat; decoy = game.offer.decoy; }
       const sat = game.seat !== null; if (sat !== this.seated) { this.seated = sat; this.hop = 1; }
       const target = game.offer ? V(seatX(game.offer.seat), 2, 0) : front; showPole = true;
@@ -231,6 +246,7 @@ export class TrainScene {
       if (this.pass < 0.8 && !kicked && !game.asleep) pose = { ...pose, open: 1, mood: -1, shake: 1 };
       // ลุกเดินไปยืนประจันหน้าตัวป่วน เสร็จแล้วค่อยเดินกลับจุดยืน
       if (pk?.done === 'warned' && pk.after < 1.5 && this.figures.get('k' + pk.who)) { const k = this.figures.get('k' + pk.who)!.root.position; pose = { x: this.prankSide.side * 1.2, z: 2.6, turn: this.prankSide.side * 0.8, speed: 8, look: k.clone().add(V(0, 3.4, 0)), open: 0.9, mood: 1, wave: true }; showPole = false; }
+      if (helpOn && (helpOn.state === 'busy' || helpOn.state === 'ok')) { const side = this.prankSide.side; pose = { x: side * 0.7, z: 4, turn: side * 0.7, speed: 9, look: V(side * 2.6, helpOn.kind === 'tea' ? 0.5 : 3.4, 3.2), mood: 0.5, open: 0.4, lean: helpOn.kind === 'tea' ? 0.35 : 0, phone: helpOn.kind !== 'tea' }; showPole = false; }
       if (mode.name === 'exit') pose = { x: 13, z: stand.z, turn: 1.2, speed: 1.5, open: 0.8, wave: true };
       if (kicked) { const k = this.since; pose = { x: this.me.root.position.x + 0.4, y: Math.sin(Math.min(1, k / 1.3) * Math.PI) * 3.2, z: 3.4, speed: 9, roll: -k * 9, open: 1, dizzy: 1, wave: true }; }
     } else if (mode.name === 'platform' || mode.name === 'board') {
@@ -263,6 +279,9 @@ export class TrainScene {
 
     this.hop = Math.max(0, this.hop - dt * 2.6); this.me.update(dt, t, { ...pose, y: (pose.y ?? 0) + Math.sin(this.hop * Math.PI) * 0.9 });
     this.shoe.visible = this.lostShoe; this.shoe.position.set(stand.x + 0.3, 0, stand.z - 0.3); if (this.me.shoe) this.me.shoe.visible = !this.lostShoe;
+    const h = game?.help, clean = h?.state === 'ok', hx = this.prankSide.side * (this.portrait ? 0.8 : 2.8), shown = (k: HelpKind) => !!game && !game.over && h?.kind === k && h.after < 1.9 && !(clean && k === 'tea');
+    this.mess.tea.visible = shown('tea'); this.mess.tea.position.set(hx - this.prankSide.side * 0.6, 0, 4.2); this.mess.broken.visible = shown('broken'); this.mess.broken.position.set(hx, 5 + Math.sin(t * 5) * 0.06, 2.4); this.mess.broken.rotation.z = Math.sin(t * 5) * 0.06;
+    this.mess.broken.children.filter(c => c.name === 'smoke').forEach((c, i) => { const k = (t * 0.7 + i / 6) % 1; c.visible = !clean; c.position.set(Math.sin(i * 2 + t) * 0.7, -0.3 - k * 1.4, 0.5); c.scale.setScalar(0.12 + k * 0.3); });
     this.pass = Math.min(1, this.pass + dt / 2); (this.passing.material as THREE.MeshBasicMaterial).map!.offset.x = -1 + this.pass * 2; this.passing.visible = this.pass < 1;
     const b = this.faceBits, asleep = !!pose.asleep; b.sweat.visible = panic || (asleep && !!game?.visit) || (mode.name === 'start' && !asleep); b.sweat.position.y = -((t * 1.6) % 1) * 0.3; b.tears.visible = touched; b.blush.visible = touched || awkward; b.gloom.visible = awkward || (mode.name === 'result' && (mode.title === 'glue' || mode.title === 'kicked' || mode.title === 'missed' || mode.title === 'wrong'));
     const m = this.me.root.position; this.arrow.visible = mode.name === 'play'; this.arrow.position.set(m.x, m.y + this.me.headY() + 0.35 + Math.sin(t * 6) * 0.09, m.z); this.arrow.rotation.y = t * 2;
@@ -278,7 +297,7 @@ export class TrainScene {
   }
 
   private paintView(station: number) {
-    const { ctx: c, tex } = this.view, W = 2048, H = 384; this.view.station = station; const sky = ['#bfe3f2', '#cdeae0', '#f6d9e6', '#ffe3bd', '#d8d3f5', '#f7cdb4', '#c9d3e8'][station];
+    const { ctx: c, tex } = this.view, W = 2048, H = 384; this.view.station = station; const sky = ['#bfe3f2', '#cdeae0', '#f6d9e6', '#ffe3bd', '#d8d3f5', '#f7cdb4', '#c9d3e8', '#d9e6c9'][station];
     c.fillStyle = sky; c.fillRect(0, 0, W, H); c.fillStyle = '#ffffff99'; for (let i = 0; i < 26; i++) { const x = i * 79, h = 90 + (i * 61) % 150; c.fillRect(x, H - 60 - h, 60, h); } c.fillStyle = '#8d7bb0'; c.fillRect(0, H - 64, W, 64); c.fillStyle = GOLD; c.fillRect(0, H - 64, W, 10);
     for (let i = 0; i < 4; i++) { const x = i * 512 + 256; c.fillStyle = DEEP; c.fillRect(x - 215, 95, 430, 110); c.fillStyle = GOLD; c.fillRect(x - 215, 205, 430, 12); c.fillStyle = '#fffaf0'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.font = '800 62px Kanit'; c.fillText(STATIONS[station].name, x, 152, 400); }
     tex.needsUpdate = true;

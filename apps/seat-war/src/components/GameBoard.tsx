@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState, type RefObject } from 'react';
-import { ANNOUNCE, ANNOUNCE_AT, CLIP, CURSES, NEXT_AT, PRANKS, QUEUE_FIRST, QUEUE_LINES, QUEUE_TIME, RIDERS, FAKES, LINES, PASSING_AT, REASONS, targetFor, PRIORITY, STATIONS, STATION_TIME, TICKET_COLOR, type Story, type TitleId } from '../data/gameData.ts';
+import { ANNOUNCE, ANNOUNCE_AT, CLIP, CURSES, NEXT_AT, PRANKS, QUEUE_FIRST, QUEUE_LINES, QUEUE_TIME, RIDERS, FAKES, LINES, PASSING_AT, REASONS, targetFor, PRIORITY, STATIONS, STATION_TIME, TICKET_COLOR, DEPOT, drinkFor, destFor, HELPS, hurryFor, type HelpKind, type Story, type TitleId } from '../data/gameData.ts';
 import { createGame, scolded, titleFor, type Game, type GameEvent, type PointKey } from '../game/engine.ts';
 import type { Face, TrainScene } from '../scene/train.ts';
 import { crewFor, cutter } from '../scene/platform.ts';
@@ -10,49 +10,51 @@ import { PlayButton } from './PlayButton.tsx';
 import { RouteSign } from './RouteSign.tsx';
 import { BOARD, createQueue, gotSeat, inZone, type Side } from '../game/queue.ts';
 import { deal } from '../game/deal.ts';
+import { HelpGame } from './HelpGame.tsx';
 import { Controls } from './Controls.tsx';
-import { SignBadge } from './SignIcon.tsx';
+import { SignBadge, TicketIcon } from './SignIcon.tsx';
 import { MuteButton } from './Corner.tsx';
 import { Ticket } from './Ticket.tsx';
-import { announce, hush, sfx, stopTrain, trainSound } from '../utils/sound.ts';
+import { announce, hush, sfx, stopTrain, talkAs, trainSound } from '../utils/sound.ts';
 
-export interface Result { title: TitleId; score: number; dest: string; at: string; target: number; mission: string; color: string; ending: string; yields: number; scolded: number; warns: number }
-interface Props { scene: TrainScene; high: number; story: Story; onEnd: (r: Result) => void; onRestart: () => void; onQuit: () => void }
+export interface Result { title: TitleId; score: number; dest: string; at: string; target: number; mission: string; color: string; ending: string; yields: number; scolded: number; warns: number; level: number }
+interface Props { scene: TrainScene; high: number; level: number; story: Story; onEnd: (r: Result) => void; onRestart: () => void; onQuit: () => void }
 
 /** ดูคลิปเปิดเต็มครั้งเดียว ตาต่อไปเริ่มที่แนะนำตัวแชมป์ */
 let seenClip = false;
 const HITSTOP = 0.3, END_SCENE = 1.7;
 const LINE_OF: Partial<Record<PointKey, keyof typeof LINES>> = { caught: 'fakeSleepCaught', decoySeat: 'badSeatGrab', yield: 'yieldSuccess' };
-const BAD = new Set<PointKey>(['redSeat', 'noYield', 'caught', 'fakeYield', 'decoySeat', 'coldSeat']);
+const BAD = new Set<PointKey>(['redSeat', 'noYield', 'caught', 'fakeYield', 'decoySeat', 'coldSeat', 'noTea', 'noCall']);
 const signed = (n: number) => (n > 0 ? '+' : '−') + Math.abs(n);
 
-interface Hud { score: number; karma: number; time: number; station: number; seated: boolean; asleep: boolean; combo: number; bubble: string; real: boolean; offer: boolean; into: number; doors: boolean; prank: boolean }
-const hudOf = (g: Game): Hud => ({ score: g.score, karma: g.karma, time: Math.floor(g.time / 5), station: g.station, seated: g.seat !== null, asleep: g.asleep, combo: g.combo, bubble: g.visit ? (g.visit.real ? PRIORITY : FAKES)[g.visit.who].say[g.visit.say] : '', real: !!g.visit?.real, offer: !!g.offer, into: Math.floor((g.time % STATION_TIME) * 10) / 10, doors: g.doorsOpen, prank: !!g.prank && !g.prank.done && g.prank.t > 0.6 });
+interface Hud { score: number; karma: number; time: number; station: number; seated: boolean; asleep: boolean; combo: number; bubble: string; real: boolean; offer: boolean; into: number; doors: boolean; prank: boolean; help: HelpKind | null; helping: boolean }
+const hudOf = (g: Game): Hud => ({ score: g.score, karma: g.karma, time: Math.floor(g.time / 5), station: g.station, seated: g.seat !== null, asleep: g.asleep, combo: g.combo, bubble: g.visit ? (g.visit.real ? PRIORITY : FAKES)[g.visit.who].say[g.visit.say] : '', real: !!g.visit?.real, offer: !!g.offer, into: Math.floor((g.time % STATION_TIME) * 10) / 10, doors: g.doorsOpen, prank: !!g.prank && !g.prank.done && g.prank.t > 0.6, help: g.help?.state === 'ask' && g.help.t > 0.6 ? g.help.kind : null, helping: g.help?.state === 'busy' });
 /** นาฬิกาในเรื่องเดิน 1 นาทีทุก 5 วิ */
 const clockAt = (start: string, add: number) => { const [h, m] = start.split(':').map(Number), t = h * 60 + m + add; return `${String(Math.floor(t / 60)).padStart(2, '0')}:${String(t % 60).padStart(2, '0')}`; };
 const place = (el: RefObject<HTMLElement | null>, p: { x: number; y: number } | null, half = 0) => { if (el.current && p) el.current.style.transform = `translate(${Math.max(half + 8, Math.min(innerWidth - half - 8, p.x))}px, ${p.y}px)`; };
 
-export function GameBoard({ scene, high, story, onEnd, onRestart, onQuit }: Props) {
-  const [game] = useState(() => createGame());
+export function GameBoard({ scene, high, level, story, onEnd, onRestart, onQuit }: Props) {
+  const [game] = useState(() => createGame(Math.random, destFor(level), hurryFor(level)));
   const [dealt] = useState(() => deal()), [told] = useState(() => ({ ...story, clock: clockAt(story.clock, dealt.late) }));
-  const goal = targetFor(game.dest) + dealt.bonus;
+  const goal = targetFor(game.dest) + dealt.bonus, drink = drinkFor(level);
   const [hud, setHud] = useState(() => hudOf(game));
   const [quip, setQuip] = useState({ id: 0, text: '', bad: false });
   const [pops, setPops] = useState<{ id: number; text: string; bad: boolean; x: number; y: number }[]>([]);
   const [karmaPop, setKarmaPop] = useState({ id: 0, by: 0 });
   const [ending, setEnding] = useState(''), [notice, setNotice] = useState('');
   // ticket = อ่านตั๋วบนชานชาลา, board = ต่อแถวกั้นคนแซงแล้วขึ้นรถ, play = ในโบกี้
-  const [phase, setPhase] = useState<'ticket' | 'board' | 'play'>('ticket'), started = phase === 'play', begun = useRef(false), [queue] = useState(() => createQueue({ from: seenClip ? BOARD.short : BOARD.clip, crew: crewFor(dealt.champ), first: QUEUE_FIRST })), [row, setLine] = useState({ clip: 1, rank: QUEUE_FIRST, left: QUEUE_TIME, hot: 0 as Side | 0, locked: false, done: false }), block = useRef((_: Side) => {}), boardingRef = useRef(false);
+  const [phase, setPhase] = useState<'ticket' | 'board' | 'play'>('ticket'), started = phase === 'play', begun = useRef(false), [queue] = useState(() => createQueue({ from: seenClip ? BOARD.short : BOARD.clip, crew: crewFor(dealt.champ), first: QUEUE_FIRST, hurry: hurryFor(level) })), [row, setLine] = useState({ clip: 1, rank: QUEUE_FIRST, left: QUEUE_TIME, hot: 0 as Side | 0, locked: false, done: false }), block = useRef((_: Side) => {}), boardingRef = useRef(false);
   const stage = useRef<HTMLDivElement>(null), bubble = useRef<HTMLDivElement>(null), ring = useRef<HTMLDivElement>(null), talk = useRef<HTMLDivElement>(null);
   const press = useRef({ at: 0, wasAsleep: false }), done = useRef(onEnd);
   useEffect(() => { done.current = onEnd; });
 
   useEffect(() => {
-    let id = 0, faceFor = 0, over = 0, sat = 0, calm = 0, snore = 0, shown = '', lastLine = '', showed = false, quipAge = 9, speaker = '', warned = 0, notices: string[] = [];
+    let id = 0, faceFor = 0, over = 0, sat = 0, calm = 0, snore = 0, shown = '', replied = true, lastLine = '', showed = false, quipAge = 9, speaker = '', warned = 0, notices: string[] = [];
     // คำพูดขึ้นเป็นบอลลูนที่ตัวคนพูด ระหว่างมีคนป่วนให้คุยกันก่อน คนอื่นเงียบ
-    const line = (text: string, who = '', bad = false) => { speaker = who || scene.pickSpeaker(game.seat); quipAge = 0; setQuip({ id: ++id, text, bad }); };
+    const line = (text: string, who = '', bad = false) => { speaker = who || scene.pickSpeaker(game.seat); quipAge = 0; setQuip({ id: ++id, text, bad }); if (/^[hk]/.test(who) || bad) talkAs(scene.dollOf(speaker), text); };
     const say = (key: keyof typeof LINES, bad = false) => {
       if (game.prank && game.prank.after < 1.9 && !bad && key !== 'warn') return;
+      if (game.help?.state === 'ask' && !bad) return;
       const all = LINES[key], fresh = all.filter(l => l !== lastLine), text = (fresh.length ? fresh : all)[Math.floor(Math.random() * (fresh.length || all.length))];
       lastLine = text; line(text, '', bad);
     };
@@ -70,6 +72,7 @@ export function GameBoard({ scene, high, story, onEnd, onRestart, onQuit }: Prop
       if (e.type === 'station') { sfx.chime(); sfx.door(); if (e.index) announce(`ถึงแล้ว สถานี${STATIONS[e.index].name}`); scene.lostShoe = false; if (e.slid) say(e.asleep ? 'overslept' : 'brake'); else line(STATIONS[e.index].joke); }
       else if (e.type === 'prank') { sfx.alert(); warned = 0; line(PRANKS[e.who].say, 'k' + e.who); }
       else if (e.type === 'offer') { sfx.alert(); const call = RIDERS[e.rival].call; if (call && !game.prank) line(call, 'r' + e.rival); }
+      else if (e.type === 'help') { sfx.alert(); replied = false; line(e.kind === 'tea' ? `ว้าย! ${drink.name}หก ${drink.emoji}` : HELPS[e.kind].who[0][1], 'h0'); }
       else if (e.type === 'visit') sfx.alert();
       else if (e.type === 'note') { if (e.key === 'missedSeat' || e.key === 'noSeat') sfx.tick(); else if (e.key !== 'rushLate') sfx.pok(); if (e.key === 'standUp') scene.lostShoe = false; say(e.key); }
       else if (e.type === 'points') {
@@ -82,12 +85,12 @@ export function GameBoard({ scene, high, story, onEnd, onRestart, onQuit }: Prop
         if (e.key === 'redSeat') { scene.cursed = 2.4; curse(); }
         if (bad) { sfx.bong(); shake(); face('awkward', 1.3); } else if (e.key === 'exit') sfx.ting(4); else if (e.key === 'yield') { sfx.ting(e.combo); face('touched', 1.3); } else sfx.pok();
         if (e.key === 'fastSeat') scene.lostShoe = true; else if (e.key === 'yield' || e.key === 'fakeYield') scene.lostShoe = false;
-      } else if (e.kicked) sfx.bong();
+      } else if (e.type === 'end' && e.kicked) sfx.bong();
     };
 
-    scene.setMode({ name: 'platform', champ: dealt.champ }); let boarding = false, opened = false, came = false, clipNo = 0, lineKey = '';
+    scene.setMode({ name: 'platform', champ: dealt.champ }); scene.spill(drink); let boarding = false, opened = false, came = false, clipNo = 0, lineKey = '';
     // ก่อนเข้าโบกี้: ต่อแถว กั้นคนแซงซ้ายขวา
-    const flash = (text: string, bad: boolean, who = 'me') => { const at = scene.bodyPoint(who, 1.05) ?? scene.headOf('me'), me = ++id; if (!at) return; setPops(p => [...p.slice(-3), { id: me, text, bad, x: Math.max(90, Math.min(innerWidth - 90, at.x)), y: Math.max(150, at.y) }]); setTimeout(() => setPops(p => p.filter(q => q.id !== me)), 1300); };
+    const flash = (text: string, bad: boolean, who = 'me') => { const at = scene.bodyPoint(who, 1.05) ?? scene.headOf('me'), me = ++id; if (!at) return; setPops(p => [...p.slice(-3), { id: me, text, bad, x: Math.max(90, Math.min(innerWidth - 90, at.x)), y: Math.max(170, at.y) }]); setTimeout(() => setPops(p => p.filter(q => q.id !== me)), 1300); };
     const pick = (a: string[]) => { const fresh = a.filter(l => l !== lastLine); return lastLine = fresh[Math.floor(Math.random() * fresh.length)]; };
     block.current = side => {
       if (!boarding) return; if (queue.t < BOARD.ready) { queue.skip(); return; } const r = queue.tap(side); if (!r) return;
@@ -120,7 +123,7 @@ export function GameBoard({ scene, high, story, onEnd, onRestart, onQuit }: Prop
         over += dt; if (over < HITSTOP) return;
         const bad = game.kicked || game.missed || game.wrong;
         if (!showed) { showed = true; setEnding(game.kicked ? 'โดนเชิญลงสถานีหน้า!' : game.missed ? 'เลยป้ายแล้ว!' : game.wrong ? 'ลงผิดสถานี!' : 'ลงถูกแล้ว!'); if (bad) { sfx.lose(); shake(); } else sfx.win(); if (!game.missed) scene.setMode({ name: game.kicked ? 'kicked' : 'exit', game }); else scene.face = 'panic'; }
-        if (over > HITSTOP + END_SCENE) { scene.onFrame = undefined; done.current({ title: titleFor(game), score: game.score, dest: STATIONS[game.dest].name, at: STATIONS[game.station + (game.missed ? 1 : 0)].name, target: goal, mission: story.title, color: TICKET_COLOR[story.kind], ending: game.kicked ? story.kicked : game.missed ? story.missed : game.wrong ? story.wrong : story.win, yields: game.stats.yields, scolded: scolded(game.stats), warns: game.stats.warns }); }
+        if (over > HITSTOP + END_SCENE) { scene.onFrame = undefined; done.current({ title: titleFor(game), score: game.score, dest: STATIONS[game.dest].name, at: STATIONS[game.station + (game.missed ? 1 : 0)]?.name ?? DEPOT, target: goal, mission: story.title, color: TICKET_COLOR[story.kind], ending: game.kicked ? story.kicked : game.missed ? story.missed : game.wrong ? story.wrong : story.win, yields: game.stats.yields, scolded: scolded(game.stats), warns: game.stats.warns, level }); }
         return;
       }
       trainSound(scene.speed, dt);
@@ -130,6 +133,7 @@ export function GameBoard({ scene, high, story, onEnd, onRestart, onQuit }: Prop
       if (passed(NEXT_AT)) { setNotice(''); sfx.chime(); announce(`สถานีต่อไป ${STATIONS[game.station + 1].name}`); }
       if (PASSING_AT.some(s => before < s && game.time >= s)) { scene.passBy(); sfx.whoosh(); if (quipAge > 1) say('nearMiss'); } game.drain().forEach(handle); quipAge += dt; faceFor -= dt;
       if (warned && game.prank && game.prank.after > 1.1) { warned = 0; line(PRANKS[game.prank.who].sorry, 'k' + game.prank.who); }
+      if (!replied && game.help && game.help.t > 1.6) { replied = true; const back = HELPS[game.help.kind].who[1]; if (back && game.help.state === 'ask') line(back[1], 'h1'); }
       if (quipAge > 3.4 && quipAge - dt <= 3.4) setQuip({ id: ++id, text: '', bad: false });
       place(talk, scene.bodyPoint(speaker, 0.66), (talk.current?.firstElementChild?.clientWidth ?? 0) / 2);
       if (faceFor <= 0) scene.face = game.visit && !game.asleep ? 'panic' : 'normal';
@@ -150,11 +154,11 @@ export function GameBoard({ scene, high, story, onEnd, onRestart, onQuit }: Prop
 
   // พักได้เฉพาะตอนอยู่ในโบกี้และยังไม่จบตา
   const [paused, setPaused] = useState(false), pausedRef = useRef(false);
-  const pause = useCallback(() => { if (!begun.current || game.over) return; pausedRef.current = true; setPaused(true); press.current.at = 0; game.sleep(false); stopTrain(); hush(); }, [game]);
+  const pause = useCallback(() => { if (!begun.current || game.over || game.help?.state === 'busy') return; pausedRef.current = true; setPaused(true); press.current.at = 0; game.sleep(false); stopTrain(); hush(); }, [game]);
   const resume = useCallback(() => { pausedRef.current = false; setPaused(false); }, []);
 
   useEffect(() => {
-    const down = (e: KeyboardEvent) => { if (e.repeat || e.ctrlKey || e.metaKey || e.altKey) return; const k = e.code; if (pausedRef.current) return; if (k === 'Escape') { e.preventDefault(); pause(); return; } if (!begun.current) { if (k === 'KeyA' || k === 'ArrowLeft' || k === 'Digit1') block.current(-1); else if (k === 'KeyD' || k === 'ArrowRight' || k === 'Digit3') block.current(1); return; } if (k === 'KeyA' || k === 'Digit1') game.dash(); else if (k === 'KeyS' || k === 'Digit2') game.yieldSeat(); else if (k === 'KeyD' || k === 'Digit3') sleepDown(); else if (k === 'KeyF' || k === 'Digit4') { if (game.prank) game.warn(); else game.getOff(); } };
+    const down = (e: KeyboardEvent) => { if (e.repeat || e.ctrlKey || e.metaKey || e.altKey) return; const k = e.code; if (pausedRef.current || game.help?.state === 'busy') return; if (k === 'Escape') { e.preventDefault(); pause(); return; } if (!begun.current) { if (k === 'KeyA' || k === 'ArrowLeft' || k === 'Digit1') block.current(-1); else if (k === 'KeyD' || k === 'ArrowRight' || k === 'Digit3') block.current(1); return; } if (k === 'KeyA' || k === 'Digit1') game.dash(); else if (k === 'KeyS' || k === 'Digit2') game.yieldSeat(); else if (k === 'KeyD' || k === 'Digit3') sleepDown(); else if (k === 'KeyF' || k === 'Digit4') { if (game.prank) game.warn(); else if (game.help) game.goHelp(); else game.getOff(); } };
     const up = (e: KeyboardEvent) => { if (e.code === 'KeyD' || e.code === 'Digit3') sleepUp(); };
     addEventListener('keydown', down); addEventListener('keyup', up); addEventListener('blur', sleepUp);
     return () => { removeEventListener('keydown', down); removeEventListener('keyup', up); removeEventListener('blur', sleepUp); };
@@ -180,7 +184,7 @@ export function GameBoard({ scene, high, story, onEnd, onRestart, onQuit }: Prop
           ))}
         </div>}
         <div ref={ring} hidden={!hud.offer || !!ending} className="absolute top-0 left-0"><i className="absolute -top-14 -left-7 block size-14 rounded-full border-4 border-ink" style={{ background: 'radial-gradient(closest-side,#fffaf0 58%,#0000 60%),conic-gradient(var(--color-red) calc(var(--v,1)*1turn),#fffaf0 0)' }} /></div>
-        <div ref={bubble} hidden={!hud.bubble} className="absolute top-0 left-0 z-10"><p className={`absolute bottom-0 flex w-max -translate-x-1/2 items-center gap-2 rounded-full border-4 border-ink py-1 pr-4 pl-1 text-base leading-tight font-extrabold ${hud.real ? 'bg-white' : 'bg-[#e4dcf3]'}`}><SignBadge help={hud.real} timer />{hud.bubble}</p></div>
+        <div ref={bubble} hidden={!hud.bubble} className="absolute top-0 left-0 z-10"><p className={`absolute bottom-0 flex w-max -translate-x-1/2 items-center gap-2 rounded-full border-4 border-ink py-1 pr-4 pl-1 text-sm leading-tight font-extrabold ${hud.real ? 'bg-white' : 'bg-[#e4dcf3]'}`}><SignBadge help={hud.real} timer />{hud.bubble}</p></div>
         <div ref={talk} hidden={!quip.text} className="absolute top-0 left-0 z-[5]" role="status"><p key={quip.id} className={`talk animate-quip ${quip.bad ? 'text-red' : ''}`}>{quip.text}</p></div>
         {pops.map(p => <b key={p.id} className={`chunky absolute animate-pop text-xl leading-tight whitespace-nowrap ${p.bad ? 'text-[#ff9d94]' : 'text-gold'}`} style={{ left: p.x, top: p.y }}>{p.text}</b>)}
         {ending && <p className="chunky absolute inset-x-3 top-[34%] animate-stamp text-center text-[clamp(2.2rem,10vw,4.6rem)] leading-tight text-white" role="alert">{ending}</p>}
@@ -200,7 +204,7 @@ export function GameBoard({ scene, high, story, onEnd, onRestart, onQuit }: Prop
         </div>
         <div className="relative mt-2 flex min-h-11 justify-end [@media(max-height:520px)]:absolute [@media(max-height:520px)]:top-[106px] [@media(max-height:520px)]:left-2 [@media(max-height:520px)]:mt-0">
           <button type="button" aria-label={peek === 'new' ? 'ดูตั๋ว ได้ครั้งเดียว' : 'ดูตั๋วไปแล้ว'} disabled={peek !== 'new'} onClick={lookTicket} className="grid h-11 w-12 place-content-center rounded-xl border-4 border-ink bg-gold disabled:bg-[#cbc4d8] disabled:text-[#6b6480]">
-            <svg viewBox="0 0 24 24" className="size-7 fill-current" aria-hidden="true"><path d="M2 6h20v4a2 2 0 0 0 0 4v4H2v-4a2 2 0 0 0 0-4zm13 1.500v2h1.500v-2zm0 3.500v2h1.500v-2zm0 3.500v2h1.500v-2z" /></svg>
+            <TicketIcon />
           </button>
         </div>
         {notice && !ending && <p key={notice} className="notice animate-quip"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9v6h4l9 5V4L8 9z" /></svg>{notice}</p>}
@@ -208,9 +212,10 @@ export function GameBoard({ scene, high, story, onEnd, onRestart, onQuit }: Prop
 
       <footer hidden={!started} data-inset="bottom" className="absolute inset-x-0 bottom-0 z-20 text-center">
         <button type="button" aria-label="พักเกม หรือออกจากเกม" onClick={pause} className="absolute bottom-[max(8px,env(safe-area-inset-bottom))] left-2 z-10 grid size-11 place-content-center rounded-xl border-3 border-ink bg-paper"><svg viewBox="0 0 24 24" className="size-4 fill-current" aria-hidden="true"><path d="M6 4h4.500v16H6zM13.500 4H18v16h-4.500z" /></svg></button>
-        <Controls seated={hud.seated} asleep={hud.asleep} offer={hud.offer} visitor={!!hud.bubble} doors={hud.doors} prank={hud.prank} warn={() => game.warn()} dash={() => game.dash()} yieldSeat={() => game.yieldSeat()} getOff={() => game.getOff()} sleepDown={sleepDown} sleepUp={sleepUp} sleepToggle={sleepToggle} />
+        <Controls seated={hud.seated} asleep={hud.asleep} offer={hud.offer} visitor={!!hud.bubble} doors={hud.doors} prank={hud.prank} help={hud.help} goHelp={() => game.goHelp()} warn={() => game.warn()} dash={() => game.dash()} yieldSeat={() => game.yieldSeat()} getOff={() => game.getOff()} sleepDown={sleepDown} sleepUp={sleepUp} sleepToggle={sleepToggle} />
       </footer>
-      {peek === 'open' && <PeekTicket story={told} car={dealt.car} from={STATIONS[0].name} dest={STATIONS[game.dest].name} arrive={clockAt(told.clock, game.dest * STATION_TIME / 5)} target={target} onClose={closeTicket} />}
+      {hud.helping && game.help && <HelpGame drink={drink} kind={game.help.kind} onDone={ok => game.helped(ok)} />}
+      {peek === 'open' && <PeekTicket level={level} story={told} car={dealt.car} from={STATIONS[0].name} dest={STATIONS[game.dest].name} arrive={clockAt(told.clock, game.dest * STATION_TIME / 5)} target={target} onClose={closeTicket} />}
       {paused && <PauseDialog score={hud.score} time={clockAt(told.clock, hud.time)} onResume={resume} onRestart={onRestart} onQuit={onQuit} />}
       {!started && <MuteButton className={`float-mute ${phase === 'board' ? 'under-goal' : 'on-ticket'}`} />}
       {phase === 'board' && (row.clip ? (
@@ -221,7 +226,7 @@ export function GameBoard({ scene, high, story, onEnd, onRestart, onQuit }: Prop
         : row.left > 0 && <QueuePad {...row} tap={side => block.current(side)} />)}
       {phase === 'ticket' && (
         <div className="absolute inset-0 z-30">
-          <Ticket story={told} car={dealt.car} target={target} from={STATIONS[0].name} arrive={clockAt(told.clock, game.dest * STATION_TIME / 5)} dest={STATIONS[game.dest].name} />
+          <Ticket level={level} story={told} car={dealt.car} target={target} from={STATIONS[0].name} arrive={clockAt(told.clock, game.dest * STATION_TIME / 5)} dest={STATIONS[game.dest].name} />
           <PlayButton onClick={() => { boardingRef.current = true; setPhase('board'); scene.setMode({ name: 'board', queue }); }}>ขึ้นรถ</PlayButton>
         </div>
       )}

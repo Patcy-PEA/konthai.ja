@@ -53,6 +53,10 @@ LOOK.office = { skin: '#dba67e', cloth: () => mat('#a9c4e8'), fat: 1, extra(h, b
   [-1, 1].forEach(s => { part(h, ball, '#a77fa0', [s * 0.2, -0.07, 0.45], [0.13, 0.05, 0.04]); part(b, cube, '#d4141c', [s * 0.13, 1.1, 0.48], [0.05, 0.6, 0.03], [-0.12, 0, s * 0.35]); });
   part(b, cube, '#fffdf6', [0, 0.72, 0.52], [0.36, 0.46, 0.04]); part(b, ball, '#dba67e', [0, 0.78, 0.54], [0.09, 0.1, 0.02]); part(b, cube, '#1746a2', [0, 0.57, 0.545], [0.28, 0.07, 0.01]);
 } };
+LOOK.worker = { skin: '#f0c7a6', cloth: () => mat('#e9dff5'), fat: 0.96, extra(h, b) {   // สาวออฟฟิศของเต็มมือ ผมยาว สูทม่วงอ่อน กระเป๋าสองใบ แก้วเก็บเย็นว่างเปล่า
+  part(h, ball, '#4a2c20', [0, 0.17, -0.12], [0.58, 0.5, 0.5]); [-1, 1].forEach(s => { part(h, ball, '#4a2c20', [s * 0.48, -0.4, -0.08], [0.18, 0.5, 0.2]); part(b, cube, '#6d35a8', [s * 0.3, 0.75, 0.42], [0.34, 1, 0.1], [-0.06, 0, s * 0.06]); });
+  part(b, cube, '#c9832f', [0.85, 0.2, 0.1], [0.3, 0.6, 0.6]); part(b, cube, '#f08fb0', [-0.85, 0.15, 0.1], [0.3, 0.7, 0.55]); part(b, cyl, '#8fc6e0', [0.1, 0.75, 0.62], [0.13, 0.42, 0.13], [0.5, 0, 0.5]);
+} };
 LOOK.farang = { skin: '#f59a86', cloth: () => mat('#fffdf6'), fat: 1.24, extra(h, b) {   // ฝรั่งแดดเผา เครายาว กล้องห้อยคอ
   part(h, ball, '#f2c94c', [0, 0.18, -0.12], [0.57, 0.47, 0.5]); part(h, ball, '#e0b23c', [0, -0.36, 0.26], [0.36, 0.26, 0.26]); part(h, ball, '#a83a3a', [0, -0.27, 0.51], [0.1, 0.03, 0.03]);
   [-1, 1].forEach(s => { part(h, cube, '#17191c', [s * 0.21, 0.44, 0.4], [0.34, 0.16, 0.05], [-0.5, 0, 0]); part(b, cube, '#17191c', [s * 0.24, 1.12, 0.47], [0.05, 0.62, 0.03], [-0.12, 0, s * 0.35]); });
@@ -103,7 +107,7 @@ export interface Pose {
 const FRONT = new THREE.Vector3(0, 3, 9), damp = (r: number, dt: number) => 1 - Math.exp(-r * dt);
 
 export class Figure {
-  root = new THREE.Group();
+  root = new THREE.Group(); doll: string;
   fresh = true;
   private person?: Person; private legs: { hip: THREE.Group; knee: THREE.Group; s: number }[] = [];
   private sheet?: { tex: THREE.Texture; frames: number; fps: number; mesh: THREE.Mesh; h: number };
@@ -111,7 +115,7 @@ export class Figure {
   private look = new THREE.Vector3(); private to = new THREE.Vector3();
 
   constructor(who: Character, seed: number) {
-    this.size = (who.scale ?? 1) * BODY;
+    this.size = (who.scale ?? 1) * BODY; this.doll = who.doll;
     if (who.sprite) {
       const { src, height, frames = 1, fps = 6 } = who.sprite, m = new THREE.MeshBasicMaterial({ transparent: true, alphaTest: 0.05, side: THREE.DoubleSide }), mesh = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), m);
       const tex = new THREE.TextureLoader().load(src, t => { const im = t.image as HTMLImageElement; mesh.scale.set(height * (im.width / frames) / im.height, height, 1); });

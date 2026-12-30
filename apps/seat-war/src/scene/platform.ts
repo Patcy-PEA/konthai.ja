@@ -1,7 +1,7 @@
 // ชานชาลา: ฉากอ่านตั๋ว ต่อแถวกั้นคนแซง แล้วเดินขึ้นรถตามคิว วางห่างจากโบกี้ในฉากเดียวกัน
 import * as THREE from 'three';
 import { mat } from '@dolls';
-import { CHAMP_SAY, CUTTERS, EXTRAS, INTRO_AT, INTRO_END, PLATFORM_SIGNS, POSTERS as PLATFORM_POSTERS, PRIORITY, RIDERS, type Character } from '../data/gameData.ts';
+import { CHAMP_SAY, CUTTERS, EXTRAS, INTRO_AT, INTRO_END, PLATFORM_SIGNS, POSTERS as PLATFORM_POSTERS, RIDERS, type Character } from '../data/gameData.ts';
 import { BOARD, progress, sideOf, SWAP, type Queue } from '../game/queue.ts';
 import { G, part, type Pose } from './figure.ts';
 
@@ -50,7 +50,6 @@ const LINE: [number, number, number, number][] = [
 type Person = [string, Character];
 const shuffle = <T,>(a: T[]) => { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
 const ALL: Person[] = [...RIDERS.map((who, i): Person => ['r' + i, who]), ...EXTRAS.map((who, i): Person => ['x' + i, who]), ...CUTTERS.filter(c => !RIDERS.some(r => r.doll === c.doll)).map((who, i): Person => ['c' + i, who])];
-const VIP: Person = ['p5', PRIORITY[5]];
 let line: Person[] = [], crew: Person[] = [];
 
 /** จัดคนประจำตา: แชมป์เป็นคนแซงคนแรก ตามด้วยขาประจำ ที่เหลือสุ่มมาต่อแถว */
@@ -59,9 +58,9 @@ export function dealCrowd(champ: string) {
   crew = [champ, ...CUTTERS.map(c => c.doll).filter(d => d !== champ)].map(find); line = shuffle(ALL.filter(p => !crew.includes(p))).slice(0, LINE.length);
 }
 export const crewFor = (champ: string) => 1 + CUTTERS.filter(c => c.doll !== champ).length;
-/** ชื่อตัวในฉากกับข้ออ้างของคนที่กำลังแซง (who = -1 คือคนท้อง) */
+/** ชื่อตัวในฉากกับข้ออ้างของคนที่กำลังแซง */
 export function cutter(who: number) {
-  const [key, c] = who < 0 ? VIP : crew[who], say = who < 0 ? ['ขอทางหน่อยค่ะ ❤️'] : CUTTERS.find(x => x.doll === c.doll)?.say ?? CHAMP_SAY;
+  const [key, c] = crew[who], say = CUTTERS.find(x => x.doll === c.doll)?.say ?? CHAMP_SAY;
   return { key, say: say[Math.floor(Math.random() * say.length)] };
 }
 
@@ -97,15 +96,14 @@ export function boardPoses(queue: Queue | null) {
 
   let slot = 0; // คนที่แซงสำเร็จไปยืนลอยหน้าอยู่หน้าแถว
   for (const c of queue.cuts) {
-    if (c.state === 'wait') continue; const [key, who] = c.vip ? VIP : crew[c.who], k = progress(c, t), lane = -sideOf(c, t), ago = t - c.since; // กล้องมองย้อน ขวาจอ = ซ้ายของฉาก
+    if (c.state === 'wait') continue; const [key, who] = crew[c.who], k = progress(c, t), lane = -sideOf(c, t), ago = t - c.since; // กล้องมองย้อน ขวาจอ = ซ้ายของฉาก
     if (c.state === 'run') {
       if (t >= 0) continue; const hop = c.swap ? Math.max(0, 1 - Math.abs(k - SWAP - 0.05) / 0.14) : 0;
-      out.push({ key, who, pose: { x: PLATFORM_X + lane * (2.5 - k * 1.2), y: hop * 1.3, z: 6.4 - k * 6.4, turn: Math.PI, speed: 14, look: view, mood: c.vip ? -0.3 : 1, open: 0.6, lean: c.vip ? 0 : 0.3, roll: c.vip ? 0 : Math.sin(t * 14) * 0.12, hands: c.vip ? undefined : [0, 2.7, 1.2] } });
+      out.push({ key, who, pose: { x: PLATFORM_X + lane * (2.5 - k * 1.2), y: hop * 1.3, z: 6.4 - k * 6.4, turn: Math.PI, speed: 14, look: view, mood: 1, open: 0.6, lean: 0.3, roll: Math.sin(t * 14) * 0.12, hands: [0, 2.7, 1.2] } });
     } else if (c.state === 'blocked') {
       if (ago > 0.9 || (t >= 0)) continue;
       out.push({ key, who, pose: { x: PLATFORM_X + lane * (1.7 + ago * 4), y: Math.sin(Math.min(1, ago / 0.8) * Math.PI) * 1.9, z: 1 + ago * 3, turn: Math.PI, speed: 13, roll: lane * ago * -6, look: view, mood: -1, open: 1, dizzy: 1, wave: true } });
-    } else if (c.vip) out.push({ key, who, pose: board(lane * 5, -0.7, 0, { x: PLATFORM_X + lane * (ago < 1 ? 1.9 : 5), z: -0.7, turn: Math.PI, speed: 5, look: view, mood: 1, wave: ago < 1.4 }) });
-    else {
+    } else {
       const n = slot++, sx = lane * (ago < 0.9 ? 1.2 : 4.5 + Math.floor(n / 2) * 0.8), sz = -0.5 - (n % 2) * 0.3; // โบกมือเย้ยหน้าเราแป๊บ แล้วหลบออกข้าง ไม่บังคนที่กำลังมา
       out.push({ key, who, pose: board(sx, sz, 2 + n, { x: PLATFORM_X + sx, z: sz, turn: Math.PI, speed: 5, look: view, mood: 1, open: ago < 1.2 ? 0.8 : 0.1, wave: ago < 1.2, phone: ago > 2.4 }) });
     }

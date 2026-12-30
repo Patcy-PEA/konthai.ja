@@ -10,12 +10,12 @@ export const ZONE = 0.5, SWAP = 0.32;
 const GUARD = 0.35, WHIFF = 0.4, REST = 1;
 
 export type Side = -1 | 1;
-/** คนที่จะมาแซงหนึ่งครั้ง side = ฝั่งบนจอที่มาถึงตัวเรา, at = ถึงตัวเราวินาทีไหน, vip = คนท้อง ต้องปล่อยผ่าน, who = ลำดับในกลุ่มคนแซง */
-export interface Cut { side: Side; at: number; reach: number; swap: boolean; vip: boolean; who: number; state: 'wait' | 'run' | 'blocked' | 'in'; since: number }
-export type QueueEvent = { type: 'come' | 'slip' | 'pass'; cut: Cut };
+/** คนที่จะมาแซงหนึ่งครั้ง side = ฝั่งบนจอที่มาถึงตัวเรา, at = ถึงตัวเราวินาทีไหน, who = ลำดับในกลุ่มคนแซง */
+export interface Cut { side: Side; at: number; reach: number; swap: boolean; who: number; state: 'wait' | 'run' | 'blocked' | 'in'; since: number }
+export type QueueEvent = { type: 'come' | 'slip'; cut: Cut };
 export interface Queue {
   t: number; cuts: Cut[]; /** ตอนนี้เราเป็นคิวที่เท่าไร */ rank: number; blocks: number; guard: { side: Side; left: number }; lock: number; readonly live: boolean;
-  skip(): void; tap(side: Side): { type: 'block' | 'rude' | 'whiff'; cut?: Cut } | null; tick(dt: number): QueueEvent[];
+  skip(): void; tap(side: Side): { type: 'block' | 'whiff'; cut?: Cut } | null; tick(dt: number): QueueEvent[];
 }
 
 export const progress = (c: Cut, t: number) => Math.max(0, Math.min(1, (t - c.at + c.reach) / c.reach));
@@ -23,13 +23,13 @@ export const progress = (c: Cut, t: number) => Math.max(0, Math.min(1, (t - c.at
 export const sideOf = (c: Cut, t: number): Side => (c.swap && progress(c, t) < SWAP ? -c.side as Side : c.side);
 export const inZone = (c: Cut, t: number) => c.state === 'run' && progress(c, t) >= ZONE;
 
-/** สุ่มว่าใครมาแซงฝั่งไหนเมื่อไร: ยิ่งใกล้รถมายิ่งถี่และไว คนท้องมาครั้งเดียวช่วงกลาง */
+/** สุ่มว่าใครมาแซงฝั่งไหนเมื่อไร: ยิ่งใกล้รถมายิ่งถี่และไว */
 export function planCuts(rng: () => number = Math.random, hurry = 1): Cut[] {
-  const cuts: Cut[] = [], vipAt = 4 + Math.floor(rng() * 3); let at = 1.7, run = 0, last: Side = 1;
+  const cuts: Cut[] = []; let at = 1.7, run = 0, last: Side = 1;
   while (at < QUEUE_TIME - 0.4) {
     const k = at / QUEUE_TIME, n = cuts.length; let side: Side = rng() < 0.5 ? -1 : 1; if (side === last && ++run >= 2) side = -side as Side; if (side !== last) run = 0; last = side;
-    const vip = n === vipAt, swap = !vip && n > 2 && rng() < 0.35;
-    cuts.push({ side, at: QUEUE_START + at, reach: (1.6 - k * 0.55) * hurry + (swap ? 0.35 : 0) + (vip ? 0.5 : 0), swap, vip, who: -1, state: 'wait', since: 0 });
+    const swap = n > 2 && rng() < 0.35;
+    cuts.push({ side, at: QUEUE_START + at, reach: (1.6 - k * 0.55) * hurry + (swap ? 0.35 : 0), swap, who: -1, state: 'wait', since: 0 });
     at += (1.35 - k * 0.55) * (0.9 + rng() * 0.25);
   }
   return cuts;
@@ -47,7 +47,7 @@ export function createQueue({ from = BOARD.ready, crew, first, hurry = 1, rng = 
       q.guard = { side, left: GUARD };
       const cut = q.cuts.filter(c => inZone(c, q.t) && c.side === side).sort((a, b) => a.at - b.at)[0];
       if (!cut) { q.lock = WHIFF; return { type: 'whiff' }; }
-      cut.state = 'blocked'; cut.since = q.t; if (cut.vip) { q.rank++; return { type: 'rude', cut }; }
+      cut.state = 'blocked'; cut.since = q.t;
       q.blocks++; return { type: 'block', cut };
     },
     tick(dt) {
@@ -56,10 +56,10 @@ export function createQueue({ from = BOARD.ready, crew, first, hurry = 1, rng = 
         if (c.state === 'wait' && q.t >= c.at - c.reach) {
           // คนที่แซงเข้าไปแล้วไม่กลับมา คนที่เพิ่งโดนกั้นขอพักก่อน
           const busy = (i: number) => q.cuts.some(o => o.who === i && (o.state === 'run' || o.state === 'in' || (o.state === 'blocked' && q.t - o.since < REST)));
-          if (!c.vip) { let i = 0; while (i < crew && busy((turn + i) % crew)) i++; if (i === crew) { c.at += 0.3; continue; } c.who = (turn + i) % crew; turn = c.who + 1; }
+          let i = 0; while (i < crew && busy((turn + i) % crew)) i++; if (i === crew) { c.at += 0.3; continue; } c.who = (turn + i) % crew; turn = c.who + 1;
           c.state = 'run'; out.push({ type: 'come', cut: c });
         }
-        if (c.state === 'run' && q.t >= c.at) { c.state = 'in'; c.since = q.t; if (!c.vip) q.rank++; out.push({ type: c.vip ? 'pass' : 'slip', cut: c }); }
+        if (c.state === 'run' && q.t >= c.at) { c.state = 'in'; c.since = q.t; q.rank++; out.push({ type: 'slip', cut: c }); }
       }
       return out;
     },

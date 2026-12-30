@@ -95,7 +95,6 @@ export function GameBoard({ scene, high, level, story, onEnd, onRestart, onQuit 
     block.current = side => {
       if (!boarding) return; if (queue.t < BOARD.ready) { queue.skip(); return; } const r = queue.tap(side); if (!r) return;
       if (r.type === 'block') { sfx.pok(); scene.nudge(); shake(); line(pick(QUEUE_LINES.block), 'me'); }
-      else if (r.type === 'rude') { sfx.bong(); shake(); flash(QUEUE_LINES.rude, true); }
       else { sfx.tick(); flash(pick(QUEUE_LINES.whiff), true); }
     };
     scene.onFrame = dt => {
@@ -103,14 +102,13 @@ export function GameBoard({ scene, high, level, story, onEnd, onRestart, onQuit 
         if (!boardingRef.current) return; if (!boarding) { boarding = true; seenClip = true; } if (!came && queue.t > -0.3) { came = true; sfx.whoosh(); }
         for (const e of queue.tick(dt)) {
           if (e.type === 'come') { const c = cutter(e.cut.who); sfx.alert(); line(c.say, c.key); }
-          else if (e.type === 'slip') { sfx.bong(); shake(); flash(pick(QUEUE_LINES.slip), true); }
-          else { sfx.ting(3); flash(QUEUE_LINES.pass, false); }
+          else { sfx.bong(); shake(); flash(pick(QUEUE_LINES.slip), true); }
         }
         const t = queue.t; quipAge += dt; if (quipAge > 1.5 && quipAge - dt <= 1.5) setQuip({ id: ++id, text: '', bad: false });
         place(talk, scene.bodyPoint(speaker, 0.5), (talk.current?.firstElementChild?.clientWidth ?? 0) / 2);
         trainSound(t < -1.2 ? 0 : Math.max(0, Math.min(1, 1 - t / BOARD.stop)), dt); if (!opened && t > BOARD.open - 0.7) { opened = true; sfx.chime(); sfx.door(); }
         const clip = t < BOARD.ready ? CLIP.filter(([at]) => t >= at).length : 0, done = t > 0.9; if (clip !== clipNo) { clipNo = clip; if (clip) sfx.tick(); }
-        const next = { clip, rank: queue.rank, left: Math.max(0, Math.min(QUEUE_TIME, Math.ceil(-t * 10) / 10)), hot: queue.cuts.find(c => inZone(c, t) && !c.vip)?.side ?? 0 as const, locked: queue.lock > 0, done }, key = JSON.stringify(next);
+        const next = { clip, rank: queue.rank, left: Math.max(0, Math.min(QUEUE_TIME, Math.ceil(-t * 10) / 10)), hot: queue.cuts.find(c => inZone(c, t))?.side ?? 0 as const, locked: queue.lock > 0, done }, key = JSON.stringify(next);
         if (key !== lineKey) { if (done && !lineKey.includes('"done":true')) { if (gotSeat(queue.rank)) sfx.ting(6 - queue.rank); else sfx.bong(); } lineKey = key; setLine(next); }
         // ประตูปิดเต็มจอก่อน แล้วค่อยสลับฉากหลังประตู
         if (t > BOARD.end) setPhase('play'); if (t > BOARD.end + 0.45) { begun.current = true; setQuip({ id: ++id, text: '', bad: false }); game.rush(queue.rank); scene.setMode({ name: 'play', game }); }

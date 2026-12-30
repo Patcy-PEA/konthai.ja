@@ -91,15 +91,14 @@ test('ยืนนานเกิน 10 วิ เมื่อย -40 นั่�
 
 test('ต่อแถว: กั้นทันรักษาคิวไว้ได้ ไม่กั้นโดนแซงจนได้ยืน กดมั่วไม่ช่วย', () => {
   const play = (seed, bot) => { const q = createQueue({ crew: 6, first: 3, rng: seeded(seed) }), ev = []; while (q.t < 0.1) { bot(q); ev.push(...q.tick(1 / 60)); } return { q, ev }; };
-  const good = q => { const c = q.cuts.find(c => inZone(c, q.t) && !c.vip); if (c) q.tap(c.side); }, mash = q => q.tap(Math.floor(q.t * 5) % 2 ? 1 : -1);
+  const good = q => { const c = q.cuts.find(c => inZone(c, q.t)); if (c) q.tap(c.side); }, mash = q => q.tap(Math.floor(q.t * 5) % 2 ? 1 : -1);
   for (let seed = 1; seed <= 30; seed++) {
-    const { q, ev } = play(seed, good); assert.equal(q.rank, 3); assert.ok(q.blocks >= 9); assert.equal(ev.filter(e => e.type === 'pass').length, 1); assert.equal(q.live, false); assert.equal(q.tap(1), null);
+    const { q, ev } = play(seed, good); assert.equal(q.rank, 3); assert.ok(q.blocks >= 9); assert.equal(q.live, false); assert.equal(q.tap(1), null);
     assert.ok(!gotSeat(play(seed, () => {}).q.rank)); assert.ok(!gotSeat(play(seed, mash).q.rank), `mash ${seed}`);
   }
   const q = createQueue({ from: BOARD.clip, crew: 6, first: 3 }); assert.equal(q.tap(1), null); q.skip(); assert.equal(q.t, BOARD.ready); assert.equal(q.tap(1).type, 'whiff'); assert.equal(q.tap(-1), null);
 });
-test('ต่อแถว: กั้นคนท้องโดนถอยหนึ่งคิว', () => {
-  const q = createQueue({ crew: 6, first: 3, rng: seeded(2) }); q.cuts = q.cuts.filter(c => c.vip); assert.equal(q.cuts.length, 1); while (!inZone(q.cuts[0], q.t)) q.tick(1 / 60); assert.equal(q.tap(q.cuts[0].side).type, 'rude'); assert.equal(q.rank, 4);
+test('ต่อแถว: ลำดับคนแซงสุ่มใหม่ทุกตา', () => {
   assert.notDeepEqual(planCuts(seeded(1)).map(c => c.side), planCuts(seeded(9)).map(c => c.side));
 });
 test('ขึ้นรถ: คิวต้นๆ ได้นั่งกับแต้มครั้งเดียว คิวท้ายได้ยืน', () => {

@@ -3,3 +3,8 @@ export const RunIcon = () => <svg viewBox="0 0 24 24" aria-hidden="true"><circle
 export const PushIcon = () => <svg viewBox="0 0 24 24" aria-hidden="true"><path {...line} d="M3 9.500v6l3 2h6l1.500-1.500v-8L12 7H9.500L6 8.500z" fill="#fffaf0" /><path {...line} d="M13.500 8.500h-4M13.500 11.500h-4M13.500 14.500h-4M17 8l4-2M17.500 12H22M17 16l4 2" /></svg>;
 export const PoseIcon = () => <svg viewBox="0 0 24 24" aria-hidden="true"><path {...line} fill="#fffaf0" d="M7 21v-6.500L4.500 11l2-1.500L9 11.500 7 4l2.500-.7L12 10l2.500-6.700L17 4l-2 7.500 2.500.5V17l-2 4z" /></svg>;
 export const SnapIcon = () => <svg viewBox="0 0 24 24" aria-hidden="true"><path {...line} fill="#fffaf0" d="M3 8h4l1.500-3h7L17 8h4v11H3z" /><circle {...line} cx="12" cy="13" r="3.500" /></svg>;
+export const PhotosIcon = () => <svg viewBox="0 0 24 24" aria-hidden="true"><path {...line} d="M7 7V4h14v12h-3M3 8h15v12H3zM3 17l4.500-4 3.500 3 2.500-2 4.500 4" /></svg>;
+export const ShareIcon = () => <svg viewBox="0 0 24 24" aria-hidden="true"><path {...line} d="M12 15V3M7.500 7.500L12 3l4.500 4.500M5 12v9h14v-9" /></svg>;
+export const SaveIcon = () => <svg viewBox="0 0 24 24" aria-hidden="true"><path {...line} d="M12 3v12M7.500 10.500L12 15l4.500-4.500M4 16v5h16v-5" /></svg>;
+export const CopyIcon = () => <svg viewBox="0 0 24 24" aria-hidden="true"><path {...line} d="M9 8h11v13H9zM5 16H4V3h11v1" /></svg>;
+export const HangerIcon = () => <svg viewBox="0 0 24 24" aria-hidden="true"><path {...line} d="M9.500 6.500a2.500 2.500 0 1 1 2.500 2.500v2L3 17.500V19h18v-1.500L12 11" /></svg>;

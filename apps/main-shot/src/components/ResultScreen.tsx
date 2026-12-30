@@ -41,7 +41,7 @@ export function ResultScreen({ scene, result, level, points, record, framed, onP
         <button type="button" className="closet" onClick={onLevels}><HangerIcon /><span><b>เลือกด่าน / แลกชุด</b><small>ได้ +{score} รวมมี {points} แต้ม</small></span></button>
         <div className="tools">
           <button type="button" onClick={() => setView(shots.indexOf(bestShot(shots)))}><PhotosIcon />ดูรูป {snaps.length} ใบ</button>
-          <button type="button" disabled={!ready} onClick={async () => tell(await shareCard(blob.current!, SHARE(shown, title.name, score, duo, group, location.origin + location.pathname)))}><ShareIcon />แชร์ใบ</button>
+          <button type="button" disabled={!ready} onClick={async () => tell(await shareCard(blob.current!, SHARE(shown, title.name, score, duo, group, location.origin + location.pathname), 'ใบประกาศสายติ่ง.png'))}><ShareIcon />แชร์ใบ</button>
           <button type="button" disabled={!ready} onClick={async () => tell(await saveCard(blob.current!, 'ใบประกาศสายติ่ง.png'))}><SaveIcon />เซฟใบ</button>
           <button type="button" onClick={async () => tell((await copy(SHARE(shown, title.name, score, duo, group, location.origin + location.pathname))) ? 'คัดลอกแล้ว' : 'คัดลอกไม่ได้')}><CopyIcon />ก๊อปผล</button>
         </div>
@@ -62,7 +62,7 @@ function Viewer({ snaps, at, go }: { snaps: Snap[]; at: number; go: (i: number |
   const box = useRef<HTMLDialogElement>(null), snap = snaps[at]!, step = (d: number) => go((at + d + snaps.length) % snaps.length), [note, setNote] = useState('');
   useEffect(() => { box.current?.showModal(); }, []);
   const save = () => snap.photo.toBlob(async b => { if (b) setNote(await saveCard(b, `รูปคู่เมน-${at + 1}.png`)); }, 'image/png');
-  const share = () => snap.photo.toBlob(async b => { if (b) setNote(await shareCard(b, snap.line)); }, 'image/png');
+  const share = () => snap.photo.toBlob(async b => { if (b) setNote(await shareCard(b, snap.line, `รูปคู่เมน-${at + 1}.png`)); }, 'image/png');
   return (
     <dialog ref={box} className="viewer" aria-label={`รูปที่ ${at + 1} จาก ${snaps.length}`} onClose={() => go(null)} onKeyDown={e => { if (e.key === 'ArrowLeft') step(-1); if (e.key === 'ArrowRight') step(1); }}>
       <img src={snap.photo.toDataURL('image/jpeg', 0.92)} alt={`รูปที่ ${at + 1} ได้ ${snap.shot.total} แต้ม`} />

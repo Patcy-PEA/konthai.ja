@@ -40,18 +40,18 @@ export async function drawCard(o: CardInfo) {
   return new Promise<Blob>((ok, no) => cv.toBlob(b => (b ? ok(b) : no(new Error('no image'))), 'image/png'));
 }
 
-const file = (b: Blob) => new File([b], 'seat-war.png', { type: 'image/png' });
+const file = (b: Blob, name = 'seat-war.png') => new File([b], name, { type: 'image/png' });
 const isIOS = /iP(hone|ad|od)/.test(navigator.userAgent) || (/Mac/.test(navigator.userAgent) && navigator.maxTouchPoints > 1);
 /** true = แชร์แล้วหรือคนกดยกเลิกเอง, false = เครื่องนี้แชร์รูปไม่ได้ */
-async function shareFile(b: Blob, text?: string) {
-  const data = { files: [file(b)], ...(text && { text }) }; if (!navigator.canShare?.(data)) return false;
+async function shareFile(b: Blob, text?: string, name?: string) {
+  const data = { files: [file(b, name)], ...(text && { text }) }; if (!navigator.canShare?.(data)) return false;
   try { await navigator.share(data); return true; } catch (e) { return (e as Error).name === 'AbortError'; }
 }
 function download(b: Blob, name = 'ใบเตือนผู้โดยสาร.png') { const a = document.createElement('a'); a.href = URL.createObjectURL(b); a.download = name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 5000); }
 /** ไอโฟนเซฟลงรูปภาพได้ผ่านหน้าแชร์เท่านั้น */
-export async function saveCard(b: Blob, name?: string) { if (!(isIOS && await shareFile(b))) download(b, name); return 'เซฟแล้ว'; }
+export async function saveCard(b: Blob, name?: string) { if (!(isIOS && await shareFile(b, undefined, name))) download(b, name); return 'เซฟแล้ว'; }
 /** คอมที่ไม่มีหน้าแชร์: ก๊อปรูปให้วางในแชต ถ้าก๊อปไม่ได้ค่อยเซฟเป็นไฟล์ */
-export async function shareCard(b: Blob, text: string) {
-  if (await shareFile(b, text)) return 'แชร์รูป';
-  try { await navigator.clipboard.write([new ClipboardItem({ 'image/png': b })]); return 'ก๊อปรูปแล้ว'; } catch { download(b); return 'เซฟให้แล้ว'; }
+export async function shareCard(b: Blob, text: string, name?: string) {
+  if (await shareFile(b, text, name)) return 'แชร์รูป';
+  try { await navigator.clipboard.write([new ClipboardItem({ 'image/png': b })]); return 'ก๊อปรูปแล้ว'; } catch { download(b, name); return 'เซฟให้แล้ว'; }
 }

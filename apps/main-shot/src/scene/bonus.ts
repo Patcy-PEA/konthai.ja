@@ -51,7 +51,7 @@ export class Bonus {
     if (act === 'hi') return { x: side * (GAP + 0.12), y: calm ? 0 : Math.abs(Math.sin(t * 6 + side)) * 0.09, z: 0, turn: side * -0.35, look: V(-side * 3, 3.4, 3), one: [side, side * (1 + Math.sin(t * 10) * 0.14), 3.95, 0.45], open: 0.25, mood: -0.1 };
     if (act === 'heart') return { ...base, one: [side, side * 0.72, 3.5, 0.9] };
     // เราชูป้ายสองมือ เมนชี้ป้าย
-    if (act === 'sign') return side < 0 ? { ...base, x: -GAP - 0.1, hands: [0.05, 2.5, 1.08], spread: 0.6, open: 0.6 } : { ...base, x: GAP + 0.12, one: [-1, -0.62, 3.02, 0.95], turn: -0.2, roll: -0.03 };
+    if (act === 'sign') return side < 0 ? { ...base, x: -GAP - 0.1, hands: [0.05, 2.5, 1.08], spread: 0.6, open: 0.6 } : { ...base, x: GAP + 0.12, one: [-1, -0.5, 3.44, 0.95], turn: -0.2, roll: -0.03 };
     return { ...base, x: side * (GAP - 0.05), one: [side, side * 0.56, 3.45, 1], roll: side * 0.02 };
   }
 

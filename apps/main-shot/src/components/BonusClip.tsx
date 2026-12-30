@@ -47,8 +47,9 @@ export function FrameWall({ scene, photos, level, score, action, onClose }: { sc
   const [line, setLine] = useState(() => kept.get(photos)?.line ?? BONUS[level]!.home), [at, setAt] = useState(() => chosen(photos)), photo = photos[at]!, [thumbs] = useState(() => photos.map(p => p.toDataURL('image/jpeg', 0.8))), [room] = useState(() => scene.home(HOME.w, HOME.h)), src = useMemo(() => frame?.toDataURL('image/png'), [frame]), text = line.trim(), next = useRef(Math.floor(Math.random() * CAPTIONS.length));
   const write = (v: string) => { setLine(v); kept.set(photos, { at, line: v }); };
   const choose = (i: number) => { sfx.pose(); setAt(i); kept.set(photos, { at: i, line }); };
+  useEffect(() => { if (!note) return; const t = setTimeout(() => setNote(''), 2500); return () => clearTimeout(t); }, [note]);
   useEffect(() => {
-    box.current?.showModal(); let timer = 0, was = '';
+    box.current?.showModal(); box.current?.querySelector<HTMLElement>('.home-go')?.focus(); let timer = 0, was = '';
     const paint = () => { const cv = wall.current, w = innerWidth, h = innerHeight; if (!cv || was === `${w}x${h}`) return; was = `${w}x${h}`; const r = Math.min(devicePixelRatio, 2); cv.width = w * r; cv.height = h * r; cv.getContext('2d')!.drawImage(scene.home(cv.width, cv.height), 0, 0); };
     const later = () => { clearTimeout(timer); timer = window.setTimeout(paint, 120); }; paint(); addEventListener('resize', later); return () => { clearTimeout(timer); removeEventListener('resize', later); };
   }, [scene]);
@@ -62,10 +63,10 @@ export function FrameWall({ scene, photos, level, score, action, onClose }: { sc
       <div className="home-side">
         <div className="home-pick" role="group" aria-label="เลือกรูปขึ้นกรอบ">{thumbs.map((t, i) => <button key={i} type="button" aria-pressed={i === at} onClick={() => choose(i)}><img src={t} alt="" /><span>{ACT_NAMES[i]}</span></button>)}</div>
         <div className="home-card">
-          <label><span><PencilIcon />แตะเพื่อแก้ข้อความ</span><textarea rows={2} maxLength={60} value={line} placeholder="พิมพ์อะไรก็ได้ หรือเว้นว่าง" onChange={e => { write(e.target.value.replace(/\n/g, ' ')); }} onKeyDown={e => { if (e.key === 'Enter' && !e.nativeEvent.isComposing) { e.preventDefault(); e.currentTarget.blur(); } }} /></label>
-          <div className="home-acts"><button type="button" onClick={() => { sfx.pose(); write(CAPTIONS[next.current++ % CAPTIONS.length]!); }}><ShuffleIcon />สุ่มคำ</button><button type="button" disabled={!ready} onClick={async () => setNote(await saveCard(blob.current!, 'กรอบทองคู่เมน.png'))}><SaveIcon />เซฟรูป</button><button type="button" disabled={!ready} onClick={async () => setNote(await shareCard(blob.current!, text))}><ShareIcon />แชร์</button></div>
+          <label><span><PencilIcon />แตะเพื่อแก้ข้อความ</span><span className="grow" data-v={line}><textarea rows={1} maxLength={60} value={line} placeholder="พิมพ์อะไรก็ได้ หรือเว้นว่าง" onChange={e => { write(e.target.value.replace(/\n/g, ' ')); }} onKeyDown={e => { if (e.key === 'Enter' && !e.nativeEvent.isComposing) { e.preventDefault(); e.currentTarget.blur(); } }} /></span></label>
+          <div className="home-acts"><button type="button" onClick={() => { sfx.pose(); write(CAPTIONS[next.current++ % CAPTIONS.length]!); }}><ShuffleIcon />สุ่มคำ</button><button type="button" disabled={!ready} onClick={async () => setNote(await saveCard(blob.current!, 'กรอบทองคู่เมน.png'))}><SaveIcon />เซฟรูป</button><button type="button" disabled={!ready} onClick={async () => setNote(await shareCard(blob.current!, text, 'กรอบทองคู่เมน.png'))}><ShareIcon />แชร์</button></div>
         </div>
-        <button type="button" className="home-go" autoFocus onClick={onClose}>{action}</button>
+        <button type="button" className="home-go" onClick={onClose}>{action}</button>
         <p className="home-note" role="status">{note && <span>{note}</span>}</p>
       </div>
     </dialog>

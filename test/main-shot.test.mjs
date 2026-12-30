@@ -7,7 +7,7 @@ const seeded = (s = 1) => () => ((s = Math.imul(s ^ (s >>> 15), 1 | s) + 0x6D2B7
 const still = { x: 0, z: 0 };
 /** จัดฉากหนึ่งรูปเอง: เราอยู่ (x, z) มีป้าหรือไม่ */
 const snap = (x, z, { mode = 'duo', posed = true, auntie, beam = 0, c = 0 } = {}) => judge({ me: { x, z, vx: 0, vz: 0, stun: 0, pose: 0, posing: posed ? 1 : 0, cool: 0, dx: 0 }, rivals: auntie ? [{ id: 'auntie', half: 0.95, on: true, up: true, vx: 0, vz: 0, stun: 0, ...auntie }] : [], c, beam, hazard: null, round: 0 }, STAR_AT[mode].map(o => c + o), mode);
-const play = (seed, brain) => { const g = createGame(seeded(seed), 0, Infinity); for (let i = 0; i < 60 * 90 && g.phase !== 'done'; i++) { g.tick(1 / 60, brain(g, i / 60) ?? still); g.drain(); } assert.equal(g.phase, 'done'); return g; };
+const play = (seed, brain) => { const g = createGame(seeded(seed), 0, Infinity); for (let i = 0; i < 60 * 180 && g.phase !== 'done'; i++) { g.tick(1 / 60, brain(g, i / 60) ?? still); g.drain(); } assert.equal(g.phase, 'done'); return g; };
 const mean = a => a.reduce((x, y) => x + y, 0) / a.length, seeds = Array.from({ length: 60 }, (_, i) => i + 1);
 
 /** คนเล่นรู้เรื่อง: วิ่งเข้าจุด เบียดคนที่บัง โพสตอนใกล้ลั่น (ช้ากว่าคนจริงนิดๆ: ตัดสินใจทุก 0.25 วิ) */
@@ -75,7 +75,7 @@ test('ไล่ป้าครบ 3 ครั้งได้ไม้ตาย�
 });
 
 test('พลาดครบ 3 รูปจบเกม', () => {
-  const g = createGame(seeded(3), 0, 3); for (let i = 0; i < 60 * 90 && g.phase !== 'done'; i++) { g.me.x = -5.7; g.me.z = 5.4; g.tick(1 / 60, still); g.drain(); }
+  const g = createGame(seeded(3), 0, 3); for (let i = 0; i < 60 * 180 && g.phase !== 'done'; i++) { g.me.x = -5.7; g.me.z = 5.4; g.tick(1 / 60, still); g.drain(); }
   assert.deepEqual([g.phase, g.hearts, g.shots.length], ['done', 0, 3]);
 });
 

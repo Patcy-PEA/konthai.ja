@@ -101,7 +101,7 @@ export const PANTS: Record<string, string> = { fangirl: '#17161c', student: '#1f
 
 export interface Pose {
   x: number; y?: number; z: number; turn?: number; sit?: boolean; speed?: number;
-  look?: THREE.Vector3; hands?: [number, number, number]; pole?: boolean; wave?: boolean;
+  look?: THREE.Vector3; hands?: [number, number, number]; /** มือข้างเดียว: ข้าง (-1 ซ้ายจอ, 1 ขวาจอ) แล้วพิกัด */ one?: [-1 | 1, number, number, number]; pole?: boolean; wave?: boolean;
   mood?: number; open?: number; lean?: number; shake?: number; dizzy?: number; asleep?: boolean; roll?: number; squat?: number; stance?: number; spread?: number; phone?: boolean; ticket?: boolean;
 }
 const FRONT = new THREE.Vector3(0, 3, 9), damp = (r: number, dt: number) => 1 - Math.exp(-r * dt);
@@ -133,6 +133,7 @@ export class Figure {
   /** ส่วนหัว ไว้ติดเหงื่อ น้ำตา */
   get head() { return this.person?.head; }
   get body() { return this.person?.root; }
+  get arms() { return this.person?.arms; }
   headY() { return (this.sheet ? this.sheet.h + 0.1 : 5 - this.sit * 0.6) * this.size; }
 
   update(dt: number, t: number, o: Pose) {
@@ -149,7 +150,8 @@ export class Figure {
     if (this.phone) { this.phone.visible = !!o.phone; this.phone.position.set(0, hip + 1.05, 1.02); }
     this.look.copy(o.phone ? this.down.set(r.position.x + Math.sin(r.rotation.y) * 2, 1, r.position.z + Math.cos(r.rotation.y) * 2) : o.look ?? FRONT); r.updateMatrixWorld(); r.worldToLocal(this.look);
     let reach: Parameters<Person['update']>[2]['reach'];
-    if (o.pole) reach = { to: this.to.set(0.95, 3.15, 0.35), side: 1 };
+    if (o.one) reach = { to: this.to.set(o.one[1], o.one[2], o.one[3]), side: o.one[0] };
+    else if (o.pole) reach = { to: this.to.set(0.95, 3.15, 0.35), side: 1 };
     else if (o.wave) reach = { to: this.to.set(0, 5.3 + Math.sin(t * 9) * 0.25, 0.4), both: true };
     else if (o.phone) reach = { to: this.to.set(0, hip + 0.85, 0.85), both: true };
     else if (o.hands) reach = { to: this.to.set(...o.hands), both: true, spread: o.spread };

@@ -16,7 +16,6 @@ export function StartScreen({ scene, high, onPlay }: { scene: StageScene; high: 
   return (
     <>
       <header data-inset="top" className="absolute inset-x-0 top-0 z-10 px-4 pt-[max(18px,env(safe-area-inset-top))] text-center">
-        <p className="mx-auto w-max rounded-xl border-3 border-ink bg-paper px-3 py-1 leading-tight"><b className="block text-lg leading-tight font-extrabold text-violet">{BRAND.logo}</b>{BRAND.tagline}</p>
         <h1 className="chunky title mt-3 -rotate-2"><span>{BRAND.title[0]}</span><span className="big">{BRAND.title[1]}<em>{BRAND.title[2]}</em></span></h1>
         {high > 0 && <p className="high">สูงสุด {high}/{MAX_SCORE}</p>}
       </header>

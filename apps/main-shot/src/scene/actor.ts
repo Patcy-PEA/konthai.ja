@@ -5,15 +5,27 @@ import { Figure, G, PANTS, part, type Pose } from '@seat/scene/figure.ts';
 import { SHEETS, type ActorId, type Cell, type OutfitId } from '../data/gameData.ts';
 
 const { ball, cube, cyl } = G, cone = new THREE.ConeGeometry(1, 1, 5);
-/** ดาราสมมติ: ผมทรงไอดอล ผิวฉ่ำ ต่างหูวิบ */
-const idol = (hair: string, cloth: string, trim: string, skin = '#f3cdb0', style: 'curtain' | 'spike' | 'bob' | 'cap' = 'curtain') => ({ skin, cloth: () => mat(cloth, { roughness: 0.35 }), fat: 0.88, extra(h: THREE.Group, b: THREE.Group) {
+/** ช่อผมปลายแหลม จุดหมุนอยู่โคน ปลายชี้ลง */
+const TUFT = new THREE.LatheGeometry([[0, 0.12], [0.55, 0], [0.9, -0.2], [1, -0.42], [0.72, -0.72], [0.34, -0.9], [0, -1]].map(([x, y]) => new THREE.Vector2(x, y)).reverse(), 14);
+/** ดาราสมมติ: ผมเซ็ตปัดข้าง ตาคม แจ็กเก็ตเวทีเปิดอก สร้อยโซ่ อินทรธนู */
+const idol = (hair: string, cloth: string, trim: string, skin = '#f3cdb0', style: 'curtain' | 'sweep' | 'bob' | 'cap' = 'curtain', shine = hair, inner = '#15131c') => ({ skin, cloth: () => mat(cloth, { roughness: 0.32 }), fat: 0.88, extra(h: THREE.Group, b: THREE.Group) {
+  const sides = [-1, 1], metal = mat(trim, { metalness: 0.65, roughness: 0.25 }), silver = mat('#e4e9f0', { metalness: 0.7, roughness: 0.22 }), dark = mat(inner, { roughness: 0.28 }), tuft = (x: number, y: number, z: number, tilt: number, len: number, w = 0.13, color = hair, back = -0.1) => part(h, TUFT, color, [x, y, z], [w, len, w * 0.62], [back, 0, tilt]);
+  const fan = (list: number[][]) => list.forEach(([x, y, z, tilt, len, w], i) => tuft(x!, y!, z!, tilt!, len!, w, i % 2 ? shine : hair));
   part(h, ball, hair, [0, 0.2, -0.1], [0.59, 0.5, 0.53]);
-  if (style === 'curtain') [-1, 1].forEach(s => part(h, ball, hair, [s * 0.27, 0.42, 0.3], [0.3, 0.19, 0.2], [0, 0, s * -0.55]));
-  if (style === 'spike') for (let i = 0; i < 6; i++) part(h, cone, hair, [-0.38 + i * 0.15, 0.66, 0.14 - (i % 2) * 0.16], [0.15, 0.42, 0.15], [0.3, 0, 0.45 - i * 0.18]);
-  if (style === 'bob') { part(h, ball, hair, [0, 0.42, 0.26], [0.5, 0.18, 0.26]); [-1, 1].forEach(s => part(h, ball, hair, [s * 0.5, -0.12, 0], [0.17, 0.4, 0.3])); }
-  if (style === 'cap') { part(h, ball, trim, [0, 0.3, -0.05], [0.6, 0.42, 0.55]); part(h, cube, trim, [0, 0.3, 0.55], [0.62, 0.06, 0.36]); }
-  [-1, 1].forEach(s => { part(h, ball, '#ffb3b8', [s * 0.31, -0.14, 0.42], [0.1, 0.06, 0.04]); part(h, ball, '#ffe27a', [s * 0.55, -0.2, 0.05], 0.06); part(b, cube, trim, [s * 0.2, 1.02, 0.47], [0.13, 0.75, 0.05], [-0.1, 0, s * 0.3]); });
-  for (let i = 0; i < 7; i++) part(b, ball, trim, [-0.36 + (i * 0.29) % 0.75, 0.25 + (i * 0.37) % 0.8, 0.5], 0.045);
+  // แสกกลางปล่อยข้าง / ปัดข้างโชว์หน้าผาก / หน้าม้าซอย
+  if (style === 'curtain') { sides.forEach(s => { fan([[s * 0.03, 0.66, 0.36, s * 1.0, 0.56, 0.15], [s * 0.05, 0.62, 0.42, s * 0.8, 0.58, 0.11], [s * 0.3, 0.5, 0.32, s * 0.45, 0.62, 0.14], [s * 0.45, 0.3, 0.16, s * 0.12, 0.62, 0.15]]); tuft(s * 0.38, 0.05, -0.3, s * 0.35, 0.62, 0.2); tuft(s * 0.12, 0.05, -0.42, s * 0.15, 0.68, 0.2); }); }
+  if (style === 'sweep') { part(h, ball, hair, [0.04, 0.5, 0], [0.5, 0.3, 0.46]); fan([[-0.26, 0.6, 0.4, 1.32, 0.8, 0.13], [-0.24, 0.66, 0.36, 1.55, 0.86, 0.14], [-0.22, 0.56, 0.44, 1.05, 0.66, 0.1], [-0.2, 0.74, 0.26, 1.85, 0.8, 0.15], [-0.26, 0.6, 0.38, -0.5, 0.4, 0.11], [-0.2, 0.8, 0.12, 2.15, 0.66, 0.15], [-0.3, 0.66, 0.24, -0.95, 0.46, 0.13]]); sides.forEach(s => { part(h, ball, inner, [s * 0.49, 0.06, -0.08], [0.1, 0.22, 0.28]); tuft(s * 0.2, 0.02, -0.4, s * 0.2, 0.55, 0.2); }); }
+  if (style === 'bob') { fan([[-0.3, 0.6, 0.34, 0.05, 0.46, 0.13], [-0.17, 0.66, 0.42, 0.2, 0.5, 0.13], [-0.02, 0.68, 0.45, 0.42, 0.52, 0.13], [0.12, 0.66, 0.43, 0.66, 0.5, 0.13], [0.26, 0.58, 0.36, 0.6, 0.5, 0.13]]); sides.forEach(s => { fan([[s * 0.45, 0.4, 0.14, s * 0.16, 0.9, 0.16], [s * 0.5, 0.3, -0.06, s * 0.3, 0.84, 0.17]]); tuft(s * 0.18, 0.05, -0.42, s * 0.12, 0.7, 0.22); }); }
+  if (style === 'cap') { part(h, ball, inner, [0, 0.3, -0.05], [0.61, 0.42, 0.56]); part(h, cube, inner, [0, 0.3, 0.55], [0.62, 0.06, 0.36]); part(h, cube, metal, [0, 0.45, 0.47], [0.2, 0.14, 0.05], [-0.5, 0, 0]); sides.forEach(s => fan([[s * 0.42, 0.24, 0.28, s * 0.1, 0.5, 0.1], [s * 0.26, 0.24, 0.44, s * 0.35, 0.34, 0.09]])); }
+  // เปลือกตากับอายไลเนอร์ ให้ตาคมไม่ตกใจ
+  sides.forEach(s => { part(h, ball, skin, [s * 0.2, 0.165, 0.445], [0.185, 0.09, 0.115]); part(h, ball, '#241a1c', [s * 0.21, 0.1, 0.525], [0.15, 0.018, 0.045], [0, s * 0.3, s * 0.14]); part(h, ball, '#ffb3b8', [s * 0.32, -0.14, 0.42], [0.09, 0.045, 0.04]); part(h, ball, silver, [s * 0.56, -0.17, 0.04], 0.05); });
+  part(h, cube, silver, [0.57, -0.31, 0.04], [0.045, 0.2, 0.045]);
+  // เสื้อใน ปกแจ็กเก็ต ขอบโลหะ สร้อย เข็มขัด
+  part(b, cyl, dark, [0, 0.42, 0], [0.3, 1.56, 0.425]);
+  sides.forEach(s => { part(b, cube, dark, [s * 0.27, 0.98, 0.385], [0.17, 0.62, 0.06], [-0.12, s * 0.35, s * -0.24]); part(b, cube, metal, [s * 0.265, 0.33, 0.375], [0.035, 1.05, 0.05], [0, s * 0.4, 0]); part(b, ball, metal, [s * 0.47, 1.4, 0], [0.24, 0.06, 0.2], [0, 0, s * -0.3]); for (let i = 0; i < 4; i++) part(b, cyl, metal, [s * (0.66 + (i % 2) * 0.02), 1.26, -0.13 + i * 0.09], [0.022, 0.17, 0.022]); });
+  part(b, new THREE.TorusGeometry(0.17, 0.02, 8, 28), silver, [0, 1.2, 0.36], [1, 1.1, 1], [-0.45, 0, 0]); part(b, cube, silver, [0, 0.97, 0.45], [0.08, 0.11, 0.04], [0, 0, 0.78]);
+  part(b, ball, metal, [-0.33, 0.86, 0.42], [0.075, 0.075, 0.04]); part(b, new THREE.TorusGeometry(0.17, 0.014, 6, 20, Math.PI), silver, [0.33, 0.62, 0.4], 1, [0, 0.5, Math.PI]);
+  part(b, cyl, '#15131c', [0, -0.42, 0], [0.5, 0.13, 0.42]); part(b, cube, silver, [0, -0.42, 0.43], [0.18, 0.15, 0.04]);
 } });
 /** ชุดตัวเอก: แขนเสื้อ ลำตัว ขา กระโปรง (ยาวเท่าไร บานแค่ไหน) */
 const SKIN = '#f4cfb4', DRESS: Record<OutfitId, { sleeve: string; torso: string; legs: string; skirt?: { color: string; len: number; flare: number } }> = {
@@ -57,8 +69,8 @@ Object.assign(LOOK, {
   } },
   pal1: { ...LOOK.student, cloth: () => mat('#ff9f43') }, pal2: { ...LOOK.genz, cloth: () => mat('#ff6fb5') }, pal3: { ...LOOK.student, cloth: () => mat('#7be05a') }, faint: { ...LOOK.creator, cloth: () => mat('#f2ead8') },
   auntie3: { ...LOOK.auntie, cloth: () => mat('#e8761e') },
-  duoA: idol('#dfe3ee', '#1d1b2c', '#ffc929'), duoB: idol('#f58fc0', '#fffaf0', '#b98be0', '#f7d6bd', 'bob'),
-  band1: idol('#2b6fe0', '#6d35a8', '#ffc929', '#f0c7a6', 'spike'), band2: idol('#ffcf5c', '#6d35a8', '#ffc929', '#f6d3b8'), band3: idol('#17121a', '#6d35a8', '#ffc929', '#d9a27a', 'cap'), band4: idol('#ff6b5e', '#6d35a8', '#ffc929', '#f3cdb0', 'bob'),
+  duoA: idol('#dfe3ee', '#1d1b2c', '#ffc929', '#f3cdb0', 'curtain', '#ffffff', '#3a3654'), duoB: idol('#f58fc0', '#fffaf0', '#b98be0', '#f7d6bd', 'bob', '#ffc0dc', '#4a3566'),
+  band1: idol('#24479e', '#5b2a96', '#e4e9f0', '#f0c7a6', 'sweep', '#4f86f0'), band2: idol('#e9b94c', '#5b2a96', '#ffc929', '#f6d3b8', 'curtain', '#ffe08a'), band3: idol('#17121a', '#5b2a96', '#ffc929', '#d9a27a', 'cap'), band4: idol('#d9483c', '#5b2a96', '#e4e9f0', '#f3cdb0', 'sweep', '#ff8a70'),
 });
 const DOLL: Record<ActorId, { doll: string; scale?: number }> = { duoA: { doll: 'duoA', scale: 1.06 }, duoB: { doll: 'duoB' }, band1: { doll: 'band1' }, band2: { doll: 'band2', scale: 1.05 }, band3: { doll: 'band3', scale: 1.04 }, band4: { doll: 'band4' }, auntie: { doll: 'auntie', scale: 1.02 }, auntie2: { doll: 'auntie2', scale: 0.98 }, auntie3: { doll: 'auntie3', scale: 1.05 }, staff: { doll: 'office', scale: 1.04 }, me: { doll: 'fangirl' }, lens: { doll: 'genz', scale: 0.98 }, bomb: { doll: 'creator', scale: 0.98 }, pal1: { doll: 'pal1' }, pal2: { doll: 'pal2', scale: 0.94 }, pal3: { doll: 'pal3', scale: 1.03 }, faint: { doll: 'faint', scale: 0.96 } };
 

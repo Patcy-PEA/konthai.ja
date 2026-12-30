@@ -4,12 +4,15 @@ import { mat } from '@dolls';
 import { Figure, part, type Pose } from '@seat/scene/figure.ts';
 import { BACKDROP, FAN_SIGNS, SPRINT_TIME, type ActorId, type Cell, type Mode as ShotMode, type OutfitId } from '../data/gameData.ts';
 import { HALF, LENS, type Game, type Rival } from '../game/engine.ts';
+import { Bonus } from './bonus.ts';
+import { room } from './room.ts';
+import { SHOT } from '../utils/frame.ts';
 import { wearNext, Actor, ball, board, fanBoard, cone, cube, cyl } from './actor.ts';
 
 /** taps/เกจ เป็นของหน้าจอวิ่ง ฉากแค่อ่าน */
 export interface Sprint { t: number; gauge: number }
 export type Mood = 'proud' | 'happy' | 'meh' | 'cry';
-type View = { name: 'start' } | { name: 'sprint'; sprint: Sprint } | { name: 'play'; game: Game } | { name: 'result'; mood: Mood };
+type View = { name: 'start' } | { name: 'sprint'; sprint: Sprint } | { name: 'play'; game: Game } | { name: 'result'; mood: Mood } | { name: 'bonus'; bonus: Bonus };
 const V = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z), TRACK = 100, DUO: ActorId[] = ['duoA', 'duoB'], BAND: ActorId[] = ['band1', 'band2', 'band3', 'band4'];
 const clear = (color: string, opacity: number) => new THREE.MeshBasicMaterial({ color, transparent: true, opacity, depthWrite: false, side: THREE.DoubleSide });
 /** ท่าโพสของเรา วนไปเรื่อยๆ */
@@ -127,7 +130,8 @@ export class StageScene {
 
   private frame = (now: number) => {
     this.raf = requestAnimationFrame(this.frame); const dt = Math.min(0.05, (now - (this.last || now)) / 1000); this.last = now; this.t += dt; this.shake *= Math.exp(-9 * dt); this.push = Math.max(0, this.push - dt);
-    this.onFrame?.(dt); this.draw(dt); this.r.render(this.s, this.cam);
+    this.onFrame?.(dt); const v = this.view; if (v.name === 'bonus') { const b = v.bonus; b.update(dt); this.aim(b.at, b.from, b.hw, b.hv); this.r.render(b.s, this.cam); return; }
+    this.draw(dt); this.r.render(this.s, this.cam);
   };
 
   private put(id: ActorId, dt: number, pose: Pose, cell: Cell) { const a = this.actors.get(id)!; if (!a.root.visible) { a.root.visible = true; a.root.position.set(pose.x, pose.y ?? 0, pose.z); a.fig.fresh = true; } if (this.view.name === 'play' && !DUO.includes(id) && !BAND.includes(id)) { a.root.position.x = pose.x; a.root.position.z = pose.z; } /* ภาพต้องตรงกับตำแหน่งที่ใช้ตัดสิน */ a.update(dt, this.t, pose, cell); this.seen.add(id); }
@@ -231,6 +235,11 @@ export class StageScene {
     for (let i = 0; i < 30; i++) idol.update(0.04, i * 0.04, { x: 0, z: 0, look: V(0, 3.2, 10), open: 0.4, mood: 1 }, 'idle');
     const y = idol.fig.headY() - 0.55; cam.position.set(0, y, 7.2); cam.lookAt(0, y, 0); return this.shoot(cam, 256, 256, s);
   }
+  /** คลิปโบนัสท้ายด่าน ฉากแยกจากเวที */
+  playBonus(idol: ActorId, sign: string) { const bonus = new Bonus(idol, sign, matchMedia('(prefers-reduced-motion: reduce)').matches); this.setView({ name: 'bonus', bonus }); return bonus; }
+  snapBonus(bonus: Bonus, n: number) { bonus.settle(n); const c = this.lens, d = bonus.from.distanceTo(bonus.at); c.aspect = SHOT.w / SHOT.h; c.fov = THREE.MathUtils.radToDeg(2 * Math.atan(1.3 / c.aspect / d)); c.position.copy(bonus.from); c.lookAt(bonus.at.x, bonus.at.y - 0.17, 0); c.updateProjectionMatrix(); return this.shoot(c, SHOT.w, SHOT.h, bonus.s); }
+  /** ภาพห้องนั่งเล่นหลังกรอบทอง */
+  home(w: number, h: number) { const { s, cam } = room(w / h), cv = this.shoot(cam, w, h, s); s.traverse(o => { if (o instanceof THREE.Mesh) { o.geometry.dispose(); (o.material as THREE.Material).dispose(); } if (o instanceof THREE.DirectionalLight) o.dispose(); }); return cv; }
   /** สีหน้าเราบนใบประกาศ */
   face(mood: Mood) { this.setView({ name: 'result', mood }); for (let i = 0; i < 40; i++) { this.t += 0.04; this.draw(0.04); } const c = this.lens; c.aspect = 1; c.fov = 15; c.position.set(0, 3.5, 11); c.lookAt(0, 3.25, 0.8); c.updateProjectionMatrix(); return this.shoot(c, 360, 360); }
   private shoot(cam: THREE.Camera, w: number, h: number, s: THREE.Scene = this.s) {

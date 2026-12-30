@@ -7,4 +7,6 @@ export const PhotosIcon = () => <svg viewBox="0 0 24 24" aria-hidden="true"><pat
 export const ShareIcon = () => <svg viewBox="0 0 24 24" aria-hidden="true"><path {...line} d="M12 15V3M7.500 7.500L12 3l4.500 4.500M5 12v9h14v-9" /></svg>;
 export const SaveIcon = () => <svg viewBox="0 0 24 24" aria-hidden="true"><path {...line} d="M12 3v12M7.500 10.500L12 15l4.500-4.500M4 16v5h16v-5" /></svg>;
 export const CopyIcon = () => <svg viewBox="0 0 24 24" aria-hidden="true"><path {...line} d="M9 8h11v13H9zM5 16H4V3h11v1" /></svg>;
+export const PencilIcon = () => <svg viewBox="0 0 24 24" aria-hidden="true"><path {...line} d="M4 20l1-5L16 4l4 4L9 19zM13.500 6.500l4 4" /></svg>;
+export const ShuffleIcon = () => <svg viewBox="0 0 24 24" aria-hidden="true"><path {...line} d="M3 7h4l10 10h4M3 17h4l3-3M14 10l3-3h4M18 4l3 3-3 3M18 14l3 3-3 3" /></svg>;
 export const HangerIcon = () => <svg viewBox="0 0 24 24" aria-hidden="true"><path {...line} d="M9.500 6.500a2.500 2.500 0 1 1 2.500 2.500v2L3 17.500V19h18v-1.500L12 11" /></svg>;

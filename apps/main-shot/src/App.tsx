@@ -31,7 +31,7 @@ export function App() {
       {scene && choosing && screen.name === 'start' && <LevelDialog scene={scene} save={save} onClose={() => setChoosing(false)} onOutfit={i => keep(pickOutfit(save, i))} onLevel={i => { keep({ ...save, level: i }); setChoosing(false); start(); }} />}
       {scene && screen.name === 'sprint' && <IntroSprint key={screen.round} scene={scene} onRestart={start} onQuit={() => setScreen({ name: 'start' })} onDone={boost => setScreen(s => (s.name === 'sprint' ? { name: 'play', round: s.round, boost } : s))} />}
       {scene && screen.name === 'play' && <GameBoard key={screen.round} scene={scene} boost={screen.boost} level={save.level} onEnd={end} onRestart={start} onQuit={() => setScreen({ name: 'start' })} />}
-      {scene && screen.name === 'result' && <ResultScreen key={screen.round} scene={scene} result={screen.result} level={save.level} points={save.points} record={screen.record} onPlay={start} onLevels={() => { setScreen({ name: 'start' }); setChoosing(true); }} />}
+      {scene && screen.name === 'result' && <ResultScreen key={screen.round} scene={scene} result={screen.result} level={save.level} points={save.points} record={screen.record} onPlay={start} onNext={() => { keep({ ...save, level: save.level + 1 }); start(); }} onLevels={() => { setScreen({ name: 'start' }); setChoosing(true); }} />}
     </main>
   );
 }

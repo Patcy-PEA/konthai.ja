@@ -18,7 +18,7 @@ type Who = 'me' | 'auntie' | 'auntie2' | 'auntie3' | 'staff' | 'lens' | 'bomb' |
 
 export function GameBoard({ scene, boost, level, onEnd, onRestart, onQuit }: { scene: StageScene; boost: number; level: number; onEnd: (r: Result) => void; onRestart: () => void; onQuit: () => void }) {
   const [game] = useState(() => createGame(Math.random, boost, undefined, level)), [names] = useState(() => pick(DUO_NAMES)), done = useRef(onEnd);
-  const thanks = useRef<HTMLButtonElement>(null), medic = useRef<HTMLButtonElement>(null);
+  const thanks = useRef<HTMLButtonElement>(null), ults = useRef<HTMLButtonElement>(null), medic = useRef<HTMLButtonElement>(null);
   const [hud, setHud] = useState<Hud>({ round: 0, score: 0, left: 5, hot: false, sign: 0, warn: 0, thank: 0, hearts: LEVELS[level]!.hearts, medic: false, pals: FRIEND_USES, cool: false, posing: false, ult: SPECIAL_USES, snap: null }), [ult, setUlt] = useState(''), [talk, setTalk] = useState({ id: 0, text: '' }), [flash, setFlash] = useState(0);
   const stage = useRef<HTMLDivElement>(null), finder = useRef<HTMLDivElement>(null), bubble = useRef<HTMLDivElement>(null), knob = useRef<HTMLElement>(null);
   const keys = useRef(new Set<string>()), stick = useRef({ id: -1, ox: 0, oy: 0, x: 0, z: 0 });
@@ -55,9 +55,9 @@ export function GameBoard({ scene, boost, level, onEnd, onRestart, onQuit }: { s
       if (idle > 6 && age > 2 && game.phase === 'count' && game.rivals[0].stun <= 0) { idle = 0; if (Math.random() < 0.5 && game.rivals[2].on) say('bomb', pick(RIVAL_LINES.bomb)); else say('auntie', pick(AUNTIE_IDLE)); }
       const f = finder.current, r = scene.finder(game.c, game.mode()); if (f) { f.style.transform = `translate(${r.x}px, ${r.y}px)`; f.style.width = r.w + 'px'; f.style.height = r.h + 'px'; }
       const at = scene.mouth(who), b = bubble.current; if (at && b) { const half = (b.firstElementChild?.clientWidth ?? 0) / 2 + 8; b.style.transform = `translate(${Math.max(half, Math.min(innerWidth - half, at.x))}px, ${Math.max(150, at.y)}px)`; }
-      for (const [tb, id] of [[thanks.current, 'staff'], [medic.current, 'faint']] as const) { const head = tb && scene.mouth(id); if (!tb || !head) continue; const half = tb.offsetWidth / 2 + 8; tb.style.transform = `translate(${Math.max(half, Math.min(innerWidth - half, head.x))}px, ${Math.max(190, Math.min(innerHeight - 240, head.y - 8))}px) translate(-50%, -100%)`; }
+      const floor = (ults.current?.offsetTop ?? innerHeight - 226) - 14; for (const [tb, id] of [[thanks.current, 'staff'], [medic.current, 'faint']] as const) { const head = tb && (id === 'faint' ? scene.fallen(game.faint?.side ?? 1) : scene.mouth(id)); if (!tb || !head) continue; const half = tb.offsetWidth / 2 + 8; tb.style.transform = `translate(${Math.max(half, Math.min(innerWidth - half, head.x))}px, ${Math.min(floor, Math.max(190, head.y - 8))}px) translate(-50%, -100%)`; }
       const h = game.hazard, next: Hud = { round: game.round, score: game.score(), left: Math.max(0, Math.ceil(game.left)), hot: game.phase === 'count' && game.left < 1.2, sign: h?.kind === 'sign' && h.on ? h.side : 0, warn: h?.kind === 'sign' && game.phase === 'count' && game.left >= 3.5 && game.left < 4.5 ? h.side : 0, cool: game.me.cool > 0, posing: game.me.posing > 0, ult: game.me.ult, hearts: game.hearts, medic: game.canHelp(), pals: game.pals, thank: game.phase === 'count' && !game.thanked && game.rivals.some(r => r.id === 'staff' && r.on) ? (game.canThank() ? 2 : 1) : 0, snap: game.phase === 'snap' ? last : null };
-      const key = JSON.stringify([next.round, next.score, next.left, next.hot, next.sign, next.cool, next.posing, next.ult, next.thank, next.hearts, next.medic, next.pals, !!next.snap]); if (key !== shown) { shown = key; setHud(next); }
+      const key = JSON.stringify([next.round, next.score, next.left, next.hot, next.sign, next.warn, next.cool, next.posing, next.ult, next.thank, next.hearts, next.medic, next.pals, !!next.snap]); if (key !== shown) { shown = key; setHud(next); }
     };
     if (new URLSearchParams(location.search).has('dev')) Object.assign(window, { shotGame: game, shotScene: scene });
     return () => { scene.onFrame = undefined; hush(); };
@@ -82,7 +82,7 @@ export function GameBoard({ scene, boost, level, onEnd, onRestart, onQuit }: { s
       <div ref={stage} className="pointer-events-none absolute inset-0 z-10 overflow-hidden">
         <div ref={finder} className="finder" data-hot={hud.hot} hidden={!!snap}><i /><i /><i /><i /><small><b />REC</small><strong key={hud.left} className="chunky">{hud.left}</strong></div>
         <div className="xl-sign" data-on={hud.sign !== 0} data-side={hud.sign || undefined} aria-hidden="true"><div><img src={face} alt="" /><span>{XL_SIGN}</span></div><i /></div>
-        {hud.warn !== 0 && <p className="xl-warn chunky" data-side={hud.warn} role="status">ป้ากำลังยกป้าย!</p>}
+        {hud.warn !== 0 && <p className="xl-warn" data-side={hud.warn} role="status">ป้ากำลังยกป้าย!</p>}
         <div ref={bubble} hidden={!talk.text || !!snap} className="absolute top-0 left-0" role="status"><p key={talk.id} className="talk talk-up animate-quip">{talk.text}</p></div>
         {ult && !snap && <p className="ult-call chunky">{ult}</p>}
         {!snap && <p key={`r${hud.round}`} className="round-call chunky">{group ? 'ตามไฟไป!' : hud.round === 0 ? (stars === 1 ? 'ไปยืนข้างเมน!' : 'แทรกกลางให้ทัน!') : `รูปที่ ${hud.round + 1}`}</p>}
@@ -98,10 +98,10 @@ export function GameBoard({ scene, boost, level, onEnd, onRestart, onQuit }: { s
         </div>
       </header>
       <button type="button" aria-label="พักเกม หรือออกจากเกม" onClick={pause} className="shot-pause"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 4h4.500v16H6zM13.500 4H18v16h-4.500z" /></svg></button>
-      <button type="button" {...act(() => game.special())} disabled={hud.ult === 0} aria-label={`ไม้ตายบังป้า เหลือ ${hud.ult} ครั้ง`} className="ult-btn"><span key={hud.ult}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 1.500l3 6.800 7.400.700-5.600 4.900 1.700 7.300L12 17.400l-6.500 3.800 1.700-7.300L1.600 9l7.400-.700z" /></svg><b>ไม้ตาย</b><i>{'★'.repeat(hud.ult) || 'หมด'}</i></span><kbd>Q</kbd></button>
+      <button type="button" {...act(() => game.special())} disabled={hud.ult === 0} aria-label={`ไม้ตายบังป้า เหลือ ${hud.ult} ครั้ง`} className="ult-btn" ref={ults}><span key={hud.ult}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 1.500l3 6.800 7.400.700-5.600 4.900 1.700 7.300L12 17.400l-6.500 3.800 1.700-7.300L1.600 9l7.400-.700z" /></svg><b>ไม้ตาย</b><i>{'★'.repeat(hud.ult) || 'หมด'}</i></span><kbd>Q</kbd></button>
       <button type="button" {...act(() => game.friends())} disabled={hud.pals === 0} aria-label="พลังติ่ง เรียกเพื่อนมาโพสหมู่บังป้า" className="ult-btn pal-btn"><span key={hud.pals}><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="7" r="3.500" /><circle cx="5" cy="10" r="2.700" /><circle cx="19" cy="10" r="2.700" /><path d="M6.500 21c0-5 2-8 5.500-8s5.500 3 5.500 8zM1 20c0-4 1.500-6 4-6M23 20c0-4-1.500-6-4-6" /></svg><b>พลังติ่ง</b><i>{hud.pals ? 'เรียกเพื่อน' : 'หมด'}</i></span><kbd>R</kbd></button>
       {hud.medic && !snap && <button ref={medic} type="button" {...act(() => game.help())} className="thank-btn medic-btn"><b>เรียก staff ช่วย!</b><kbd>G</kbd></button>}
-      {hud.thank !== 0 && !snap && <button ref={thanks} type="button" {...act(() => game.thank())} aria-disabled={hud.thank === 1} className="thank-btn"><b>{hud.thank === 2 ? '🙏 กดขอบคุณ +1' : 'เข้าใกล้พี่ staff'}</b><kbd>F</kbd></button>}
+      {hud.thank !== 0 && !hud.medic && !snap && <button ref={thanks} type="button" {...act(() => game.thank())} aria-disabled={hud.thank === 1} className="thank-btn"><b>{hud.thank === 2 ? '🙏 กดขอบคุณ +1' : 'เข้าใกล้พี่ staff'}</b><kbd>F</kbd></button>}
       <footer data-inset="bottom" className="shot-deck">
         <div className="joy" aria-hidden="true"><i ref={knob} /><small>ลากเดิน</small><kbd>WASD</kbd></div>
         <button type="button" {...act(() => game.pose())} data-hot={hud.hot && !hud.posing && !snap} className="key key-round key-pose"><PoseIcon /><b>โพสท่า!</b><kbd>E</kbd></button>

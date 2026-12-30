@@ -15,7 +15,7 @@ async function copy(text: string) {
   try { await navigator.clipboard.writeText(text); return true; } catch { const t = document.createElement('textarea'); t.value = text; t.style.position = 'fixed'; t.style.opacity = '0'; document.body.append(t); t.select(); const ok = document.execCommand('copy'); t.remove(); return ok; }
 }
 
-export function ResultScreen({ scene, result, level, points, record, onPlay, onLevels }: { scene: StageScene; result: Result; level: number; points: number; record: boolean; onPlay: () => void; onLevels: () => void }) {
+export function ResultScreen({ scene, result, level, points, record, onPlay, onNext, onLevels }: { scene: StageScene; result: Result; level: number; points: number; record: boolean; onPlay: () => void; onNext: () => void; onLevels: () => void }) {
   const { score, snaps } = result, [name, setName] = useState(() => localStorage.getItem(NAME_KEY) ?? ''), [note, setNote] = useState(''), blob = useRef<Blob | null>(null), [ready, setReady] = useState(false), [view, setView] = useState<number | null>(null);
   const title = titleFor(score), shots = snaps.map(s => s.shot), duo = duoWins(shots), group = groupWins(shots);
   const alive = isAlive(level, shots.map(s => s.total)), lv = LEVELS[level]!, cleared = alive && score >= lv.min;
@@ -29,12 +29,14 @@ export function ResultScreen({ scene, result, level, points, record, onPlay, onL
   return (
     <div className="end cert-end">
       <MuteButton className="float-mute right" />
+      <div className="cert-main">
       <p className="verdict chunky" data-pass={cleared} role="status">{cleared ? `ผ่านด่าน${lv.name}!` : alive ? `ไม่ผ่าน ต้องได้ ${lv.min} แต้ม` : 'ไม่ผ่าน หัวใจหมด'}</p>
       <CertificateCard info={info} onReady={got} />
+      </div>
       <div className="cert-side">
         <button type="button" className="see-shots" onClick={() => setView(shots.indexOf(bestShot(shots)))}>ดูรูปที่ถ่ายทั้ง {snaps.length} ใบ</button>
         <label className="cert-name">ชื่อบนใบประกาศ<input value={name} maxLength={24} placeholder={DEFAULT_NAME} onChange={e => { setName(e.target.value); localStorage.setItem(NAME_KEY, e.target.value); }} /></label>
-        <button type="button" className="tag" onClick={cleared && level < LEVELS.length - 1 ? onLevels : onPlay}>{cleared && level < LEVELS.length - 1 ? 'ไปด่านต่อไป' : 'แก้มืออีกที'}</button>
+        <button type="button" className="tag" onClick={cleared && level < LEVELS.length - 1 ? onNext : onPlay}>{!cleared ? 'แก้มืออีกที' : level < LEVELS.length - 1 ? 'ไปด่านต่อไป' : 'เล่นอีกรอบ'}</button>
         <button type="button" className="see-shots" onClick={onLevels}>เลือกด่าน / แลกชุด</button>
         <p className="cert-note">ได้ +{score} แต้มสะสม รวม {points} เอาไปแลกชุดได้</p>
         <button type="button" className="see-shots" disabled={!ready} onClick={async () => tell(await shareCard(blob.current!, SHARE(shown, title.name, score, duo, group, location.origin + location.pathname)))}>แชร์ใบประกาศ</button>

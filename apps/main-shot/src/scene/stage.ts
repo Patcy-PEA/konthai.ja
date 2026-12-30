@@ -122,6 +122,9 @@ export class StageScene {
   finder(c: number, mode: ShotMode) { const a = this.project(V(c - HALF[mode], 4.7, 0)), b = this.project(V(c + HALF[mode], 0, 0)); return { x: a.x, y: a.y, w: b.x - a.x, h: b.y - a.y }; }
   mouth(id: ActorId | 'guard') { const f = id === 'guard' ? this.guard : this.actors.get(id)!.fig; if (!f.root.visible) return null; const p = f.root.position; return this.project(V(p.x, p.y + f.headY() + 0.7, p.z)); }
 
+  /** จุดเหนือกลางตัวคนที่ล้มนอนอยู่ ใช้ลอยปุ่มเรียก staff */
+  fallen(side: number) { const { root } = this.actors.get('faint')!.fig; return root.visible ? this.project(V(root.position.x + side * 1.4, 1.5, root.position.z)) : null; }
+
   private frame = (now: number) => {
     this.raf = requestAnimationFrame(this.frame); const dt = Math.min(0.05, (now - (this.last || now)) / 1000); this.last = now; this.t += dt; this.shake *= Math.exp(-9 * dt); this.push = Math.max(0, this.push - dt);
     this.onFrame?.(dt); this.draw(dt); this.r.render(this.s, this.cam);

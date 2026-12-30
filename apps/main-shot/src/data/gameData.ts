@@ -1,0 +1,106 @@
+// ข้อความและตัวเลขทั้งหมดของเกม แก้มุก ชื่อดารา ฉายา ความยาก และช่องใส่รูปได้ที่ไฟล์นี้ไฟล์เดียว
+
+export const BRAND = { logo: 'konthai.ja', tagline: 'No subtitles needed.', title: ['อยากถ่ายรูปกับ', 'เมน', 'เท่านั้น'] as const };
+export const HOW_TO: { icon: 'run' | 'push' | 'pose' | 'snap'; what: string; why: string }[] = [
+  { icon: 'run', what: 'วิ่งเข้าเฟรม', why: 'แทรกกลางคู่ดารา' }, { icon: 'push', what: 'เบียดป้า', why: 'ป้าบัง ผลักเลย' },
+  { icon: 'pose', what: 'โพสท่า', why: 'ให้ทันชัตเตอร์' }, { icon: 'snap', what: 'แชะ!', why: '7 รูป 7 รอบ' },
+];
+export const HOW_NOTE = 'วงเต็มมาเมื่อไร วิ่งตามสปอตไลต์';
+
+// ---------- จังหวะและความยาก ----------
+export type Mode = 'duo' | 'group';
+/** 7 รอบ: c = จุดกลางเฟรมที่สุ่มได้ (ซ้าย กลาง ขวา), move = คู่ดาราย้ายฝั่งกลางรอบ, rivals = มากี่คน (ป้า, เลนส์ซูม, โฟโต้บอมบ์) */
+export const ROUNDS: { mode: Mode; time: number; move?: boolean; rivals: 1 | 2 | 3; hazard?: boolean }[] = [
+  { mode: 'duo', time: 5, rivals: 1 }, { mode: 'duo', time: 5, rivals: 2 }, { mode: 'duo', time: 5, rivals: 3, move: true }, { mode: 'group', time: 5, rivals: 3 },
+  { mode: 'duo', time: 4.8, rivals: 3, hazard: true }, { mode: 'duo', time: 4.8, rivals: 3, move: true, hazard: true }, { mode: 'group', time: 4.5, rivals: 3, hazard: true },
+];
+export const SPRINT_TIME = 5, SPRINT_TAPS = 26, SNAP_TIME = 1.7;
+/** บัฟวิ่งเต็มเกจในรอบแรก */
+export const SPRINT_BUFF = 0.4;
+
+// ---------- ช่องใส่รูปแทนตุ๊กตา 3D ----------
+// วางไฟล์ PNG พื้นโปร่งใสใน src/assets แล้วใส่ src เช่น  src: new URL('../assets/auntie.png', import.meta.url).href
+// ช่องเรียงซ้าย→ขวา บน→ล่าง ตามลำดับใน cells, เกมเลือกช่องให้เองตามเหตุการณ์ ไม่ใส่ src = ใช้ตุ๊กตา 3D
+export interface Sheet<C extends string = string> { src: string | null; cols: number; rows: number; /** ความสูงในฉาก คนปกติราว 4 */ height: number; cells: readonly C[] }
+const DUO = ['idle', 'heart', 'peace', 'cool', 'left', 'right', 'shock', 'encore'] as const;
+const GROUP = ['line', 'point', 'dance', 'spot', 'leanL', 'leanR', 'laugh', 'end'] as const;
+const AUNTIE = ['stare', 'sign', 'lean', 'knocked', 'scold', 'shock'] as const;
+const FAN = ['run1', 'run2', 'slide', 'pant', 'peace', 'heart', 'deadpan', 'camera', 'push', 'knocked', 'blocked', 'smile'] as const;
+export type Cell = (typeof DUO | typeof GROUP | typeof AUNTIE | typeof FAN)[number];
+const duo: Sheet = { src: null, cols: 4, rows: 2, height: 4.3, cells: DUO }, band: Sheet = { src: null, cols: 4, rows: 2, height: 4.2, cells: GROUP }, fan: Sheet = { src: null, cols: 4, rows: 3, height: 3.9, cells: FAN };
+/** 512×512 ต่อช่อง (ติ่ง 384×384) ดาราแยกไฟล์ละคน เพราะต้องเว้นช่องกลางให้เราแทรก */
+export const SHEETS = {
+  duoA: { ...duo }, duoB: { ...duo }, band1: { ...band }, band2: { ...band }, band3: { ...band }, band4: { ...band },
+  auntie: { src: null, cols: 3, rows: 2, height: 4.2, cells: AUNTIE } as Sheet, me: { ...fan }, lens: { ...fan }, bomb: { ...fan },
+};
+export type ActorId = keyof typeof SHEETS;
+
+// ---------- ตัวละคร (สมมติทั้งหมด) ----------
+export const DUO_NAMES = [['พายุ', 'ฝนปรอย'], ['ภูเก๋า', 'เฌอปัง'], ['น้ำแข็ง', 'ไฟแช็ก']] as const;
+export const BAND_NAME = 'วงไข่ดาวไม่สุก';
+export const RIVALS = [{ id: 'auntie', name: 'ป้าหน้าอีเวนต์' }, { id: 'lens', name: 'ติ่งเลนส์ซูม' }, { id: 'bomb', name: 'สายโฟโต้บอมบ์' }] as const;
+/** ป้ายไฟในมือป้าและในฝูงชน */
+export const FAN_SIGNS = ['เมนป้า\nป้ารัก', 'ลาป่วย\nมาหาเมน', 'เมนฉัน\nใครอย่าแตะ', 'กู้มา\nดูคอน', 'แม่จ๋า\nหนูอยู่นี่', 'สามีแห่งชาติ\nของฉันคนเดียว'];
+export const XL_SIGN = 'เมนของป้า\nป้ามาก่อน!';
+export const BACKDROP = { title: 'FAN MEET', sub: 'กดบัตรยากกว่าหาแฟน' };
+
+// ---------- คำแซว ----------
+export const INTRO_LINE = 'ป้ายไฟพร้อม ขาพร้อม แต่มารยาทไว้ทีหลัง';
+export const SPRINT_LINES = ['เมนรออยู่!', 'รองเท้าหลุดช่างมัน!', 'หนี้บัตรคอนไล่หลัง!', 'ป้าแซงแล้ว!'];
+
+/** ตามแต้ม 0-3 บรรทัดแรกของแต่ละชุดคือคำหลัก */
+export const SCORE_ROASTS: Record<0 | 1 | 2 | 3, readonly string[]> = {
+  3: ['สวยสับ! ลงไอจีได้โดยไม่ต้องครอปป้าออก', 'รูปนี้ตั้งเป็นจอล็อกได้ยันลูกบวช', 'เมนยิ้มให้กล้อง แต่เราจะเล่าว่ายิ้มให้เรา', 'คุ้มค่าบัตร คุ้มค่ามาม่าทั้งเดือน'],
+  2: ['ติดอยู่ แต่หน้าดูลนเหมือนเพิ่งวิ่งหนี รปภ.', 'สวยแล้ว เหลือแค่ลืมโพสกับลืมหายใจ', 'ใกล้เมนขึ้นอีกนิด แต่ยังไกลกว่าการ์ด', 'ลงสตอรี่ได้ แต่ต้องใส่สติกเกอร์ช่วย'],
+  1: ['ติดแค่หูซ้ายกับปลายผม แต่นับว่ามางานแล้วนะ', 'ซูมสิบเท่า เจอเราอยู่หลังกระเป๋าป้า', 'แคปชั่น: หาเราให้เจอ', 'เพื่อนถามว่าไปกับป้าคนนี้เหรอ'],
+  0: ['รูปนี้มีแต่หน้าป้ากับดารา คุณเป็นอากาศธาตุเหรอครับ?', 'หลักฐานว่ามางาน: ไม่มี', 'บัตรห้าพัน ได้รูปคู่ป้า', 'เมนถ่ายกับทุกคนแล้ว ยกเว้นคุณ'],
+};
+
+export const DUO_ROASTS = {
+  centerInsert: [
+    'แทรกกลางเนียนเหมือนมีชื่ออยู่ในโผตั้งแต่แรก',
+    'อ้าว คู่จิ้นกลายเป็นสามเหลี่ยมเฉยเลย',
+    'โฟกัสสวยจนผู้จัดการวงยังต้องหันมามอง',
+    'ประกบเนียนยิ่งกว่าสปอนเซอร์หลักของงาน',
+    'พื้นที่ตรงกลางมีไว้เพื่อสิ่งนี้จริงๆ',
+  ],
+  blockCoStar: [
+    'ถ่ายติดดาราแค่ครึ่งเดียว แฟนคลับฝั่งนั้นจะเคืองเอา',
+    'บังมิดจนนึกว่าคุณคือสมาชิกคนที่ 3 ของวง',
+    'หลบป้าได้ แต่ดันไปเหยียบหน้าเมนชาวบ้านแทน',
+    'รูปนี้มีแต่ไหล่คนอื่นกับความมั่นใจของคุณ',
+    'ขอโทษด้อมฝั่งซ้ายด้วยครับ เมื่อกี้คุณกดลบเขาออกจากเฟรม',
+  ],
+  fullGroup: [
+    'วงมาครบแล้ว แต่หน้าคุณยังอยู่หลังป้ายไฟอยู่เลย',
+    'สปอตไลต์ส่องมาทางนี้ แต่ทำไมคุณยืนมืดอยู่คนเดียว?',
+    'ระวังหลุดกรอบนะ 4 คนเขายืนเรียงกันสวยแล้ว',
+    'โหมดวงเต็ม = สนามรบของจริง ใครช้าโดนครอป',
+    'ติดครบทั้งวง ยกเว้นตัวคุณที่เหลือแค่ปลายผม',
+  ],
+} as const;
+
+/** เราพูดตอนผลักสำเร็จ */
+export const PUSH_LINES: Record<'auntie' | 'lens' | 'bomb', readonly string[]> = {
+  auntie: ['ขอโทษนะครับป้า แต่คิวนี้หนูจองในใจ', 'ป้าครับ เมนหนู!', 'ขอทางหน่อยป้า 🙏'],
+  lens: ['ซูมไกลๆ ไปเลย!', 'เลนส์ยาว ก็ถอยหน่อย', 'คิวนี้เต็มแล้ว ✋'],
+  bomb: ['เฟรมนี้ไม่รับแขก!', 'เก็บมือถือ!', 'ไปบอมบ์รูปอื่น 💣'],
+};
+/** ป้าบ่นตอนโดนผลัก ออกเสียงเบาๆ เป็นบางประโยค */
+export const AUNTIE_GRUMBLES = ['เด็กสมัยนี้นะ!', 'ป้ามาตั้งแต่ตีห้า!', 'เบียดป้าทำไม!', 'ไม่มีใครสอนหรือไง!', 'เมนป้าเหมือนกันนะ!'];
+export const AUNTIE_IDLE = ['ป้าขอรูปเดียว 📸', 'หลบหน่อยลูก', 'ป้ายป้าใหญ่ไหม 😌'];
+export const RIVAL_LINES = { lens: ['ขอมุมนี้ 0.5 วิ!', 'แสงได้แล้ว!'], bomb: ['เย่! ติดด้วย ✌️', 'หนึ่ง สอง บอมบ์!'], guard: ['ชิดขวาครับ!', 'ห้ามวิ่งครับ!'] };
+export const WHIFF = ['ผลักลม', 'ป้าไม่อยู่ตรงนั้น'];
+
+// ---------- ฉายา (คะแนนเต็ม 26: คู่ดารา 5 รอบ รอบละ 4, วงเต็ม 2 รอบ รอบละ 3) ----------
+export const MAX_SCORE = ROUNDS.reduce((n, r) => n + (r.mode === 'duo' ? 4 : 3), 0);
+export const TITLES: { min: number; name: string; stamp: string; mood: 'proud' | 'happy' | 'meh' | 'cry'; lines: readonly string[] }[] = [
+  { min: 18, name: 'ตัวแม่แถวหน้า เจ้าของเฟรม', stamp: 'ติ่งของจริง', mood: 'proud', lines: ['เมนจำหน้าได้แล้ว การ์ดก็จำได้เหมือนกัน', 'ด้อมยกให้เป็นประธาน โดยไม่ได้สมัคร'] },
+  { min: 12, name: 'ติ่งสู้ชีวิตแต่ยังติดกล้อง', stamp: 'ผ่านแบบหอบ', mood: 'happy', lines: ['เงินเดือนออกวันเดียว หมดที่บูธการ์ดสุ่ม', 'เสียงหายแล้ว แต่รูปได้อยู่'] },
+  { min: 7, name: 'นักถ่ายติดขอบ (โฟกัสหลัง)', stamp: 'เกือบติด', mood: 'meh', lines: ['อยู่ในทุกรูป แต่ต้องวงแดงถึงจะเจอ', 'แฟนคลับตัวจริง ระยะไกล'] },
+  { min: -99, name: 'ผู้ประสบภัยจากป้ายไฟป้า', stamp: 'โดนครอป', mood: 'cry', lines: ['ขอไว้อาลัยแด่ค่าบัตร กับหัวเข่าสองข้าง', 'กลับบ้านไปพร้อมรูปป้า 7 ใบ'] },
+];
+export const titleFor = (score: number) => TITLES.find(t => score >= t.min)!;
+export const DEFAULT_NAME = 'ติ่งผู้กล้า', SIGNED = 'คณะกรรมการหน้าเวที', SEAL = 'ป้าเซ็น\nกำกับ';
+export const SHARE = (name: string, title: string, score: number, duo: number, group: number, url: string) =>
+  `อยากถ่ายรูปกับเมนเท่านั้น\n${name} ได้ฉายา: ${title}\nคะแนน ${score}/${MAX_SCORE}\nประกบคู่สำเร็จ ${duo}/5 รอบ ติดเฟรมวงเต็ม ${group}/2 รอบ\nมาเบียดป้ากัน ${url}`;

@@ -3,7 +3,7 @@ const W = 1080, H = 1800, CUT = 896, INK = '#17323b', RED = '#d4141c', GOLD = '#
 export const PHOTO = { w: 960, h: 440 };
 export interface CardInfo { name: string; line: string; stamp: string; passed: boolean; score: number; target: number; record: boolean; high: number; route: string; rows: [string, string][]; /** ภารกิจของตานี้ ผล และจบยังไง */ color: string; mission: string; status: string; ending: string; comment: string; photo: CanvasImageSource }
 
-function wrap(c: CanvasRenderingContext2D, text: string, max: number) {
+export function wrap(c: CanvasRenderingContext2D, text: string, max: number) {
   const out = ['']; for (const { segment } of new Intl.Segmenter('th', { granularity: 'word' }).segment(text)) { const last = out[out.length - 1]; if (last && c.measureText(last + segment).width > max) out.push(segment.trimStart()); else out[out.length - 1] = last + segment; }
   return out;
 }
@@ -47,9 +47,9 @@ async function shareFile(b: Blob, text?: string) {
   const data = { files: [file(b)], ...(text && { text }) }; if (!navigator.canShare?.(data)) return false;
   try { await navigator.share(data); return true; } catch (e) { return (e as Error).name === 'AbortError'; }
 }
-function download(b: Blob) { const a = document.createElement('a'); a.href = URL.createObjectURL(b); a.download = 'ใบเตือนผู้โดยสาร.png'; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 5000); }
+function download(b: Blob, name = 'ใบเตือนผู้โดยสาร.png') { const a = document.createElement('a'); a.href = URL.createObjectURL(b); a.download = name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 5000); }
 /** ไอโฟนเซฟลงรูปภาพได้ผ่านหน้าแชร์เท่านั้น */
-export async function saveCard(b: Blob) { if (!(isIOS && await shareFile(b))) download(b); return 'เซฟแล้ว'; }
+export async function saveCard(b: Blob, name?: string) { if (!(isIOS && await shareFile(b))) download(b, name); return 'เซฟแล้ว'; }
 /** คอมที่ไม่มีหน้าแชร์: ก๊อปรูปให้วางในแชต ถ้าก๊อปไม่ได้ค่อยเซฟเป็นไฟล์ */
 export async function shareCard(b: Blob, text: string) {
   if (await shareFile(b, text)) return 'แชร์รูป';

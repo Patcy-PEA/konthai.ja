@@ -51,13 +51,14 @@ export function talkAs(doll: string, text: string) {
   }
 }
 
-function tone(from: number, to: number, dur: number, { type = 'sine' as OscillatorType, vol = 0.3, at = 0 } = {}) {
+/** ใช้ร่วมกับเกมอื่นใน apps/ */
+export function tone(from: number, to: number, dur: number, { type = 'sine' as OscillatorType, vol = 0.3, at = 0 } = {}) {
   if (!ac || !master) return; const t = ac.currentTime + at, o = ac.createOscillator(), g = ac.createGain();
   o.type = type; o.frequency.setValueAtTime(from, t); o.frequency.exponentialRampToValueAtTime(Math.max(20, to), t + dur);
   g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + 0.008); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
   o.connect(g).connect(master); o.start(t); o.stop(t + dur + 0.02);
 }
-const tune = (notes: number[], step: number, dur: number, type: OscillatorType, vol: number) => notes.forEach((f, i) => tone(f, f, dur, { type, vol, at: i * step }));
+export const tune = (notes: number[], step: number, dur: number, type: OscillatorType, vol: number) => notes.forEach((f, i) => tone(f, f, dur, { type, vol, at: i * step }));
 
 // เสียงรถ: ล้อครืดๆ (noise ผ่าน lowpass) + มอเตอร์หวีดตามความเร็ว + ข้อต่อรางตึกตัก
 let rail: { rumble: GainNode; lp: BiquadFilterNode; motor: OscillatorNode; whine: GainNode } | undefined, clack = 0;

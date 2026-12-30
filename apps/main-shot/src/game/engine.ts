@@ -1,0 +1,132 @@
+// กติกาล้วนๆ ไม่แตะหน้าจอ ทดสอบได้ด้วย npm test ที่ root
+// แกน x ซ้าย-ขวา, z ยิ่งมากยิ่งใกล้กล้อง ดารายืนที่ z = 0 หันหน้าหากล้องที่ z = LENS
+import { ROUNDS, SNAP_TIME, SPRINT_BUFF, type Mode } from '../data/gameData.ts';
+
+export const LENS = 12, FIELD = { x: 5.7, z: 5.4 }, HALF: Record<Mode, number> = { duo: 2.7, group: 4.3 };
+export const STAR_AT: Record<Mode, number[]> = { duo: [-1.35, 1.35], group: [-3.2, -1.35, 1.35, 3.2] };
+export const PUSH_CD = 1, PUSH_REACH = 1.9, POSE_TIME = 1.2, BEAM = 1.25, NEAR = 0.75, CENTER = 0.45;
+const SIDES = [-2.4, 0, 2.4], SPEED = 5.2, ME_R = 0.42;
+
+export type RivalId = 'auntie' | 'lens' | 'bomb';
+export interface Body { x: number; z: number; vx: number; vz: number; stun: number }
+export interface Rival extends Body { id: RivalId; /** ครึ่งความกว้างที่บังได้ */ half: number; on: boolean; /** กำลังยกของบังกล้อง */ up: boolean }
+export type Fault = '' | 'out' | 'hidden' | 'partial' | 'dark';
+export interface Shot { round: number; mode: Mode; base: 0 | 1 | 2 | 3; bonus: boolean; penalty: boolean; total: number; posed: boolean; cover: number; by: RivalId | 'guard' | null; fault: Fault }
+export type Hazard = { kind: 'sign'; side: -1 | 1; on: boolean } | { kind: 'guard'; dir: -1 | 1; x: number; z: number; on: boolean };
+export type GameEvent = { type: 'round'; mode: Mode } | { type: 'push'; hit: RivalId[] } | { type: 'pose' } | { type: 'bump'; by: 'guard' } | { type: 'move' } | { type: 'dash' } | { type: 'hazard'; kind: Hazard['kind'] } | { type: 'beep'; n: number } | { type: 'shutter'; shot: Shot } | { type: 'end' };
+
+export interface Game {
+  readonly me: Body & { pose: number; posing: number; cool: number; dx: number }; readonly rivals: Rival[]; readonly shots: Shot[];
+  round: number; phase: 'count' | 'snap' | 'done'; left: number; /** จุดกลางเฟรมตอนนี้ และที่กำลังจะย้ายไป */ c: number; to: number; beam: number; hazard: Hazard | null; swapped: boolean;
+  mode(): Mode; stars(): number[]; score(): number;
+  push(): void; pose(): void; tick(dt: number, dir: { x: number; z: number }): void; drain(): GameEvent[];
+}
+
+const clamp = (n: number, a: number, b: number) => Math.max(a, Math.min(b, n));
+/** ตำแหน่ง x บนรูปเมื่อมองจากเลนส์ที่ตั้งตรงกลางเฟรม */
+export const onPhoto = (p: { x: number; z: number }, c: number) => (p.x - c) * LENS / (LENS - p.z);
+/** ส่วนของตัว p ที่โดน b บัง 0-1 */
+export function coverOf(p: { x: number; z: number }, b: { x: number; z: number; half: number }, c: number) {
+  if (b.z < p.z + 0.2) return 0;
+  return clamp((b.half + ME_R - Math.abs(onPhoto(p, c) - onPhoto(b, c))) / (ME_R * 2), 0, 1);
+}
+
+export function judge(g: Pick<Game, 'me' | 'rivals' | 'c' | 'beam' | 'hazard' | 'round'>, stars: number[], mode: Mode): Shot {
+  const { me, c } = g, half = HALF[mode], at = onPhoto(me, c), posed = me.posing > 0, inside = Math.abs(at) <= half;
+  let cover = 0, by: Shot['by'] = null;
+  for (const r of g.rivals) if (r.on) { const v = coverOf(me, r, c); if (v > cover) { cover = v; by = r.id; } }
+  if (g.hazard?.kind === 'guard' && g.hazard.on) { const v = coverOf(me, { ...g.hazard, half: 0.55 }, c); if (v > cover) { cover = v; by = 'guard'; } }
+  let base: Shot['base'], fault: Fault = '';
+  if (!inside) { base = 0; fault = 'out'; } else if (cover >= 0.8) { base = 0; fault = 'hidden'; } else if (cover >= 0.25) { base = 1; fault = 'partial'; }
+  else base = posed && (mode === 'group' ? Math.abs(at) <= half - 0.4 : Math.abs(me.x - c) <= NEAR && me.z <= 1.9) ? 3 : 2;
+  // วงเต็ม: อยู่นอกลำแสง แต้มลด
+  if (mode === 'group' && base > 0 && Math.abs(me.x - g.beam) > BEAM) { base = (base - 1) as Shot['base']; fault ||= 'dark'; }
+  const auntie = g.rivals.find(r => r.id === 'auntie'), bonus = mode === 'duo' && base > 0 && Math.abs(me.x - c) <= CENTER && me.z <= 1.9 && !(auntie?.on && coverOf(me, auntie, c) >= 0.25);
+  const penalty = mode === 'duo' && inside && stars.some(x => me.z > 0.35 && Math.abs(onPhoto({ x, z: 0 }, c) - at) < 0.8);
+  return { round: g.round, mode, base, bonus, penalty, total: Math.max(0, base + (bonus ? 1 : 0) - (penalty ? 1 : 0)), posed, cover, by, fault };
+}
+
+export function createGame(rng: () => number = Math.random, boost = 0): Game {
+  let events: GameEvent[] = [], beamTo = 0, moved = false, dashed = false, beeped = 9, hazardSeed = rng() < 0.5;
+  const emit = (e: GameEvent) => { events.push(e); }, pick = <T,>(a: T[]) => a[Math.floor(rng() * a.length)];
+  const body = (x: number, z: number): Body => ({ x, z, vx: 0, vz: 0, stun: 0 });
+  const cfg = () => ROUNDS[g.round];
+
+  const g: Game = {
+    me: { ...body(0, 4.6), pose: 0, posing: 0, cool: 0, dx: 0 },
+    rivals: [{ ...body(-4.6, 3), id: 'auntie', half: 0.95, on: true, up: false }, { ...body(5.2, 2.6), id: 'lens', half: 0.5, on: false, up: false }, { ...body(-5.2, 4.4), id: 'bomb', half: 0.6, on: false, up: false }],
+    shots: [], round: 0, phase: 'count', left: ROUNDS[0].time, c: 0, to: 0, beam: 0, hazard: null, swapped: false,
+    mode: () => cfg().mode, stars: () => STAR_AT[cfg().mode].map(o => g.c + o), score: () => g.shots.reduce((n, s) => n + s.total, 0),
+    push() {
+      const { me } = g; if (g.phase !== 'count' || me.cool > 0 || me.stun > 0) return; me.cool = PUSH_CD; me.posing = 0;
+      const hit = g.rivals.filter(r => r.on && Math.hypot(r.x - me.x, r.z - me.z) < PUSH_REACH + (r.id === 'auntie' ? 0.2 : 0));
+      for (const r of hit) {
+        // กระเด็นออกข้างไปทางที่ใกล้ขอบเฟรมกว่า จะได้หลุดกรอบจริง
+        const side = Math.abs(r.x - me.x) > 0.3 ? Math.sign(r.x - me.x) : Math.sign(r.x - g.c) || 1, k = r.id === 'auntie' ? 14 : 17; r.vx = side * k; r.vz = 3; r.stun = r.id === 'auntie' ? 0.9 : 1.05; r.up = false;
+      }
+      emit({ type: 'push', hit: hit.map(r => r.id) });
+    },
+    pose() { const { me } = g; if (g.phase !== 'count' || me.stun > 0) return; me.pose++; me.posing = POSE_TIME; emit({ type: 'pose' }); },
+    tick(dt, dir) {
+      if (g.phase === 'done') return;
+      g.left -= dt;
+      if (g.phase === 'snap') { if (g.left <= 0) { if (g.round === ROUNDS.length - 1) { g.phase = 'done'; emit({ type: 'end' }); } else next(); } return; }
+      const { me } = g, r = cfg(), len = Math.hypot(dir.x, dir.z), m = len > 1 ? 1 / len : 1;
+      me.cool = Math.max(0, me.cool - dt); me.posing = Math.max(0, me.posing - dt);
+      const speed = SPEED * (g.round === 0 ? 1 + SPRINT_BUFF * boost : 1) * (me.posing > 0 ? 0.35 : 1);
+      if (me.stun <= 0) { me.x += dir.x * m * speed * dt; me.z += dir.z * m * speed * dt; me.dx = dir.x * m; } else me.dx = 0;
+      if (r.move && !moved && g.left < 2.7) { moved = true; g.to = pick(SIDES.filter(s => s !== g.to && Math.abs(s - g.to) < 3)); emit({ type: 'move' }); }
+      g.c += clamp(g.to - g.c, -3.4 * dt, 3.4 * dt);
+      // สปอตไลต์กวาดไปมา แล้วหยุดนิ่งวินาทีสุดท้าย
+      if (r.mode === 'group') { const k = clamp((g.left - 1) / 0.9, 0, 1), sweep = Math.sin((r.time - g.left) * 2.3) * 3.2; const want = beamTo * (1 - k) + sweep * k; g.beam += clamp(want - g.beam, -9 * dt, 9 * dt); }
+      hazard(dt); g.rivals.forEach(v => { if (v.on) think(v, dt); }); for (const b of [me, ...g.rivals]) slide(b, dt); collide();
+      const n = Math.ceil(g.left); if (n <= 3 && n >= 1 && n < beeped) { beeped = n; emit({ type: 'beep', n }); }
+      if (g.left <= 0) { const shot = judge(g, g.stars(), r.mode); g.shots.push(shot); g.phase = 'snap'; g.left = SNAP_TIME; emit({ type: 'shutter', shot }); }
+    },
+    drain() { const e = events; events = []; return e; },
+  };
+
+  function slide(b: Body, dt: number) { b.stun = Math.max(0, b.stun - dt); b.x += b.vx * dt; b.z += b.vz * dt; const k = Math.exp(-5 * dt); b.vx *= k; b.vz *= k; b.x = clamp(b.x, -FIELD.x, FIELD.x); b.z = clamp(b.z, 0, FIELD.z); }
+  function go(b: Body, x: number, z: number, speed: number, dt: number) { const dx = x - b.x, dz = z - b.z, d = Math.hypot(dx, dz); if (d < 0.05) return true; const s = Math.min(d, speed * dt) / d; b.x += dx * s; b.z += dz * s; return d < 0.35; }
+  function think(r: Rival, dt: number) {
+    if (r.stun > 0) return;
+    const { me, c } = g, fast = 0.88 + g.round * 0.05, half = HALF[cfg().mode], near = Math.abs(me.x - c) < half && me.z < 3.4;
+    if (r.id === 'auntie') { const x = near ? me.x + 0.25 : c - 0.4; r.up = go(r, x, near ? Math.min(3.6, me.z + 1.35) : 2.2, 3 * fast, dt); }
+    else if (r.id === 'lens') {
+      // วิ่งไว แต่รอจังหวะท้ายค่อยเสียบ
+      if (g.left > 1.5) { go(r, c + (r.x > c ? 1 : -1) * Math.min(half + 0.7, FIELD.x), 2.6, 3 * fast, dt); r.up = false; } else { if (!dashed) { dashed = true; emit({ type: 'dash' }); } r.up = go(r, c + (r.x > c ? 0.5 : -0.5), 0.9, 5.4 * fast, dt); }
+    } else if (g.left < 3.4) r.up = go(r, me.x - 0.35, Math.min(3.9, me.z + 1.15), 3.1 * fast, dt) && near; else { go(r, c - half - 0.6, 4.2, 2.4 * fast, dt); r.up = false; }
+  }
+  function hazard(dt: number) {
+    const h = g.hazard; if (!h) return; const was = h.on;
+    if (h.kind === 'sign') h.on = g.left < 3.5 && g.left > 1.4;
+    else { h.on = g.left < 3.7 && g.left > 1.2; if (h.on) { h.x += h.dir * 5.8 * dt; if (Math.hypot(h.x - g.me.x, h.z - g.me.z) < 0.95 && g.me.stun <= 0) { g.me.vx = h.dir * 7; g.me.vz = 4; g.me.stun = 0.35; g.me.posing = 0; emit({ type: 'bump', by: 'guard' }); } } }
+    if (h.on && !was) emit({ type: 'hazard', kind: h.kind });
+  }
+  /** ไม่ให้ทับกัน ดาราไม่ขยับ ป้าหนักกว่าคนอื่น */
+  function collide() {
+    const apart = (a: Body, b: Body, min: number, share: number) => { const dx = b.x - a.x || 0.01, dz = b.z - a.z, d = Math.hypot(dx, dz); if (d >= min) return; const k = (min - d) / d; a.x -= dx * k * share; a.z -= dz * k * share; b.x += dx * k * (1 - share); b.z += dz * k * (1 - share); };
+    const { me, rivals } = g, on = rivals.filter(r => r.on);
+    for (const r of on) if (r.stun <= 0) apart(me, r, r.id === 'auntie' ? 1.05 : 0.9, r.id === 'auntie' ? 0.6 : 0.4);
+    on.forEach((a, i) => on.slice(i + 1).forEach(b => apart(a, b, 0.95, 0.4)));
+    for (const x of g.stars()) for (const b of [me, ...on]) apart(b, { x, z: 0, vx: 0, vz: 0, stun: 0 }, 0.85, 1);
+    for (const b of [me, ...on]) { b.x = clamp(b.x, -FIELD.x, FIELD.x); b.z = clamp(b.z, 0, FIELD.z); }
+  }
+  function next() { g.round++; begin(); }
+  function begin() {
+    const r = cfg(); g.phase = 'count'; g.left = r.time; moved = dashed = false; beeped = 9; g.me.posing = 0; g.swapped = rng() < 0.5;
+    g.to = r.mode === 'group' ? 0 : pick(g.round === 0 ? SIDES : SIDES.filter(s => s !== g.to)); if (g.round === 0) g.c = g.to;
+    beamTo = pick([-2.4, -1.9, 0, 1.9, 2.4]); g.rivals.forEach((v, i) => { v.on = i < r.rivals; });
+    g.hazard = null; if (r.hazard) { hazardSeed = !hazardSeed; const dir = rng() < 0.5 ? -1 : 1; g.hazard = hazardSeed ? { kind: 'sign', side: dir, on: false } : { kind: 'guard', dir, x: -dir * 7.2, z: 1.7, on: false }; }
+    emit({ type: 'round', mode: r.mode });
+  }
+  begin(); return g;
+}
+
+/** รูปที่ใช้บนใบประกาศ: แต้มสูงสุด ถ้าทั้งเกมไม่มีรูปดีเลยเอารูปที่โดนบังหนักสุด */
+export function bestShot(shots: Shot[]) {
+  const top = shots.reduce((a, b) => (b.total > a.total ? b : a)); if (top.total >= 2) return top;
+  return shots.reduce((a, b) => (b.cover > a.cover ? b : a));
+}
+export const duoWins = (shots: Shot[]) => shots.filter(s => s.mode === 'duo' && s.bonus).length;
+export const groupWins = (shots: Shot[]) => shots.filter(s => s.mode === 'group' && s.base > 0).length;

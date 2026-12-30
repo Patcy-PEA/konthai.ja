@@ -105,10 +105,10 @@ export const POSE_TEASE = ['ถ่ายรูปเก๋เว่อ!', 'ท�
 export const RIVAL_LINES = { lens: ['ขอมุมนี้ 0.5 วิ!', 'แสงได้แล้ว!'], bomb: ['เย่! ติดด้วย ✌️', 'หนึ่ง สอง บอมบ์!'], staff: ['ถอยค่ะ!', 'เลยเส้นแล้วค่ะ!', 'บอกกี่รอบแล้วคะ!', 'ห้ามแช่ค่ะ!'], guard: ['ชิดขวาครับ!', 'ห้ามวิ่งครับ!'] };
 export const WHIFF = ['ผลักลม', 'ป้าไม่อยู่ตรงนั้น'];
 
-// ---------- ฉายา (คะแนนเต็ม 32: คู่ดารา 6 รอบ รอบละ 4, วงเต็ม 2 รอบ รอบละ 3, ขอบคุณ staff 2 รอบ รอบละ 1) ----------
+// ---------- ฉายา (คะแนนเต็ม 33: วิ่งเต็มเกจ 1, คู่ดารา 6 รอบ รอบละ 4, วงเต็ม 2 รอบ รอบละ 3, ขอบคุณ staff 2 รอบ รอบละ 1) ----------
 export const DUO_ROUNDS = ROUNDS.filter(r => r.mode === 'duo').length, GROUP_ROUNDS = ROUNDS.length - DUO_ROUNDS;
 // +1 ต่อรอบที่มี staff ให้ขอบคุณ
-export const MAX_SCORE = ROUNDS.reduce((n, r) => n + (r.mode === 'duo' ? 4 : 3) + ('staff' in r && r.staff ? 1 : 0), 0);
+export const MAX_SCORE = ROUNDS.reduce((n, r) => n + (r.mode === 'duo' ? 4 : 3) + ('staff' in r && r.staff ? 1 : 0), 1); // ตั้งต้น 1 = โบนัสวิ่งเต็มเกจ
 export const TITLES: { min: number; name: string; stamp: string; mood: 'proud' | 'happy' | 'meh' | 'cry'; lines: readonly string[] }[] = [
   { min: 21, name: 'ตัวแม่แถวหน้า เจ้าของเฟรม', stamp: 'ติ่งของจริง', mood: 'proud', lines: ['เมนจำหน้าได้แล้ว การ์ดก็จำได้เหมือนกัน', 'ด้อมยกให้เป็นประธาน โดยไม่ได้สมัคร'] },
   { min: 17, name: 'ติ่งสู้ชีวิตแต่ยังติดกล้อง', stamp: 'ผ่านแบบหอบ', mood: 'happy', lines: ['เงินเดือนออกวันเดียว หมดที่บูธการ์ดสุ่ม', 'เสียงหายแล้ว แต่รูปได้อยู่'] },

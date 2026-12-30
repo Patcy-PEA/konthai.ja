@@ -54,7 +54,7 @@ export function createGame(rng: () => number = Math.random, boost = 0, hearts = 
   const cfg = () => ROUNDS[g.round];
 
   const g: Game = {
-    me: { ...body(0, 4.6), pose: 0, posing: 0, cool: 0, dx: 0, ult: SPECIAL_USES, big: false, used: 0, shooed: 0 }, bonus: 0, thanked: false, hearts,
+    me: { ...body(0, 4.6), pose: 0, posing: 0, cool: 0, dx: 0, ult: SPECIAL_USES, big: false, used: 0, shooed: 0 }, bonus: boost >= 1 ? 1 : 0, thanked: false, hearts,
     rivals: [{ ...body(-4.6, 3), id: 'auntie', half: 0.95, on: true, up: false }, { ...body(5.2, 2.6), id: 'lens', half: 0.5, on: false, up: false }, { ...body(-5.2, 4.4), id: 'bomb', half: 0.6, on: false, up: false },
       { ...body(4.8, 4), id: 'auntie2', half: 0.8, on: false, up: false }, { ...body(-5.4, 2), id: 'auntie3', half: 0.8, on: false, up: false }, { ...body(5.6, 1), id: 'staff', half: 0.5, on: false, up: false }],
     shots: [], round: 0, phase: 'count', left: ROUNDS[0].time, c: 0, to: 0, beam: 0, hazard: null, swapped: false,

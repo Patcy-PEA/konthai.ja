@@ -28,7 +28,7 @@ export function IntroSprint({ scene, onDone, onRestart, onQuit }: { scene: Stage
   return (
     <>
       <header data-inset="top" className="pointer-events-none absolute inset-x-0 top-0 z-10 px-3 pt-[calc(max(12px,env(safe-area-inset-top))+56px)]">
-        <div className="panel text-center"><p className="text-lg leading-snug font-extrabold text-balance">{INTRO_LINE}</p>
+        <div className="panel text-center"><p className="text-lg leading-snug font-extrabold text-balance">{INTRO_LINE}</p><p className="font-extrabold" style={{ color: "var(--color-red)" }}>กดจนเกจเต็ม รับโบนัส +1</p>
           <div className="gauge" role="meter" aria-label="เกจความเร็ว" aria-valuenow={Math.round(hud.gauge * 100)} aria-valuemin={0} aria-valuemax={100}><i style={{ transform: `scaleX(${hud.gauge})` }} /><b>{hud.gauge >= 1 ? 'เต็ม! รอบแรกวิ่งไวขึ้น' : hud.gauge > 0 ? line : 'รัวเลย เดินไวขึ้นรอบแรก'}</b></div>
         </div>
       </header>

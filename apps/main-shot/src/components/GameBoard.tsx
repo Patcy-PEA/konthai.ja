@@ -30,7 +30,7 @@ export function GameBoard({ scene, boost, onEnd, onRestart, onQuit }: { scene: S
   const resume = useCallback(() => { pausedRef.current = false; setPaused(false); holdMusic(false); }, []);
 
   useEffect(() => {
-    let stop = 0, who: Who = 'me', age = 9, id = 0, shown = '', last: Snap | null = null, idle = 0; const snaps: Snap[] = [], used = new Set<string>(); scene.setView({ name: 'play', game });
+    let stop = 0, who: Who = 'me', age = 9, id = 0, shown = '', last: Snap | null = null, idle = 0; const snaps: Snap[] = [], used = new Set<string>(); scene.setView({ name: 'play', game }); if (boost >= 1) { setUlt('วิ่งสุดแรง! โบนัส +1'); setTimeout(() => setUlt(''), 1600); }
     const calm = matchMedia('(prefers-reduced-motion: reduce)').matches, shake = (k: number) => { if (!calm) scene.shake = k; };
     const say = (w: Who, text: string) => { who = w; age = 0; setTalk({ id: ++id, text }); if (w !== 'me') { duck(1.5); talkAs({ auntie: 'auntie', auntie2: 'auntie2', auntie3: 'auntie', staff: 'worker', lens: 'genz', bomb: 'creator', guard: 'guard' }[w], text); } };
     const handle = (e: GameEvent) => {
@@ -60,7 +60,7 @@ export function GameBoard({ scene, boost, onEnd, onRestart, onQuit }: { scene: S
     };
     if (new URLSearchParams(location.search).has('dev')) Object.assign(window, { shotGame: game, shotScene: scene });
     return () => { scene.onFrame = undefined; hush(); };
-  }, [game, scene]);
+  }, [game, scene, boost]);
 
   useEffect(() => {
     const held = keys.current, down = (e: KeyboardEvent) => { if (pausedRef.current || e.ctrlKey || e.metaKey || e.altKey) return; if (e.code === 'Escape') { e.preventDefault(); pause(); return; } if (/^(Arrow|Space)/.test(e.code)) e.preventDefault(); if (e.repeat) return; if (e.code === 'Space') game.push(); else if (e.code === 'KeyE' || e.code.startsWith('Shift')) game.pose(); else if (e.code === 'KeyQ') game.special(); else if (e.code === 'KeyF') game.thank(); else held.add(e.code); };

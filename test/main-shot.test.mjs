@@ -16,7 +16,7 @@ const player = () => { let dir = still, at = 0; return (g, t) => { if (t < at) r
 
 test('8 รอบ คู่ดารา 6 วงเต็ม 2 (รอบ 4 กับ 8) ทั้งเกมราว 60 วิ', () => {
   assert.deepEqual(ROUNDS.map(r => r.mode), ['duo', 'duo', 'duo', 'group', 'duo', 'duo', 'duo', 'group']); assert.ok(ROUNDS.every(r => r.time >= 4.5 && r.time <= 5)); assert.ok(ROUNDS.every((r, i) => !r.hazard || i >= 4));
-  const total = SPRINT_TIME + ROUNDS.reduce((n, r) => n + r.time + SNAP_TIME, 0); assert.ok(total > 45 && total < 65, String(total)); assert.equal(MAX_SCORE, 32);
+  const total = SPRINT_TIME + ROUNDS.reduce((n, r) => n + r.time + SNAP_TIME, 0); assert.ok(total > 45 && total < 65, String(total)); assert.equal(MAX_SCORE, 33); assert.deepEqual([createGame(seeded(1), 1).score(), createGame(seeded(1), 0.9).score()], [1, 0]);
 });
 test('คะแนน 3 2 1 0 กับโบนัสแทรกกลาง', () => {
   assert.deepEqual([snap(0, 0.6).base, snap(0, 0.6).total], [3, 4]);
@@ -44,7 +44,7 @@ test('ความยาก: เล่นรู้เรื่องได้ฉ
   assert.ok(mean(good) >= 15 && mean(good) <= 27, String(mean(good))); assert.ok(mean(idle) < 7, String(mean(idle))); assert.ok(mean(mash) < mean(good));
 });
 test('คำแซวกับฉายาครบ ช่อง sprite ตรงตาราง และรูปเด่นเลือกถูก', () => {
-  for (const s of [0, 1, 2, 3]) assert.ok(SCORE_ROASTS[s].length); for (const l of Object.values(DUO_ROASTS)) assert.equal(l.length, 5); assert.equal(titleFor(32), TITLES[0]); assert.equal(titleFor(0), TITLES[3]);
+  for (const s of [0, 1, 2, 3]) assert.ok(SCORE_ROASTS[s].length); for (const l of Object.values(DUO_ROASTS)) assert.equal(l.length, 5); assert.equal(titleFor(33), TITLES[0]); assert.equal(titleFor(0), TITLES[3]);
   for (const s of Object.values(SHEETS)) assert.equal(s.cells.length, s.cols * s.rows);
   const a = snap(0, 0.6), b = snap(0, 0.6, { auntie: { x: 0, z: 2 } }), c = snap(4, 1); assert.equal(bestShot([c, a, b]), a); assert.equal(bestShot([c, b]), b); assert.equal(duoWins([a, b]), 1); assert.equal(groupWins([snap(0, 1, { mode: 'group' })]), 1);
 });

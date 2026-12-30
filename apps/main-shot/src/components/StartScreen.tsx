@@ -22,7 +22,7 @@ export function StartScreen({ scene, high, onPlay }: { scene: StageScene; high: 
       </header>
       <section data-inset="bottom" className="how absolute" aria-label="วิธีเล่น">
         <ol>{HOW_TO.map(({ icon, what, why }) => <li key={what}><i className={`how-${icon}`}>{ICONS[icon]}</i><b>{what}</b><small>{why}</small></li>)}</ol>
-        <p>{HOW_NOTE}</p>
+        <p className="text-balance">{HOW_NOTE}</p>
       </section>
       <HubLink compact />
       <MuteButton className="float-mute right" />

@@ -1,10 +1,12 @@
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { LEVELS, OUTFITS } from '../data/gameData.ts';
+import type { StageScene } from '../scene/stage.ts';
 import type { Save } from '../utils/save.ts';
 
 /** เลือกด่าน และแลกชุดด้วยแต้มสะสม */
-export function LevelDialog({ save, onLevel, onOutfit, onClose }: { save: Save; onLevel: (i: number) => void; onOutfit: (i: number) => void; onClose: () => void }) {
+export function LevelDialog({ scene, save, onLevel, onOutfit, onClose }: { scene: StageScene; save: Save; onLevel: (i: number) => void; onOutfit: (i: number) => void; onClose: () => void }) {
   const box = useRef<HTMLDialogElement>(null); useEffect(() => { box.current?.showModal(); }, []);
+  const [racks] = useState(() => scene.racksOf(OUTFITS.map(o => o.id)));
   return (
     <dialog ref={box} className="viewer levels" aria-label="เลือกด่าน" onClose={onClose}>
       <h2>เลือกด่าน</h2>
@@ -15,7 +17,7 @@ export function LevelDialog({ save, onLevel, onOutfit, onClose }: { save: Save; 
       <h2>แลกชุด <small>แต้มสะสม {save.points}</small></h2>
       <ul>{OUTFITS.map((o, i) => { const own = save.owned.includes(i), on = save.wear === i; return (
         <li key={o.name}><button type="button" aria-pressed={on} disabled={!own && save.points < o.price} onClick={() => onOutfit(i)}>
-          <i style={{ background: o.color }} /><b>{o.name}</b><small>{on ? 'ใส่อยู่' : own ? 'กดใส่' : `${o.price} แต้ม`}</small>
+          <img src={racks[i]} alt="" /><b>{o.name}</b><small>{on ? 'ใส่อยู่' : own ? 'กดใส่' : `${o.price} แต้ม`}</small>
         </button></li>); })}</ul>
       <button type="button" className="close" onClick={onClose}>ปิด</button>
     </dialog>

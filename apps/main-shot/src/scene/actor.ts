@@ -1,8 +1,8 @@
 // ตัวละครหนึ่งตัว: ตุ๊กตา 3D หรือรูปจาก sprite sheet ถ้าใส่ src ไว้ใน SHEETS
 import * as THREE from 'three';
 import { LOOK, mat } from '@dolls';
-import { Figure, G, part, type Pose } from '@seat/scene/figure.ts';
-import { SHEETS, type ActorId, type Cell } from '../data/gameData.ts';
+import { Figure, G, PANTS, part, type Pose } from '@seat/scene/figure.ts';
+import { SHEETS, type ActorId, type Cell, type OutfitId } from '../data/gameData.ts';
 
 const { ball, cube, cyl } = G, cone = new THREE.ConeGeometry(1, 1, 5);
 /** ดาราสมมติ: ผมทรงไอดอล ผิวฉ่ำ ต่างหูวิบ */
@@ -15,24 +15,52 @@ const idol = (hair: string, cloth: string, trim: string, skin = '#f3cdb0', style
   [-1, 1].forEach(s => { part(h, ball, '#ffb3b8', [s * 0.31, -0.14, 0.42], [0.1, 0.06, 0.04]); part(h, ball, '#ffe27a', [s * 0.55, -0.2, 0.05], 0.06); part(b, cube, trim, [s * 0.2, 1.02, 0.47], [0.13, 0.75, 0.05], [-0.1, 0, s * 0.3]); });
   for (let i = 0; i < 7; i++) part(b, ball, trim, [-0.36 + (i * 0.29) % 0.75, 0.25 + (i * 0.37) % 0.8, 0.5], 0.045);
 } });
-/** สีชุดตัวเอก เปลี่ยนได้จากร้านแลกชุด */
-export const outfit = { color: '#4cc3ff' };
+/** ชุดตัวเอก: แขนเสื้อ ลำตัว ขา กระโปรง (ยาวเท่าไร บานแค่ไหน) */
+const SKIN = '#f4cfb4', DRESS: Record<OutfitId, { sleeve: string; torso: string; legs: string; skirt?: { color: string; len: number; flare: number } }> = {
+  crop: { sleeve: '#4cc3ff', torso: '#4cc3ff', legs: '#17161c' },
+  skirt: { sleeve: '#fffaf0', torso: '#fffaf0', legs: SKIN, skirt: { color: '#ff6fb5', len: 0.95, flare: 0.92 } },
+  cami: { sleeve: SKIN, torso: '#ffd84d', legs: '#4f7fb8' },
+  dress: { sleeve: '#ff6b5e', torso: '#ff6b5e', legs: SKIN, skirt: { color: '#ff6b5e', len: 1.1, flare: 1.05 } },
+  leather: { sleeve: '#1b1a20', torso: '#1b1a20', legs: '#1b1a20' },
+  princess: { sleeve: '#ffb3d6', torso: '#ff8fc4', legs: '#fffaf0', skirt: { color: '#ffb3d6', len: 1.75, flare: 1.35 } },
+  bride: { sleeve: '#fffdf8', torso: '#fffdf8', legs: '#fffdf8', skirt: { color: '#fffdf8', len: 1.75, flare: 1.3 } },
+};
+let worn: OutfitId = 'crop';
+/** เลือกชุดให้ตุ๊กตาตัวเอกตัวถัดไปที่สร้าง */
+export function wearNext(id: OutfitId) { const was = worn; worn = id; PANTS.fangirl = DRESS[id].legs; return was; }
+/** กระโปรงบานจากเอว ชายระบายเป็นคลื่น */
+function skirt(b: THREE.Group, color: string, len: number, flare: number, hem?: string) {
+  const g = new THREE.CylinderGeometry(0.5, flare, 1, 40, 4, true), p = g.attributes.position!; for (let i = 0; i < p.count; i++) { const x = p.getX(i), z = p.getZ(i), k = 1 + Math.sin(Math.atan2(z, x) * 10) * 0.05 * (0.5 - p.getY(i)); p.setX(i, x * k); p.setZ(i, z * k * 0.9); } g.computeVertexNormals();
+  part(b, g, new THREE.MeshStandardMaterial({ color, roughness: 0.65, side: THREE.DoubleSide }), [0, -0.28 - len / 2, 0], [1, len, 1]);
+  if (hem) part(b, new THREE.TorusGeometry(1, 0.05, 8, 40), hem, [0, -0.28 - len, 0], [flare * 1.01, flare * 0.92, 1], [Math.PI / 2, 0, 0]);
+}
 Object.assign(LOOK, {
-  // ตัวเอก: สาวเก๋สายคอนเสิร์ต คาดผมกับเสื้อแขนยาวสีฟ้า เกาะอกดำ กระเป๋าน้ำตาล
-  fangirl: { skin: '#f4cfb4', cloth: () => mat(outfit.color, { roughness: 0.7 }), fat: 0.86, extra(h: THREE.Group, b: THREE.Group) {
-    const hair = '#4a2a20', band = outfit.color;
+  // ตัวเอก: สาวเก๋สายคอนเสิร์ต เปลี่ยนชุดได้
+  fangirl: { skin: SKIN, cloth: () => mat(DRESS[worn].sleeve, { roughness: worn === 'leather' ? 0.25 : 0.7 }), fat: 0.86, extra(h: THREE.Group, b: THREE.Group) {
+    const hair = '#4a2a20', d = DRESS[worn], gold = mat('#ffcf3f', { metalness: 0.5, roughness: 0.3 }), silver = '#e8ecf2', sides = [-1, 1];
     part(h, ball, hair, [0, 0.19, -0.1], [0.59, 0.52, 0.54]); part(h, ball, hair, [0, -0.35, -0.38], [0.52, 0.85, 0.24]);
-    [-1, 1].forEach(s => { part(h, ball, hair, [s * 0.49, -0.42, 0.04], [0.15, 0.74, 0.2]); part(h, ball, '#ff9fb0', [s * 0.31, -0.14, 0.43], [0.11, 0.065, 0.04]); part(h, ball, '#ffe27a', [s * 0.57, -0.24, 0.1], 0.065); });
-    part(h, new THREE.TorusGeometry(1, 0.09, 8, 28, Math.PI), band, [0, 0.14, 0.1], [0.6, 0.58, 0.9]); part(h, ball, '#d9506a', [0, -0.27, 0.515], [0.11, 0.045, 0.04]);
-    part(b, cyl, '#17161c', [0, 0.62, 0], [0.56, 0.56, 0.5]); part(b, cyl, '#f4cfb4', [0, 0.24, 0], [0.54, 0.22, 0.48]);
-    part(b, cube, '#a8672f', [0.06, 0.78, 0.53], [0.14, 1.15, 0.05], [-0.04, 0, -0.55]); part(b, cube, '#a8672f', [0.56, 0.3, 0.38], [0.34, 0.4, 0.22]); part(b, cube, '#ffd873', [0.56, 0.36, 0.5], [0.1, 0.07, 0.03]);
-    part(b, cube, '#e8ecf2', [-0.12, 0.93, 0.55], [0.05, 0.22, 0.03]); part(b, cube, '#e8ecf2', [-0.12, 0.96, 0.55], [0.15, 0.05, 0.03]);
+    sides.forEach(s => { part(h, ball, hair, [s * 0.49, -0.42, 0.04], [0.15, 0.74, 0.2]); part(h, ball, '#ff9fb0', [s * 0.31, -0.14, 0.43], [0.11, 0.065, 0.04]); part(h, ball, '#ffe27a', [s * 0.57, -0.24, 0.1], 0.065); });
+    part(h, ball, '#d9506a', [0, -0.27, 0.515], [0.11, 0.045, 0.04]); (b.children[0] as THREE.Mesh).material = mat(d.torso, { roughness: worn === 'leather' ? 0.25 : 0.7 });
+    const hoop = (color: string) => part(h, new THREE.TorusGeometry(1, 0.09, 8, 28, Math.PI), color, [0, 0.14, 0.1], [0.6, 0.58, 0.9]);
+    const bow = (g: THREE.Group, color: string, x: number, y: number, z: number, k = 1) => { sides.forEach(s => part(g, ball, color, [x + s * 0.15 * k, y, z], [0.16 * k, 0.11 * k, 0.07 * k], [0, 0, s * 0.35])); part(g, ball, color, [x, y, z + 0.03], 0.065 * k); };
+    const crown = (n: number, size: number) => { part(h, cyl, gold, [0, 0.68, -0.04], [0.32, 0.1, 0.3]); for (let i = 0; i < n; i++) { const t = (i / (n - 1) - 0.5) * 2.4; part(h, cone, gold, [Math.sin(t) * 0.31, 0.72 + size / 2, -0.04 + Math.cos(t) * 0.29], [0.075, size, 0.075]); part(h, ball, i % 2 ? '#ff6fb5' : '#8fe0ff', [Math.sin(t) * 0.33, 0.68, -0.04 + Math.cos(t) * 0.32], 0.045); } };
+    const bag = () => { part(b, cube, '#a8672f', [0.06, 0.78, 0.53], [0.14, 1.15, 0.05], [-0.04, 0, -0.55]); part(b, cube, '#a8672f', [0.56, 0.3, 0.38], [0.34, 0.4, 0.22]); part(b, cube, '#ffd873', [0.56, 0.36, 0.5], [0.1, 0.07, 0.03]); };
+    const cross = () => { part(b, cube, silver, [-0.12, 0.93, 0.55], [0.05, 0.22, 0.03]); part(b, cube, silver, [-0.12, 0.96, 0.55], [0.15, 0.05, 0.03]); };
+    if (worn === 'crop') { hoop(d.sleeve); part(b, cyl, '#17161c', [0, 0.62, 0], [0.56, 0.56, 0.5]); part(b, cyl, SKIN, [0, 0.24, 0], [0.54, 0.22, 0.48]); bag(); cross(); }
+    if (worn === 'skirt') { skirt(b, d.skirt!.color, d.skirt!.len, d.skirt!.flare, '#fffaf0'); part(b, cyl, '#d94a92', [0, -0.26, 0], [0.5, 0.13, 0.43]); bow(h, '#ff6fb5', 0.3, 0.6, 0.12, 1.5); bow(b, '#ff6fb5', 0, 1.18, 0.5, 1.1); }
+    if (worn === 'cami') { part(b, cyl, SKIN, [0, 1.22, 0], [0.51, 0.36, 0.42]); sides.forEach(s => part(b, cube, '#ffd84d', [s * 0.24, 1.22, 0.41], [0.07, 0.44, 0.05], [-0.15, 0, 0])); part(b, cyl, '#3f6aa0', [0, -0.42, 0], [0.5, 0.34, 0.43]); part(b, cube, '#ffd873', [0, -0.36, 0.44], [0.12, 0.1, 0.03]); part(h, cube, '#17161c', [0, 0.45, 0.42], [0.76, 0.05, 0.05]); sides.forEach(s => part(h, ball, '#26232b', [s * 0.2, 0.45, 0.42], [0.18, 0.13, 0.06])); bag(); }
+    if (worn === 'dress') { skirt(b, d.skirt!.color, d.skirt!.len, d.skirt!.flare, '#fffaf0'); part(b, cyl, '#fffaf0', [0, -0.18, 0], [0.505, 0.12, 0.435]); for (let i = 0; i < 9; i++) { const t = (i % 5 - 2) * 0.42 + (i > 4 ? 0.2 : 0); part(b, ball, '#fffaf0', [Math.sin(t) * 0.53, i > 4 ? 0.85 : 0.35, Math.cos(t) * 0.44], [0.07, 0.07, 0.03]); part(b, ball, '#fffaf0', [Math.sin(t) * 0.8, i > 4 ? -1.05 : -0.7, Math.cos(t) * (i > 4 ? 0.79 : 0.65)], [0.08, 0.08, 0.04]); } for (let i = 0; i < 5; i++) part(h, ball, '#fff', [0.42 + Math.cos(i * 1.257) * 0.11, 0.48 + Math.sin(i * 1.257) * 0.11, 0.3], [0.08, 0.08, 0.04]); part(h, ball, '#ffc929', [0.42, 0.48, 0.33], 0.06); }
+    if (worn === 'leather') { part(b, cube, '#d4141c', [0, 0.6, 0.42], [0.34, 1.3, 0.12]); sides.forEach(s => { part(b, cube, silver, [s * 0.2, 0.5, 0.49], [0.035, 1.35, 0.04]); part(b, cube, '#2b2933', [s * 0.31, 1.12, 0.44], [0.24, 0.42, 0.07], [-0.2, 0, s * 0.45]); for (let i = 0; i < 3; i++) part(b, cone, silver, [s * (0.36 + i * 0.1), 1.45 - i * 0.05, 0.02], [0.05, 0.16, 0.05]); }); part(b, cyl, '#2b2933', [0, -0.42, 0], [0.51, 0.14, 0.44]); part(b, cube, silver, [0, -0.42, 0.45], [0.2, 0.15, 0.04]); part(h, ball, '#1b1a20', [0, 0.36, -0.04], [0.61, 0.36, 0.56]); part(h, cube, '#1b1a20', [0, 0.36, 0.56], [0.6, 0.05, 0.3]); cross(); }
+    if (worn === 'princess') { skirt(b, '#ff8fc4', d.skirt!.len, d.skirt!.flare, '#ffcf3f'); skirt(b, d.skirt!.color, 1, 1.12, '#fffaf0'); sides.forEach(s => part(b, ball, d.sleeve, [s * 0.52, 1.18, 0], [0.3, 0.27, 0.29])); part(b, cyl, gold, [0, -0.2, 0], [0.51, 0.09, 0.44]); part(b, ball, '#8fe0ff', [0, 1.02, 0.5], [0.1, 0.12, 0.05]); crown(7, 0.26); }
+    if (worn === 'bride') { skirt(b, d.skirt!.color, d.skirt!.len, d.skirt!.flare, '#f3e3c4'); skirt(b, '#fff6e6', 0.55, 0.85); part(b, cyl, '#f3e3c4', [0, -0.2, 0], [0.51, 0.1, 0.44]); for (let i = 0; i < 7; i++) { const t = (i - 3) * 0.3; part(b, ball, '#fff', [Math.sin(t) * 0.4, 1.3 - Math.cos(t) * 0.14, 0.34 + Math.cos(t) * 0.1], 0.055); }
+      part(h, new THREE.CylinderGeometry(0.5, 1, 1, 28, 1, true, Math.PI * 0.62, Math.PI * 0.76), new THREE.MeshStandardMaterial({ color: '#ffffff', transparent: true, opacity: 0.8, side: THREE.DoubleSide, depthWrite: false }), [0, -0.55, -0.05], [1.3, 2.5, 0.85]).castShadow = false; crown(5, 0.18); [-0.22, 0, 0.22].forEach((x, i) => part(b, ball, ['#ff9ccc', '#fff', '#ff6fb5'][i]!, [x, -0.18, 0.48], 0.11)); }
   } },
+  pal1: { ...LOOK.student, cloth: () => mat('#ff9f43') }, pal2: { ...LOOK.genz, cloth: () => mat('#ff6fb5') }, pal3: { ...LOOK.student, cloth: () => mat('#7be05a') }, faint: { ...LOOK.creator, cloth: () => mat('#f2ead8') },
   auntie3: { ...LOOK.auntie, cloth: () => mat('#e8761e') },
   duoA: idol('#dfe3ee', '#1d1b2c', '#ffc929'), duoB: idol('#f58fc0', '#fffaf0', '#b98be0', '#f7d6bd', 'bob'),
   band1: idol('#2b6fe0', '#6d35a8', '#ffc929', '#f0c7a6', 'spike'), band2: idol('#ffcf5c', '#6d35a8', '#ffc929', '#f6d3b8'), band3: idol('#17121a', '#6d35a8', '#ffc929', '#d9a27a', 'cap'), band4: idol('#ff6b5e', '#6d35a8', '#ffc929', '#f3cdb0', 'bob'),
 });
-const DOLL: Record<ActorId, { doll: string; scale?: number }> = { duoA: { doll: 'duoA', scale: 1.06 }, duoB: { doll: 'duoB' }, band1: { doll: 'band1' }, band2: { doll: 'band2', scale: 1.05 }, band3: { doll: 'band3', scale: 1.04 }, band4: { doll: 'band4' }, auntie: { doll: 'auntie', scale: 1.02 }, auntie2: { doll: 'auntie2', scale: 0.98 }, auntie3: { doll: 'auntie3', scale: 1.05 }, staff: { doll: 'office', scale: 1.04 }, me: { doll: 'fangirl' }, lens: { doll: 'genz', scale: 0.98 }, bomb: { doll: 'creator', scale: 0.98 } };
+const DOLL: Record<ActorId, { doll: string; scale?: number }> = { duoA: { doll: 'duoA', scale: 1.06 }, duoB: { doll: 'duoB' }, band1: { doll: 'band1' }, band2: { doll: 'band2', scale: 1.05 }, band3: { doll: 'band3', scale: 1.04 }, band4: { doll: 'band4' }, auntie: { doll: 'auntie', scale: 1.02 }, auntie2: { doll: 'auntie2', scale: 0.98 }, auntie3: { doll: 'auntie3', scale: 1.05 }, staff: { doll: 'office', scale: 1.04 }, me: { doll: 'fangirl' }, lens: { doll: 'genz', scale: 0.98 }, bomb: { doll: 'creator', scale: 0.98 }, pal1: { doll: 'pal1' }, pal2: { doll: 'pal2', scale: 0.94 }, pal3: { doll: 'pal3', scale: 1.03 }, faint: { doll: 'faint', scale: 0.96 } };
 
 export class Actor {
   root: THREE.Group; fig: Figure;

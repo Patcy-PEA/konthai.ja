@@ -85,3 +85,12 @@ test('3 ด่าน: ง่ายไม่มีแก๊งป้า ยาก
   const { pickOutfit } = await import('../apps/main-shot/src/utils/save.ts'), s = { points: 40, owned: [0], wear: 0, cleared: 0, level: 0 };
   assert.deepEqual(pickOutfit(s, 1), { ...s, points: 10, owned: [0, 1], wear: 1 }); assert.equal(pickOutfit(s, 2), s);
 });
+
+test('เมนตามด่าน 1/2/4 คน เก้าอี้ป้า คนเป็นลม และพลังติ่ง', () => {
+  assert.deepEqual([0, 1, 2].map(l => createGame(() => 0.5, 0, Infinity, l).stars().length), [1, 2, 4]);
+  const g = createGame(() => 0.5, 0, 3, 1); g.hearts = 3; while (g.round < 2) { g.hearts = 3; g.tick(0.05, still); } g.hearts = 3; assert.equal(g.canHelp(), false);
+  while (!g.canHelp()) g.tick(0.05, still); g.help(); g.help(); assert.equal(g.hearts, 4, 'ได้หัวใจคืนครั้งเดียว');
+  while (g.round < 5) { g.hearts = 4; g.tick(0.05, still); } const a = g.rivals.find(r => r.id === 'auntie2'); assert.ok(a.on && a.chair); const wide = a.half;
+  g.me.stun = 0; g.friends(); assert.ok(g.palsOn && g.pals === 0 && !a.chair && a.half < wide); for (let i = 0; i < 30; i++) g.tick(1 / 60, still); assert.ok(g.rivals.every(r => !r.on || r.stun > 3));
+  while (g.round < 6) { g.hearts = 4; g.tick(0.05, still); } assert.ok(!g.palsOn && g.rivals.every(r => r.stun < 3));
+});

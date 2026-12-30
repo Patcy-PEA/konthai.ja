@@ -1,25 +1,28 @@
 // กติกาล้วนๆ ไม่แตะหน้าจอ ทดสอบได้ด้วย npm test ที่ root
 // แกน x ซ้าย-ขวา, z ยิ่งมากยิ่งใกล้กล้อง ดารายืนที่ z = 0 หันหน้าหากล้องที่ z = LENS
-import { ROUNDS, SHOO_PER_ULT, ULT_MAX, THANK_REACH, PASS_MIN, LEVELS, SNAP_TIME, SPRINT_BUFF, type Mode } from '../data/gameData.ts';
+import { ROUNDS, SHOO_PER_ULT, ULT_MAX, THANK_REACH, PASS_MIN, LEVELS, FRIEND_USES, SNAP_TIME, SPRINT_BUFF, type Mode } from '../data/gameData.ts';
 
 export const LENS = 12, FIELD = { x: 5.7, z: 5.4 }, HALF: Record<Mode, number> = { duo: 2.7, group: 4.3 };
 export const STAR_AT: Record<Mode, number[]> = { duo: [-1.35, 1.35], group: [-3.2, -1.35, 1.35, 3.2] };
 export const SPECIAL_USES = 2, SPECIAL_TIME = 2.2, PUSH_CD = 1, PUSH_REACH = 1.9, POSE_TIME = 1.2, BEAM = 1.25, NEAR = 0.75, CENTER = 0.45;
-const SIDES = [-2.4, 0, 2.4], SPEED = 5.2, ME_R = 0.42;
+const CHAIR = 0.25, SIDES = [-2.4, 0, 2.4], SPEED = 5.2, ME_R = 0.42;
 
 export type RivalId = 'auntie' | 'auntie2' | 'auntie3' | 'lens' | 'bomb' | 'staff';
 export const isAunt = (id: unknown) => typeof id === 'string' && id.startsWith('auntie');
 export interface Body { x: number; z: number; vx: number; vz: number; stun: number }
-export interface Rival extends Body { id: RivalId; /** ครึ่งความกว้างที่บังได้ */ half: number; on: boolean; /** กำลังยกของบังกล้อง */ up: boolean }
+export interface Rival extends Body { id: RivalId; /** ครึ่งความกว้างที่บังได้ */ half: number; on: boolean; /** กำลังยกของบังกล้อง */ up: boolean; /** มีเก้าอี้ให้ยืน ผลักแล้วตก */ chair?: boolean }
+/** แฟนคลับเป็นลม: down ล้มแล้วขวางทาง, helped เปลมารับ */
+export interface Faint { x: number; z: number; side: -1 | 1; down: boolean; helped: boolean }
 export type Fault = '' | 'out' | 'hidden' | 'partial' | 'dark';
 export interface Shot { round: number; mode: Mode; base: 0 | 1 | 2 | 3; bonus: boolean; penalty: boolean; total: number; posed: boolean; cover: number; by: RivalId | 'guard' | null; fault: Fault }
 export type Hazard = { kind: 'sign'; side: -1 | 1; on: boolean } | { kind: 'guard'; dir: -1 | 1; x: number; z: number; on: boolean };
-export type GameEvent = { type: 'round'; mode: Mode } | { type: 'push'; hit: RivalId[] } | { type: 'pose' } | { type: 'special'; n: number; hit: RivalId[] } | { type: 'bump'; by: 'guard' | 'staff' } | { type: 'move' } | { type: 'dash' } | { type: 'hazard'; kind: Hazard['kind'] } | { type: 'beep'; n: number } | { type: 'unlock' } | { type: 'thank' } | { type: 'shutter'; shot: Shot } | { type: 'end' };
+export type GameEvent = { type: 'round'; mode: Mode } | { type: 'push'; hit: RivalId[] } | { type: 'pose' } | { type: 'special'; n: number; hit: RivalId[] } | { type: 'bump'; by: 'guard' | 'staff' } | { type: 'move' } | { type: 'dash' } | { type: 'hazard'; kind: Hazard['kind'] } | { type: 'beep'; n: number } | { type: 'unlock' } | { type: 'thank' } | { type: 'faint' } | { type: 'help'; got: 'heart' | 'ult' | 'none' } | { type: 'friends' } | { type: 'shutter'; shot: Shot } | { type: 'end' };
 
 export interface Game {
+  /** ด่าน 0 ง่าย 1 กลาง 2 ยาก */ readonly level: number;
   readonly me: Body & { pose: number; posing: number; cool: number; dx: number; /** ไม้ตายที่เหลือ */ ult: number; /** กำลังโพสไม้ตาย */ big: boolean; /** ใช้ไม้ตายไปกี่ครั้ง */ used: number; /** ป้าที่ผลักกระเด็นสะสม */ shooed: number }; readonly rivals: Rival[]; readonly shots: Shot[];
   round: number; phase: 'count' | 'snap' | 'done'; left: number; /** จุดกลางเฟรมตอนนี้ และที่กำลังจะย้ายไป */ c: number; to: number; beam: number; hazard: Hazard | null; swapped: boolean;
-  mode(): Mode; stars(): number[]; score(): number; /** แต้มขอบคุณ staff */ bonus: number; thanked: boolean; canThank(): boolean; thank(): void; /** พลาดได้อีกกี่รูป */ hearts: number;
+  mode(): Mode; stars(): number[]; score(): number; /** แต้มขอบคุณ staff */ bonus: number; thanked: boolean; canThank(): boolean; thank(): void; faint: Faint | null; canHelp(): boolean; help(): void; /** เรียกเพื่อนได้อีกกี่ครั้ง และกำลังมาอยู่ไหม */ pals: number; palsOn: boolean; friends(): void; /** พลาดได้อีกกี่รูป */ hearts: number;
   push(): void; pose(): void; special(): void; tick(dt: number, dir: { x: number; z: number }): void; drain(): GameEvent[];
 }
 
@@ -55,11 +58,23 @@ export function createGame(rng: () => number = Math.random, boost = 0, hearts?: 
   const cfg = () => ROUNDS[g.round];
 
   const g: Game = {
-    me: { ...body(0, 4.6), pose: 0, posing: 0, cool: 0, dx: 0, ult: SPECIAL_USES, big: false, used: 0, shooed: 0 }, bonus: boost >= 1 ? 1 : 0, thanked: false, hearts: hearts ?? lv.hearts,
+    level,
+    me: { ...body(0, 4.6), pose: 0, posing: 0, cool: 0, dx: 0, ult: SPECIAL_USES, big: false, used: 0, shooed: 0 }, bonus: boost >= 1 ? 1 : 0, thanked: false, hearts: hearts ?? lv.hearts, faint: null, pals: FRIEND_USES, palsOn: false,
     rivals: [{ ...body(-4.6, 3), id: 'auntie', half: 0.95, on: true, up: false }, { ...body(5.2, 2.6), id: 'lens', half: 0.5, on: false, up: false }, { ...body(-5.2, 4.4), id: 'bomb', half: 0.6, on: false, up: false },
       { ...body(4.8, 4), id: 'auntie2', half: 0.8, on: false, up: false }, { ...body(-5.4, 2), id: 'auntie3', half: 0.8, on: false, up: false }, { ...body(5.6, 1), id: 'staff', half: 0.5, on: false, up: false }],
     shots: [], round: 0, phase: 'count', left: ROUNDS[0].time, c: 0, to: 0, beam: 0, hazard: null, swapped: false,
-    mode: () => cfg().mode, stars: () => STAR_AT[cfg().mode].map(o => g.c + o), score: () => g.shots.reduce((n, s) => n + s.total, g.bonus),
+    mode: () => cfg().mode, stars: () => lv.stars[cfg().mode].map(o => g.c + o), score: () => g.shots.reduce((n, s) => n + s.total, g.bonus),
+    canHelp: () => g.phase === 'count' && !!g.faint?.down && !g.faint.helped,
+    // เรียก staff มารับคนเป็นลม: ได้หัวใจคืน ถ้าเต็มอยู่แล้วได้ไม้ตาย
+    help() {
+      if (!g.canHelp()) return; g.faint!.helped = true; const got = g.hearts < lv.hearts ? 'heart' : g.me.ult < ULT_MAX ? 'ult' : 'none';
+      if (got === 'heart') g.hearts++; else if (got === 'ult') g.me.ult++; emit({ type: 'help', got });
+    },
+    // พลังติ่ง: เพื่อนมาโพสหมู่ ตัวป่วนกระเด็นยาวจนจบรูปนี้
+    friends() {
+      if (g.phase !== 'count' || g.pals <= 0 || g.palsOn || g.me.stun > 0) return; g.pals--; g.palsOn = true; g.hazard = null; g.me.big = false; g.me.posing = POSE_TIME;
+      for (const r of g.rivals) if (r.on) { fling(r, Math.sign(r.x - g.me.x) || 1, 16); r.stun = 99; } emit({ type: 'friends' });
+    },
     canThank() { const s = g.rivals.find(r => r.id === 'staff')!; return g.phase === 'count' && s.on && !g.thanked && g.me.stun <= 0 && Math.hypot(s.x - g.me.x, s.z - g.me.z) < THANK_REACH; },
     // ขอบคุณพี่ staff: ได้โบนัส 1 แต้ม พี่เขาใจอ่อน เลิกไล่ทั้งรอบ
     thank() { if (!g.canThank()) return; g.thanked = true; g.bonus++; const s = g.rivals.find(r => r.id === 'staff')!; s.stun = 99; s.vx = s.vz = 0; s.up = false; emit({ type: 'thank' }); },
@@ -68,7 +83,7 @@ export function createGame(rng: () => number = Math.random, boost = 0, hearts?: 
       const hit = g.rivals.filter(r => r.on && Math.hypot(r.x - me.x, r.z - me.z) < PUSH_REACH + (isAunt(r.id) ? 0.2 : 0));
       for (const r of hit) {
         // กระเด็นออกข้างไปทางที่ใกล้ขอบเฟรมกว่า จะได้หลุดกรอบจริง
-        const side = Math.abs(r.x - me.x) > 0.3 ? Math.sign(r.x - me.x) : Math.sign(r.x - g.c) || 1, k = isAunt(r.id) ? 14 : 17; r.vx = side * k; r.vz = 3; r.stun = isAunt(r.id) ? 0.9 : 1.05; r.up = false;
+        const side = Math.abs(r.x - me.x) > 0.3 ? Math.sign(r.x - me.x) : Math.sign(r.x - g.c) || 1, k = isAunt(r.id) ? 14 : 17; fling(r, side, k); r.stun = isAunt(r.id) ? 0.9 : 1.05;
       }
       emit({ type: 'push', hit: hit.map(r => r.id) });
       // ไล่ป้าครบทุก SHOO_PER_ULT ครั้ง ได้ไม้ตายเพิ่ม
@@ -77,7 +92,7 @@ export function createGame(rng: () => number = Math.random, boost = 0, hearts?: 
     pose() { const { me } = g; if (g.phase !== 'count' || me.stun > 0) return; me.pose++; me.big = false; me.posing = POSE_TIME; emit({ type: 'pose' }); },
     special() {
       const { me } = g; if (g.phase !== 'count' || me.stun > 0 || me.ult <= 0 || (me.big && me.posing > 0)) return; me.ult--; me.used++; me.big = true; me.posing = SPECIAL_TIME;
-      const hit = g.rivals.filter(r => r.on); for (const r of hit) { const side = Math.sign(r.x - me.x) || 1; r.vx = side * 16; r.vz = 3; r.stun = 2.4; r.up = false; }
+      const hit = g.rivals.filter(r => r.on); for (const r of hit) { const side = Math.sign(r.x - me.x) || 1; fling(r, side, 16); r.stun = 2.4; }
       emit({ type: 'special', n: me.used - 1, hit: hit.map(r => r.id) });
     },
     tick(dt, dir) {
@@ -91,8 +106,8 @@ export function createGame(rng: () => number = Math.random, boost = 0, hearts?: 
       if (r.move && !moved && g.left < 2.7) { moved = true; g.to = pick(SIDES.filter(s => s !== g.to && Math.abs(s - g.to) < 3)); emit({ type: 'move' }); }
       g.c += clamp(g.to - g.c, -3.4 * dt, 3.4 * dt);
       // สปอตไลต์กวาดไปมา แล้วหยุดนิ่งวินาทีสุดท้าย
-      if (r.mode === 'group') { const k = clamp((g.left - 1) / 0.9, 0, 1), sweep = Math.sin((r.time - g.left) * 2.3) * 3.2; const want = beamTo * (1 - k) + sweep * k; g.beam += clamp(want - g.beam, -9 * dt, 9 * dt); }
-      hazard(dt); g.rivals.forEach(v => { if (v.on) think(v, dt); }); for (const b of [me, ...g.rivals]) slide(b, dt); collide();
+      if (r.mode === 'group') { const k = clamp((g.left - 1) / 0.9, 0, 1), sweep = Math.sin((r.time + lv.extra - g.left) * 2.3) * 3.2; const want = beamTo * (1 - k) + sweep * k; g.beam += clamp(want - g.beam, -9 * dt, 9 * dt); }
+      faint(dt); hazard(dt); g.rivals.forEach(v => { if (v.on) think(v, dt); }); for (const b of [me, ...g.rivals]) slide(b, dt); collide();
       const n = Math.ceil(g.left); if (n <= 3 && n >= 1 && n < beeped) { beeped = n; emit({ type: 'beep', n }); }
       if (g.left <= 0) { const shot = judge(g, g.stars(), r.mode); g.shots.push(shot); if (shot.total < PASS_MIN) g.hearts--; g.phase = 'snap'; g.left = SNAP_TIME; emit({ type: 'shutter', shot }); }
     },
@@ -123,20 +138,29 @@ export function createGame(rng: () => number = Math.random, boost = 0, hearts?: 
     if (h.on && !was) emit({ type: 'hazard', kind: h.kind });
   }
   /** ไม่ให้ทับกัน ดาราไม่ขยับ ป้าหนักกว่าคนอื่น */
+  /** กระเด็นออกข้าง ตกเก้าอี้ด้วย */
+  function fling(r: Rival, side: number, k: number) { r.vx = side * k; r.vz = 3; r.up = false; if (r.chair) { r.chair = false; r.half -= CHAIR; } }
+  function faint(dt: number) {
+    const f = g.faint; if (!f) return;
+    if (f.helped) { f.x += f.side * 5.5 * dt; if (Math.abs(f.x) > 9) g.faint = null; } else if (!f.down && g.left < cfg().time + lv.extra - 1.3) { f.down = true; emit({ type: 'faint' }); }
+  }
   function collide() {
     const apart = (a: Body, b: Body, min: number, share: number) => { const dx = b.x - a.x || 0.01, dz = b.z - a.z, d = Math.hypot(dx, dz); if (d >= min) return; const k = (min - d) / d; a.x -= dx * k * share; a.z -= dz * k * share; b.x += dx * k * (1 - share); b.z += dz * k * (1 - share); };
     const { me, rivals } = g, on = rivals.filter(r => r.on);
     for (const r of on) if (r.stun <= 0) apart(me, r, isAunt(r.id) ? 1.05 : 0.9, isAunt(r.id) ? 0.6 : 0.4);
     on.forEach((a, i) => on.slice(i + 1).forEach(b => apart(a, b, 0.95, 0.4)));
     for (const x of g.stars()) for (const b of [me, ...on]) apart(b, { x, z: 0, vx: 0, vz: 0, stun: 0 }, 0.85, 1);
+    const f = g.faint; if (f?.down && !f.helped) for (const b of [me, ...on]) apart(b, { x: f.x, z: f.z, vx: 0, vz: 0, stun: 0 }, 1.05, 1); // นอนขวางทาง ต้องเดินอ้อม
     for (const b of [me, ...on]) { b.x = clamp(b.x, -FIELD.x, FIELD.x); b.z = clamp(b.z, 0, FIELD.z); }
   }
   function next() { g.round++; begin(); }
   function begin() {
-    const r = cfg(); g.phase = 'count'; g.left = r.time; moved = dashed = false; beeped = 9; g.me.posing = 0; g.thanked = false; g.rivals.forEach(v => { if (v.id === 'staff') v.stun = 0; }); g.swapped = rng() < 0.5;
+    const r = cfg(); g.phase = 'count'; g.left = r.time + lv.extra; g.palsOn = false; moved = dashed = false; beeped = 9; g.me.posing = 0; g.thanked = false; g.rivals.forEach(v => { if (v.id === 'staff' || v.stun > 3) v.stun = 0; if (v.chair) { v.chair = false; v.half -= CHAIR; } }); g.swapped = rng() < 0.5;
     g.to = r.mode === 'group' ? 0 : pick(g.round === 0 ? SIDES : SIDES.filter(s => s !== g.to)); if (g.round === 0) g.c = g.to;
     beamTo = pick([-2.4, -1.9, 0, 1.9, 2.4]); g.rivals.forEach((v, i) => { v.on = v.id === 'auntie2' ? (lv.gang === 2 ? g.round >= 2 : lv.gang === 1 && !!r.gang) : v.id === 'auntie3' ? (lv.gang === 2 ? g.round >= 4 : lv.gang === 1 && r.gang === 2) : v.id === 'staff' ? !!r.staff : i < r.rivals; });
     g.hazard = null; if (r.hazard) { hazardSeed = !hazardSeed; const dir = rng() < 0.5 ? -1 : 1; g.hazard = hazardSeed ? { kind: 'sign', side: dir, on: false } : { kind: 'guard', dir, x: -dir * 7.2, z: 1.7, on: false }; }
+    if (lv.chair) for (const v of g.rivals) if (v.on && (v.id === 'auntie2' || v.id === 'auntie3')) { v.chair = true; v.half += CHAIR; }
+    const side = g.to > 0 ? -1 : 1; g.faint = lv.faint.includes(g.round) ? { x: g.to + side * 2.2, z: 3.5, side, down: false, helped: false } : null;
     emit({ type: 'round', mode: r.mode });
   }
   begin(); return g;

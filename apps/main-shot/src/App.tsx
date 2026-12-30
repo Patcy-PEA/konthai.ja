@@ -16,7 +16,7 @@ export function App() {
   const host = useRef<HTMLDivElement>(null), [scene, setScene] = useState<StageScene | null>(null), [failed, setFailed] = useState(false);
   const [screen, setScreen] = useState<Screen>({ name: 'start' }), [high, setHigh] = useState(() => Number(localStorage.getItem(HIGH_KEY)) || 0);
   const [save, setSave] = useState(load), [choosing, setChoosing] = useState(false), keep = (s: Save) => setSave(store(s));
-  useEffect(() => { scene?.wear(OUTFITS[save.wear]!.color); }, [scene, save.wear]);
+  useEffect(() => { scene?.wear(OUTFITS[save.wear]!.id); }, [scene, save.wear]);
   useEffect(() => { try { const s = new StageScene(host.current!); setScene(s); return () => s.dispose(); } catch { setFailed(true); } }, []);
 
   // key={round} สร้างหน้าจอเล่นใหม่ทั้งก้อนทุกตา ไม่มีสถานะตาเก่าค้าง
@@ -28,10 +28,10 @@ export function App() {
       <div ref={host} className="absolute inset-0" aria-hidden="true" />
       {failed && <p className="absolute inset-x-6 top-1/2 text-center font-extrabold">เครื่องนี้เปิดภาพ 3D ไม่ได้ ลองเปิดด้วยเบราว์เซอร์อื่นหรืออัปเดตเบราว์เซอร์ก่อน</p>}
       {scene && screen.name === 'start' && <StartScreen scene={scene} high={high} onPlay={() => { unlockSound(); setChoosing(true); }} />}
-      {choosing && screen.name === 'start' && <LevelDialog save={save} onClose={() => setChoosing(false)} onOutfit={i => keep(pickOutfit(save, i))} onLevel={i => { keep({ ...save, level: i }); setChoosing(false); start(); }} />}
+      {scene && choosing && screen.name === 'start' && <LevelDialog scene={scene} save={save} onClose={() => setChoosing(false)} onOutfit={i => keep(pickOutfit(save, i))} onLevel={i => { keep({ ...save, level: i }); setChoosing(false); start(); }} />}
       {scene && screen.name === 'sprint' && <IntroSprint key={screen.round} scene={scene} onRestart={start} onQuit={() => setScreen({ name: 'start' })} onDone={boost => setScreen(s => (s.name === 'sprint' ? { name: 'play', round: s.round, boost } : s))} />}
       {scene && screen.name === 'play' && <GameBoard key={screen.round} scene={scene} boost={screen.boost} level={save.level} onEnd={end} onRestart={start} onQuit={() => setScreen({ name: 'start' })} />}
-      {scene && screen.name === 'result' && <ResultScreen key={screen.round} scene={scene} result={screen.result} level={save.level} points={save.points} record={screen.record} onPlay={start} />}
+      {scene && screen.name === 'result' && <ResultScreen key={screen.round} scene={scene} result={screen.result} level={save.level} points={save.points} record={screen.record} onPlay={start} onLevels={() => { setScreen({ name: 'start' }); setChoosing(true); }} />}
     </main>
   );
 }

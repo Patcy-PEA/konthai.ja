@@ -15,18 +15,23 @@ export const THANK_REPLY = ['เอ้า…แชะได้เลยน้อ
 /** ผ่านรอบต้องได้กี่แต้ม และพลาดได้กี่รูปก่อนจบเกม (ฟิลเดียวกับป้ายเหลือง ครบ 3 ครั้งจบ) */
 export const PASS_MIN = 2;
 /** 3 ด่าน ผ่านได้เมื่อหัวใจไม่หมดและแต้มถึงขั้นต่ำ ผ่านแล้วปลดด่านถัดไป; gang 0 ไม่มีแก๊งป้า, 1 ตามรอบ, 2 มาเร็ว */
-export const LEVELS = [
-  { name: 'ง่าย', min: 8, hearts: 5, speed: 0.75, gang: 0, note: 'ป้าเดินช้า ไม่มีแก๊ง' },
-  { name: 'กลาง', min: 15, hearts: 4, speed: 1, gang: 1, note: 'แก๊งป้ามารอบท้าย' },
-  { name: 'ยาก', min: 21, hearts: 3, speed: 1.2, gang: 2, note: 'แก๊งป้ามาตั้งแต่รอบ 3' },
-] as const;
+export const LEVELS: { name: string; min: number; hearts: number; speed: number; gang: 0 | 1 | 2; /** วินาทีเพิ่มต่อรูป */ extra: number; /** รอบที่มีคนเป็นลม */ faint: number[]; /** แก๊งป้าเอาเก้าอี้มายืน */ chair: boolean; /** ตำแหน่งเมนเทียบกลางเฟรม */ stars: Record<Mode, number[]>; note: string }[] = [
+  { name: 'ง่าย', min: 8, hearts: 5, speed: 0.75, gang: 0, extra: 0, faint: [], chair: false, stars: { duo: [-1.2], group: [-1.2] }, note: 'เมน 1 คน ป้าเดินช้า' },
+  { name: 'กลาง', min: 15, hearts: 4, speed: 1, gang: 1, extra: 1, faint: [2, 5], chair: true, stars: { duo: [-1.35, 1.35], group: [-1.35, 1.35] }, note: 'คู่เมน มีคนเป็นลม ป้ามีเก้าอี้' },
+  { name: 'ยาก', min: 19, hearts: 3, speed: 1.05, gang: 2, extra: 2, faint: [1, 4, 6], chair: true, stars: { duo: [-2.45, -1.35, 1.35, 2.45], group: [-3.2, -1.35, 1.35, 3.2] }, note: 'เมนทั้งวง แก๊งป้ามาไว' },
+];
+/** เรียกเพื่อนติ่งได้กี่ครั้งต่อเกม */
+export const FRIEND_USES = 1;
+export const HELP_LINES = ['พี่ staff! มีคนเป็นลม!', 'ขอยาดมด่วนค่ะ!', 'หลบหน่อย ขอทางให้เปล!'];
+export const FRIEND_LINES = ['พลังติ่ง รวมร่าง!', 'เพื่อนมา ป้าหลบ!', 'ด้อมเรามากันครบ!'];
 /** ผ่านด่าน = หัวใจไม่หมด และแต้มถึงขั้นต่ำ */
 export const isAlive = (level: number, totals: number[]) => totals.filter(t => t < PASS_MIN).length < LEVELS[level]!.hearts;
 /** ชุดแลกด้วยแต้มสะสม (แต้มทุกตาบวกเข้ากระเป๋า) */
 export const OUTFITS = [
-  { name: 'ฟ้าใส', color: '#4cc3ff', price: 0 }, { name: 'ชมพูบูธ', color: '#ff6fb5', price: 30 }, { name: 'เขียวนีออน', color: '#b8f23a', price: 60 },
-  { name: 'ม่วงด้อม', color: '#a77bff', price: 100 }, { name: 'ทองตัวแม่', color: '#ffc929', price: 150 },
+  { id: 'crop', name: 'ครอปฟ้าใส', price: 0 }, { id: 'skirt', name: 'กระโปรงพลีต', price: 30 }, { id: 'cami', name: 'สายเดี่ยวยีนส์', price: 50 },
+  { id: 'dress', name: 'เดรสลายจุด', price: 80 }, { id: 'leather', name: 'ชุดหนังสายร็อก', price: 110 }, { id: 'princess', name: 'เจ้าหญิง', price: 160 }, { id: 'bride', name: 'เจ้าสาว', price: 220 },
 ] as const;
+export type OutfitId = (typeof OUTFITS)[number]['id'];
 export const SPECIALS = ['ย่อชูสองนิ้ว สะท้านด้อม!', 'ชี้ฟ้าท้าป้า!', 'ปลาดาวบังป้า!'];
 
 // ---------- จังหวะและความยาก ----------
@@ -54,7 +59,7 @@ const duo: Sheet = { src: null, cols: 4, rows: 2, height: 4.3, cells: DUO }, ban
 /** 512×512 ต่อช่อง (ติ่ง 384×384) ดาราแยกไฟล์ละคน เพราะต้องเว้นช่องกลางให้เราแทรก */
 export const SHEETS = {
   duoA: { ...duo }, duoB: { ...duo }, band1: { ...band }, band2: { ...band }, band3: { ...band }, band4: { ...band },
-  auntie: { src: null, cols: 3, rows: 2, height: 4.2, cells: AUNTIE } as Sheet, auntie2: { src: null, cols: 3, rows: 2, height: 4.2, cells: AUNTIE } as Sheet, auntie3: { src: null, cols: 3, rows: 2, height: 4.2, cells: AUNTIE } as Sheet, staff: { ...fan }, me: { ...fan }, lens: { ...fan }, bomb: { ...fan },
+  auntie: { src: null, cols: 3, rows: 2, height: 4.2, cells: AUNTIE } as Sheet, auntie2: { src: null, cols: 3, rows: 2, height: 4.2, cells: AUNTIE } as Sheet, auntie3: { src: null, cols: 3, rows: 2, height: 4.2, cells: AUNTIE } as Sheet, staff: { ...fan }, me: { ...fan }, lens: { ...fan }, bomb: { ...fan }, pal1: { ...fan }, pal2: { ...fan }, pal3: { ...fan }, faint: { ...fan },
 };
 export type ActorId = keyof typeof SHEETS;
 
@@ -65,7 +70,8 @@ export const RIVALS = [{ id: 'auntie', name: 'ป้าหน้าอีเว�
 /** ป้ายไฟในมือป้าและในฝูงชน */
 export const FAN_SIGNS = ['เมนป้า\nป้ารัก', 'ลาป่วย\nมาหาเมน', 'เมนฉัน\nใครอย่าแตะ', 'กู้มา\nดูคอน', 'แม่จ๋า\nหนูอยู่นี่', 'สามีแห่งชาติ\nของฉันคนเดียว'];
 export const XL_SIGN = 'เมนของป้า\nป้ามาก่อน!';
-export const BACKDROP = { title: 'FAN MEET', sub: 'กดบัตรยากกว่าหาแฟน' };
+/** ป้ายหลังเวที ตามด่าน ง่าย กลาง ยาก */
+export const BACKDROP = [{ title: 'MINI EVENT', sub: 'ลานโปรโมชันหน้าห้าง' }, { title: 'FAN MEET', sub: 'กดบัตรยากกว่าหาแฟน' }, { title: 'GRAND CONCERT', sub: 'บัตรหมดใน 3 วินาที' }] as const;
 
 // ---------- คำแซว ----------
 export const INTRO_LINE = 'ป้ายไฟพร้อม ขาพร้อม แต่มารยาทไว้ทีหลัง';

@@ -2,9 +2,9 @@
 import * as THREE from 'three';
 import { mat } from '@dolls';
 import { Figure, part, type Pose } from '@seat/scene/figure.ts';
-import { BACKDROP, FAN_SIGNS, SPRINT_TIME, type ActorId, type Cell, type Mode as ShotMode } from '../data/gameData.ts';
-import { HALF, LENS, STAR_AT, type Game, type Rival } from '../game/engine.ts';
-import { outfit, Actor, ball, board, fanBoard, cone, cube, cyl } from './actor.ts';
+import { BACKDROP, FAN_SIGNS, SPRINT_TIME, type ActorId, type Cell, type Mode as ShotMode, type OutfitId } from '../data/gameData.ts';
+import { HALF, LENS, type Game, type Rival } from '../game/engine.ts';
+import { wearNext, Actor, ball, board, fanBoard, cone, cube, cyl } from './actor.ts';
 
 /** taps/เกจ เป็นของหน้าจอวิ่ง ฉากแค่อ่าน */
 export interface Sprint { t: number; gauge: number }
@@ -27,32 +27,49 @@ export class StageScene {
   private r: THREE.WebGLRenderer; private s = new THREE.Scene(); private cam = new THREE.PerspectiveCamera(30, 1, 0.1, 140); private lens = new THREE.PerspectiveCamera(30, 4 / 3, 0.1, 80);
   private view: View = { name: 'start' }; private actors = new Map<ActorId, Actor>(); private guard: Figure; private crowd: { f: Figure; stick: THREE.Group; at: number }[] = []; private side: { f: Figure; x: number; z: number }[] = [];
   private host: HTMLElement; private ro: ResizeObserver; private raf = 0; private last = 0; private t = 0; private w = 1; private h = 1; private top = 0; private bottom = 0; private sun: THREE.DirectionalLight;
-  private guide = new THREE.Group(); private zone: THREE.Mesh; private edge: THREE.Mesh; private spot: THREE.Mesh; private cone: THREE.Mesh; private pool: THREE.Mesh; private arrow: THREE.Mesh; private heart = new THREE.Group(); private name: THREE.Group; private tripod = new THREE.Group(); private ground: THREE.Mesh; private tiles: THREE.Mesh[] = []; private signs: { auntie: THREE.Group; auntie2: THREE.Group; auntie3: THREE.Group; phone: THREE.Group; zoom: THREE.Group }; private stars: THREE.Mesh[] = []; private beams: THREE.Group[] = [];
+  private guide = new THREE.Group(); private zone: THREE.Mesh; private edge: THREE.Mesh; private spot: THREE.Mesh; private cone: THREE.Mesh; private pool: THREE.Mesh; private arrow: THREE.Mesh; private heart = new THREE.Group(); private name: THREE.Group; private tripod = new THREE.Group(); private ground: THREE.Mesh; private tiles: THREE.Mesh[] = []; private signs: { auntie: THREE.Group; auntie2: THREE.Group; auntie3: THREE.Group; phone: THREE.Group; zoom: THREE.Group }; private stars: THREE.Mesh[] = []; private beams: THREE.Group[] = []; private chairs: THREE.Group[] = []; private palT = 0; private pals = false; private decor: THREE.Group[] = []; private titles: THREE.Group[] = []; private confetti: THREE.Mesh[] = []; private tier = 2;
   private run = 0; private eye = 0; private push = 0; private pushAt = 0;
 
   constructor(host: HTMLElement) {
     this.host = host; const r = this.r = new THREE.WebGLRenderer({ antialias: true }); r.setPixelRatio(Math.min(devicePixelRatio, 2)); r.shadowMap.enabled = true; r.toneMapping = THREE.ACESFilmicToneMapping; r.toneMappingExposure = 1.1; host.append(r.domElement); r.domElement.style.display = 'block';
     const S = this.s; S.background = new THREE.Color('#1c1018'); S.add(new THREE.HemisphereLight('#fffaf0', '#8a5a4a', 2)); const sun = this.sun = new THREE.DirectionalLight('#fff6e0', 2.2); sun.position.set(-4, 12, 9); sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048); sun.shadow.normalBias = 0.03; Object.assign(sun.shadow.camera, { left: -11, right: 11, top: 10, bottom: -8, far: 40 }); S.add(sun, sun.target);
-    // เวทีแกรนด์: ม่านกำมะหยี่แดง เสาทอง โคมระย้า พรมแดงขอบทองบนพื้นหินดำ
+    // เวที 3 ระดับตามด่าน สลับด้วย dress()
+    const [T0, T1, T2] = this.decor = [new THREE.Group(), new THREE.Group(), new THREE.Group()]; S.add(T0, T1, T2);
+    // ยาก แกรนด์: ม่านกำมะหยี่แดง เสาทอง โคมระย้า พรมแดงขอบทองบนพื้นหินดำ
     const gold = mat('#d9a93a', { metalness: 0.55, roughness: 0.3 }), velvet = ['#8c0f24', '#66081a'].map(c => mat(c, { roughness: 0.75 }));
-    this.ground = part(S, cube, mat('#2b2026', { roughness: 0.35, metalness: 0.2 }), [0, -0.15, 3], [44, 0.3, 26]); part(S, cube, '#b3132f', [0, 0.012, 2.2], [15, 0.03, 8.4]); part(S, cube, gold, [0, 0.01, 2.2], [15.4, 0.02, 8.8]);
-    part(S, cube, velvet[1]!, [0, 3.6, -2.45], [17, 7.6, 0.2]); for (let i = 0; i < 27; i++) part(S, cyl, velvet[i % 2]!, [-7.8 + i * 0.6, 3.6, -2.38], [0.34, 7.4, 0.16]);
-    part(S, cube, gold, [0, 7.55, -2.2], [17, 0.3, 0.5]); for (let i = 0; i < 9; i++) { const x = -6.8 + i * 1.7; part(S, ball, velvet[0]!, [x, 7.4, -2.15], [0.95, 0.42, 0.3]); part(S, ball, gold, [x + 0.85, 7.1, -1.9], 0.15); }
+    this.ground = part(S, cube, mat('#2b2026', { roughness: 0.35, metalness: 0.2 }).clone(), [0, -0.15, 3], [44, 0.3, 26]); part(T2, cube, '#b3132f', [0, 0.012, 2.2], [15, 0.03, 8.4]); part(T2, cube, gold, [0, 0.01, 2.2], [15.4, 0.02, 8.8]);
+    part(T2, cube, velvet[1]!, [0, 3.6, -2.45], [17, 7.6, 0.2]); for (let i = 0; i < 27; i++) part(T2, cyl, velvet[i % 2]!, [-7.8 + i * 0.6, 3.6, -2.38], [0.34, 7.4, 0.16]);
+    part(T2, cube, gold, [0, 7.55, -2.2], [17, 0.3, 0.5]); for (let i = 0; i < 9; i++) { const x = -6.8 + i * 1.7; part(T2, ball, velvet[0]!, [x, 7.4, -2.15], [0.95, 0.42, 0.3]); part(T2, ball, gold, [x + 0.85, 7.1, -1.9], 0.15); }
     [-1, 1].forEach(x => {
-      part(S, cyl, gold, [x * 6.9, 3.6, -1.6], [0.36, 7.2, 0.36]); [0.2, 0.55, 6.9, 7.25].forEach((y, i) => part(S, cyl, gold, [x * 6.9, y, -1.6], [i === 0 || i === 3 ? 0.62 : 0.48, 0.3, i === 0 || i === 3 ? 0.62 : 0.48]));
+      part(T2, cyl, gold, [x * 6.9, 3.6, -1.6], [0.36, 7.2, 0.36]); [0.2, 0.55, 6.9, 7.25].forEach((y, i) => part(T2, cyl, gold, [x * 6.9, y, -1.6], [i === 0 || i === 3 ? 0.62 : 0.48, 0.3, i === 0 || i === 3 ? 0.62 : 0.48]));
       // โคมระย้า
-      part(S, cyl, gold, [x * 4.6, 7, -1.5], [0.03, 1.1, 0.03]); part(S, cyl, gold, [x * 4.6, 6.4, -1.5], [0.6, 0.1, 0.6]);
-      for (let i = 0; i < 6; i++) { const t = i * Math.PI / 3, m = part(S, ball, new THREE.MeshBasicMaterial({ color: '#fff3c4' }), [x * 4.6 + Math.cos(t) * 0.58, 6.58, -1.5 + Math.sin(t) * 0.58], [0.11, 0.17, 0.11]); m.castShadow = false; this.stars.push(m); part(S, ball, gold, [x * 4.6 + Math.cos(t) * 0.36, 6.12, -1.5 + Math.sin(t) * 0.36], 0.08); }
+      part(T2, cyl, gold, [x * 4.6, 7, -1.5], [0.03, 1.1, 0.03]); part(T2, cyl, gold, [x * 4.6, 6.4, -1.5], [0.6, 0.1, 0.6]);
+      for (let i = 0; i < 6; i++) { const t = i * Math.PI / 3, m = part(T2, ball, new THREE.MeshBasicMaterial({ color: '#fff3c4' }), [x * 4.6 + Math.cos(t) * 0.58, 6.58, -1.5 + Math.sin(t) * 0.58], [0.11, 0.17, 0.11]); m.castShadow = false; this.stars.push(m); part(T2, ball, gold, [x * 4.6 + Math.cos(t) * 0.36, 6.12, -1.5 + Math.sin(t) * 0.36], 0.08); }
       // ราวกั้นทองกับเชือกกำมะหยี่
-      for (let i = 0; i < 4; i++) { part(S, cyl, gold, [x * 7.6, 0.5, -0.6 + i * 2.4], [0.09, 1, 0.09]); part(S, ball, gold, [x * 7.6, 1.08, -0.6 + i * 2.4], 0.15); if (i < 3) part(S, cube, velvet[0]!, [x * 7.6, 0.86, 0.6 + i * 2.4], [0.11, 0.13, 2.4]); }
+      for (let i = 0; i < 4; i++) { part(T2, cyl, gold, [x * 7.6, 0.5, -0.6 + i * 2.4], [0.09, 1, 0.09]); part(T2, ball, gold, [x * 7.6, 1.08, -0.6 + i * 2.4], 0.15); if (i < 3) part(T2, cube, velvet[0]!, [x * 7.6, 0.86, 0.6 + i * 2.4], [0.11, 0.13, 2.4]); }
     });
+    // บันไดทอง ตราบนยอด เสาคู่นอก และกระดาษทองโปรย
+    [0, 1].forEach(i => part(T2, cube, i ? velvet[0]! : gold, [0, 0.14 + i * 0.2, -1.75 - i * 0.2], [12.6 - i * 0.7, 0.28 + i * 0.1, 0.5]));
+    part(T2, ball, gold, [0, 7.75, -1.8], [0.75, 0.75, 0.2]); part(T2, ball, '#fff3c4', [0, 7.75, -1.62], [0.42, 0.42, 0.1]); [-1, 1].forEach(x => { [1, 2, 3].forEach(i => part(T2, ball, gold, [x * (0.7 + i * 0.42), 7.72 - i * 0.07, -1.85], [0.36, 0.2 - i * 0.03, 0.12], [0, 0, x * 0.3])); part(T2, cyl, gold, [x * 5.75, 3.6, -2.05], [0.2, 7.2, 0.2]); });
+    for (let i = 0; i < 46; i++) { const m = part(T2, cube, new THREE.MeshBasicMaterial({ color: ['#ffd873', '#fff3c4', '#ff8fab'][i % 3] }), [((i * 37) % 130) / 10 - 6.5, 0, ((i * 53) % 34) / 10 - 1.7], [0.1, 0.02, 0.07]); m.castShadow = false; this.confetti.push(m); }
+    // กลาง ดูดี: ม่านกรมท่าเรียบ ขอบเงิน พรมน้ำเงิน ไฟเส้นแนวตั้ง
+    const silver = mat('#c9d3de', { metalness: 0.5, roughness: 0.35 }), navy = ['#1d3f73', '#163159'].map(c => mat(c, { roughness: 0.8 }));
+    part(T1, cube, '#24508f', [0, 0.012, 2.2], [15, 0.03, 8.4]); part(T1, cube, silver, [0, 0.01, 2.2], [15.3, 0.02, 8.7]); part(T1, cube, navy[1]!, [0, 3.6, -2.45], [17, 7.6, 0.2]); for (let i = 0; i < 14; i++) part(T1, cyl, navy[i % 2]!, [-7.8 + i * 1.2, 3.6, -2.4], [0.6, 7.4, 0.14]);
+    part(T1, cube, silver, [0, 7.45, -2.2], [17, 0.22, 0.4]); [-6.6, -5.3, 5.3, 6.6].forEach(x => { part(T1, cube, silver, [x, 3.6, -2.1], [0.34, 7.2, 0.2]); part(T1, cube, new THREE.MeshBasicMaterial({ color: '#dff3ff' }), [x, 3.6, -1.98], [0.12, 6.8, 0.04]).castShadow = false; });
+    // ง่าย ธรรมดา: ลานหน้าห้าง ฉากไวนิลสีครีม โครงเหล็ก ธงราว พรมเขียว
+    part(T0, cube, '#5aa27c', [0, 0.012, 2.2], [13.6, 0.03, 7.6]); part(T0, cube, '#f3e6c8', [0, 3.2, -2.45], [12.4, 6.6, 0.12]); [0, 1, 2, 3].forEach(i => part(T0, cube, ['#f7b267', '#8ecae6'][i % 2]!, [-4.65 + i * 3.1, 0.75, -2.37], [3.1, 1.5, 0.05]));
+    [-6.3, 6.3].forEach(x => { part(T0, cyl, '#9aa2ab', [x, 3.4, -2.3], [0.09, 6.8, 0.09]); part(T0, cube, '#7d858e', [x, 0.08, -2], [0.9, 0.16, 1]); }); part(T0, cyl, '#9aa2ab', [0, 6.75, -2.3], [0.08, 12.7, 0.08], [0, 0, Math.PI / 2]);
+    for (let i = 0; i < 16; i++) part(T0, cone, ['#e2342f', '#ffc929', '#3aa0d8', '#4fae5b'][i % 4]!, [-6 + i * 0.8, 6.35 - Math.sin((i % 8) / 7 * Math.PI) * 0.35, -2.34], [0.24, 0.5, 0.04], [Math.PI, 0, 0]);
     // สปอตไลต์แต่งเวที ส่ายช้าๆ ไม่เกี่ยวกับคะแนน
     ['#ff5fa8', '#5fd8ff', '#ffe27a', '#c58bff'].forEach((color, i) => {
       const g = new THREE.Group(), glow = new THREE.MeshBasicMaterial({ color, transparent: true, opacity: 0.13, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide }); g.position.set([-5.6, -2.9, 2.9, 5.6][i]!, 7.3, -1.7);
       const cone = part(g, new THREE.CylinderGeometry(0.16, 1.15, 7.4, 24, 1, true), glow, [0, -3.7, 0]); cone.castShadow = cone.receiveShadow = false; part(g, cyl, '#17131f', [0, 0.12, 0], [0.3, 0.4, 0.3]); part(g, ball, new THREE.MeshBasicMaterial({ color }), [0, -0.1, 0], 0.2).castShadow = false;
       this.beams.push(g); S.add(g);
     });
-    const name = board(BACKDROP.title, 7, 1.7, '#14090d', '#ffd873', '#d9a93a'); name.position.set(0, 5.95, -2.05); const sub = board(BACKDROP.sub, 5.6, 0.7, '#d9a93a', '#2a0d12', '#2a0d12'); sub.position.set(0, 4.6, -2.05); this.name = new THREE.Group(); this.name.add(name, sub); S.add(this.name);
+    // เก้าอี้พลาสติกแดงของแก๊งป้า
+    this.chairs = [0, 1].map(() => { const c = new THREE.Group(); part(c, cube, '#e2342f', [0, 0.86, 0], [1, 0.1, 0.85]); [-1, 1].forEach(x => [-1, 1].forEach(z => part(c, cube, '#c2202f', [x * 0.4, 0.42, z * 0.32], [0.1, 0.84, 0.1]))); c.visible = false; S.add(c); return c; });
+    const ink = [['#fffdf6', '#d23b2f', '#3aa0d8', '#3aa0d8', '#fffdf6'], ['#0f2444', '#eaf6ff', '#c9d3de', '#c9d3de', '#12294d'], ['#14090d', '#ffd873', '#d9a93a', '#d9a93a', '#2a0d12']] as const; this.name = new THREE.Group(); S.add(this.name);
+    this.titles = BACKDROP.map((b, i) => { const [bg, fg, edge, bg2, fg2] = ink[i]!, g = new THREE.Group(), name = board(b.title, i === 2 ? 8.2 : 7, 1.7, bg, fg, edge), sub = board(b.sub, 5.6, 0.7, bg2, fg2, fg2); name.position.set(0, 5.95, i === 0 ? -2.25 : -2.05); sub.position.set(0, 4.6, i === 0 ? -2.25 : -2.05); g.add(name, sub); this.name.add(g); return g; });
     for (let i = 0; i < 13; i++) { const m = part(S, ball, new THREE.MeshBasicMaterial({ color: ['#ffd873', '#fff6dc'][i % 2] }), [-7.6 + i * 1.27, 0.2, -1.95], 0.11); m.castShadow = false; this.stars.push(m); }
     [-1, 1].forEach(s => { for (let i = 0; i < 5; i++) part(S, ball, ['#ff9ccc', '#ffc929', '#b98be0'][i % 3], [s * (6.6 + (i % 2) * 0.7), 0.6 + i * 1.05, -1.7], 0.62); part(S, cube, '#8d8896', [s * 7.6, 0.95, 3], [0.1, 0.12, 9]); for (let i = 0; i < 4; i++) part(S, cyl, '#8d8896', [s * 7.6, 0.48, -0.6 + i * 2.4], [0.06, 0.95, 0.06]); });
     // กรอบกล้องบนพื้น แคบลงเมื่อเข้าใกล้เลนส์
@@ -66,7 +83,7 @@ export class StageScene {
     part(this.tripod, cube, '#2a2d33', [0, 1.5, 0], [0.7, 0.5, 0.45]); part(this.tripod, cyl, '#6f7783', [0, 1.5, -0.32], [0.18, 0.3, 0.18], [Math.PI / 2, 0, 0]); [-0.35, 0, 0.35].forEach(x => part(this.tripod, cyl, '#17191c', [x, 0.7, Math.abs(x) - 0.1], [0.04, 1.5, 0.04], [0, 0, x * 0.7])); S.add(this.tripod);
     // ของในมือ
     const sg = fanBoard(FAN_SIGNS[0], this.portrait(), 2.3, 1.45); const phone = new THREE.Group(), zoom = new THREE.Group(); part(phone, cube, '#17191c', [0, 0, 0], [0.62, 1.05, 0.08]); part(phone, ball, '#6fc3f5', [-0.17, 0.36, 0.05], 0.08); part(zoom, cube, '#2a2d33', [0, 0, 0], [0.62, 0.42, 0.3]); part(zoom, cyl, '#f2f0ea', [0, 0, 0.6], [0.2, 0.95, 0.2], [Math.PI / 2, 0, 0]); part(zoom, cyl, '#17191c', [0, 0, 1.08], [0.24, 0.12, 0.24], [Math.PI / 2, 0, 0]); this.signs = { auntie: sg, auntie2: fanBoard('ป้าจอง\nคนนี้', this.portrait('duoB'), 2.1, 1.32), auntie3: fanBoard('แก๊งป้า\nมาแล้ว', this.portrait('band1'), 2.1, 1.32), phone, zoom };
-    (['me', 'auntie', 'auntie2', 'auntie3', 'staff', 'lens', 'bomb', ...DUO, ...BAND] as ActorId[]).forEach((id, i) => { const a = new Actor(id, i * 1.7 + 0.4); this.actors.set(id, a); S.add(a.root); a.root.visible = false; }); (['auntie', 'auntie2', 'auntie3'] as const).forEach(id => this.actors.get(id)!.root.add(this.signs[id])); this.actors.get('bomb')!.root.add(phone); this.actors.get('lens')!.root.add(zoom);
+    (['me', 'auntie', 'auntie2', 'auntie3', 'staff', 'lens', 'bomb', 'pal1', 'pal2', 'pal3', 'faint', ...DUO, ...BAND] as ActorId[]).forEach((id, i) => { const a = new Actor(id, i * 1.7 + 0.4); this.actors.set(id, a); S.add(a.root); a.root.visible = false; }); (['auntie', 'auntie2', 'auntie3'] as const).forEach(id => this.actors.get(id)!.root.add(this.signs[id])); this.actors.get('bomb')!.root.add(phone); this.actors.get('lens')!.root.add(zoom);
     // บัตรห้อยคอพี่ staff
     { const tag = new THREE.Group(), card = board('STAFF', 0.86, 0.5, '#fff7d6', '#c4222c', '#fff7d6'); card.position.set(0, 2.05, 0.82); tag.add(card); [-1, 1].forEach(s => part(tag, cube, '#1f5fd1', [s * 0.19, 2.58, 0.72], [0.07, 0.74, 0.04], [0, 0, s * 0.52])); this.actors.get('staff')!.root.add(tag); }
     this.guard = new Figure({ doll: 'guard' }, 3); this.guard.root.visible = false; S.add(this.guard.root);
@@ -84,7 +101,9 @@ export class StageScene {
     else { part(g, cyl, '#fffaf0', [0.95, 4.9, 0.4], [0.06, 0.5, 0.06]); part(g, cyl, new THREE.MeshBasicMaterial({ color: ['#ff5fa8', '#b06cff', '#ffd447'][i % 3] }), [0.95, 5.5, 0.4], [0.13, 0.85, 0.13]); } f.root.add(g); return g;
   }
 
-  setView(v: View) { this.view = v; if (v.name === 'sprint') { this.run = TRACK; const m = this.actors.get('me')!; m.root.position.set(TRACK, 0, 1); m.fig.fresh = true; } if (v.name === 'play') this.actors.forEach(a => { a.fig.fresh = true; }); requestAnimationFrame(() => this.measure()); this.measure(); }
+  /** แต่งเวทีตามด่าน 0 ธรรมดา 1 ดูดี 2 แกรนด์ */
+  private dress(tier: number) { this.tier = tier; this.decor.forEach((g, i) => { g.visible = i === tier; }); this.titles.forEach((g, i) => { g.visible = i === tier; }); this.beams.forEach((g, i) => { g.visible = tier === 2 || (tier === 1 && (i === 1 || i === 2)); }); }
+  setView(v: View) { this.view = v; if (v.name === 'start') this.dress(2); if (v.name === 'play') this.dress(v.game.level); if (v.name === 'sprint') { this.run = TRACK; const m = this.actors.get('me')!; m.root.position.set(TRACK, 0, 1); m.fig.fresh = true; } if (v.name === 'play') this.actors.forEach(a => { a.fig.fresh = true; }); requestAnimationFrame(() => this.measure()); this.measure(); }
   /** แขนเราพุ่งออกไปตอนผลัก */
   shove(dir: number) { this.push = 0.28; this.pushAt = dir; }
 
@@ -113,9 +132,11 @@ export class StageScene {
 
   private draw(dt: number) {
     const { view: v, t } = this, lensAt = V(0, 3.4, 13); this.seen.clear(); const sprint = v.name === 'sprint', game = v.name === 'play' ? v.game : null;
-    this.guide.visible = !!game && game.phase === 'count'; this.arrow.visible = !!game; this.tripod.visible = !!game; this.cone.visible = this.pool.visible = !!game && game.mode() === 'group'; this.guard.root.visible = false; this.heart.visible = false; this.signs.auntie.visible = !sprint; this.name.visible = !!game;
+    this.guide.visible = !!game && game.phase === 'count'; this.arrow.visible = !!game; this.tripod.visible = !!game; this.cone.visible = this.pool.visible = !!game && game.mode() === 'group'; this.guard.root.visible = false; this.heart.visible = false; for (const c of this.chairs) c.visible = false; this.signs.auntie.visible = !sprint; this.name.visible = !!game;
     this.side.forEach(({ f, x, z }, i) => { f.root.visible = !sprint; if (!sprint) f.update(dt, t, { x, z, y: Math.abs(Math.sin(t * 5 + i)) * 0.2, turn: x < 0 ? 0.7 : -0.7, wave: i % 3 !== 0, open: 0.8, look: V(0, 3, 0) }); }); this.crowd.forEach(c => { c.f.root.visible = sprint; }); this.tiles.forEach(m => { m.visible = sprint; });
     this.beams.forEach((g, i) => { g.rotation.z = Math.sin(t * 0.8 + i * 1.9) * 0.34; g.rotation.x = -0.12 + Math.sin(t * 0.6 + i) * 0.1; });
+    const look = sprint ? ['#2b2026', '#1c1018'] : [['#b9966b', '#9fd0ea'], ['#39434f', '#101a2b'], ['#2b2026', '#1c1018']][this.tier]!; (this.ground.material as THREE.MeshStandardMaterial).color.set(look[0]!); (this.s.background as THREE.Color).set(look[1]!);
+    if (this.tier === 2) this.confetti.forEach((m, i) => { m.position.y = 7.4 - ((t * (0.7 + (i % 5) * 0.12) + i * 0.77) % 7.4); m.rotation.set(t * 2 + i, i, t * 1.4 + i); });
     this.stars.forEach((m, i) => { m.scale.setScalar(0.09 + 0.05 * Math.max(0, Math.sin(t * 5 + i * 1.3))); }); this.ground.position.x = this.sun.target.position.x = sprint ? this.run : 0; this.sun.position.x = (sprint ? this.run : 0) - 4;
     if (sprint) this.drawSprint(dt, v.sprint); else if (game) this.drawGame(dt, game, lensAt); else if (v.name === 'result') this.drawResult(dt, v.mood);
     else {
@@ -136,11 +157,11 @@ export class StageScene {
   }
 
   private drawGame(dt: number, g: Game, lens: THREE.Vector3) {
-    const { t } = this, mode = g.mode(), me = g.me, snap = g.phase !== 'count', shot = snap ? g.shots.at(-1)! : null, ready = snap || g.left < 1.2, ids = mode === 'duo' ? (g.swapped ? [DUO[1], DUO[0]] : DUO) : BAND, moving = Math.abs(g.to - g.c) > 0.05; lens = V(g.c, 3.4, 12);
+    const { t } = this, mode = g.mode(), me = g.me, snap = g.phase !== 'count', shot = snap ? g.shots.at(-1)! : null, ready = snap || g.left < 1.2, spots = g.stars(), ids = spots.length > 2 ? BAND : spots.length === 2 && g.swapped ? [DUO[1], DUO[0]] : DUO, moving = Math.abs(g.to - g.c) > 0.05; lens = V(g.c, 3.4, 12);
     const looks: [Cell, Partial<Pose>][] = mode === 'duo' ? [['heart', { hands: [0, 3.1, 1.05], open: 0.4 }], ['peace', { pole: true, open: 0.4 }], ['cool', { hands: [0, 2.3, 0.8], lean: -0.08 }]] : [['point', { pole: true, open: 0.6 }], ['spot', { wave: true, open: 0.8 }], ['laugh', { hands: [0, 2.4, 0.9], open: 1 }]];
-    STAR_AT[mode].forEach((o, i) => { const [cell, pose] = looks[(g.round + (mode === 'group' ? i : 0)) % looks.length], shocked = shot && (shot.penalty || shot.fault === 'hidden');
+    spots.forEach((x, i) => { const [cell, pose] = looks[(g.round + (spots.length > 2 ? i : 0)) % looks.length], shocked = shot && (shot.penalty || shot.fault === 'hidden');
       const c: Cell = moving ? (g.to < g.c ? (mode === 'duo' ? 'left' : 'leanL') : mode === 'duo' ? 'right' : 'leanR') : shocked && mode === 'duo' ? 'shock' : ready ? (mode === 'duo' && g.round === 5 ? 'encore' : mode === 'group' && g.round === 6 ? 'end' : cell) : mode === 'duo' ? 'idle' : g.left > 3 ? 'line' : 'dance';
-      this.put(ids[i], dt, { x: g.c + o, z: 0, y: mode === 'group' && !ready ? Math.abs(Math.sin(t * 6 + i)) * 0.16 : 0, speed: 14, turn: moving ? Math.sign(g.to - g.c) * 0.8 : 0, look: ready ? lens : V(g.c + Math.sin(t + i) * 4, 3.2, 9), roll: mode === 'group' && !ready ? Math.sin(t * 6) * 0.1 : 0, ...(shocked ? { open: 1, mood: -0.8, hands: [0, 3.3, 0.7] as [number, number, number] } : ready ? pose : { wave: mode === 'duo' && i === 0 && g.left > 3.5 }) }, c); });
+      this.put(ids[i], dt, { x, z: 0, y: mode === 'group' && !ready ? Math.abs(Math.sin(t * 6 + i)) * 0.16 : 0, speed: 14, turn: moving ? Math.sign(g.to - g.c) * 0.8 : 0, look: ready ? lens : V(g.c + Math.sin(t + i) * 4, 3.2, 9), roll: mode === 'group' && !ready ? Math.sin(t * 6) * 0.1 : 0, ...(shocked ? { open: 1, mood: -0.8, hands: [0, 3.3, 0.7] as [number, number, number] } : ready ? pose : { wave: mode === 'duo' && i === 0 && g.left > 3.5 }) }, c); });
     // เรา
     const p = POSES[(me.pose + 4) % POSES.length], posing = me.posing > 0, run = Math.abs(me.dx) > 0.1; let pose: Partial<Pose> = { turn: me.dx * 1.1, lean: run ? 0.18 : 0, look: posing || !run ? lens : V(me.x + me.dx * 6, 3, me.z), mood: 0.2 }, cell: Cell = run ? (Math.sin(t * 16) > 0 ? 'run1' : 'run2') : 'pant';
     const big: [Cell, Partial<Pose>][] = [['peace', { squat: 0.5, stance: 0.42, hands: [0, 3.2, 0.8], spread: 1.15, open: 0.8 }], ['point', { squat: 0.3, stance: 0.55, hands: [1.5, 4.5, 0.5], spread: 0.45, roll: -0.2, open: 0.9 }], ['spot', { stance: 0.6, y: 0.3, hands: [0, 4.4, 0.5], spread: 1.9, open: 1 }]];
@@ -148,8 +169,19 @@ export class StageScene {
     if (this.push > 0) { pose = { hands: [this.pushAt * 1.3, 2.3, 0.8], roll: -this.pushAt * 0.28, turn: this.pushAt * 0.9, look: V(me.x + this.pushAt * 5, 3, me.z), mood: 1 }; cell = 'push'; } if (me.stun > 0) { pose = { roll: 0.4, dizzy: 1, open: 1 }; cell = 'knocked'; }
     this.put('me', dt, { x: me.x, z: me.z, speed: 40, ...pose }, cell); this.heart.visible = posing && !me.big && !!p.heart && this.push <= 0; const m = this.actors.get('me')!, top = m.fig.headY(); this.heart.position.set(me.x, (p.pose.hands?.[1] ?? 3) * 0.8 + 0.5, me.z + 0.95); this.heart.scale.setScalar(1.3 + Math.sin(t * 10) * 0.2);
     this.arrow.position.set(me.x, top + 0.75 + Math.sin(t * 6) * 0.1, me.z); this.arrow.visible = !posing;
-    for (const r of g.rivals) if (r.on) this.drawRival(dt, r, me, lens, !!shot);
+    this.pals = g.palsOn && !g.thanked; for (const r of g.rivals) if (r.on) this.drawRival(dt, r, me, lens, !!shot);
     const h = g.hazard; if (h?.kind === 'guard' && h.on) { this.guard.root.visible = true; this.guard.update(dt, t, { x: h.x, z: h.z, speed: 60, turn: h.dir * 1.3, look: V(h.x + h.dir * 5, 3, h.z), hands: [0, 2.6, 1], mood: 0.8 }); }
+    // เก้าอี้: ยืนอยู่บนเมื่อถึงที่ หิ้วไว้ข้างตัวตอนเดิน ผลักแล้วล้ม
+    (['auntie2', 'auntie3'] as const).forEach((id, i) => { const r = g.rivals.find(v => v.id === id)!, c = this.chairs[i]!; if (r.on && r.chair) { c.visible = true; c.rotation.z = 0; c.position.set(r.x + (r.up ? 0 : 0.75), r.up ? 0 : 0.7, r.z); } else if (r.on && r.stun > 0 && c.position.x > -90) { c.visible = true; c.rotation.z = Math.PI / 2; c.position.y = 0.5; } else c.position.x = -99; });
+    // เพื่อนติ่งวิ่งเข้ามาโพสหมู่รอบตัวเรา
+    this.palT = g.palsOn ? this.palT + dt : 0;
+    if (g.palsOn) { const far = 7 * Math.max(0, 1 - this.palT / 0.55) ** 2, on = far < 0.1, z = Math.max(0.9, me.z);
+      this.put('pal1', dt, { x: me.x - 1.05 - far, z, speed: 40, look: lens, turn: on ? 0.2 : 1.2, open: 1, mood: 1, ...(on ? { squat: 0.5, stance: 0.4, hands: [0, 3.1, 0.8], spread: 1.1 } : {}) }, on ? 'peace' : 'run1');
+      this.put('pal2', dt, { x: me.x + 1.05 + far, z, speed: 40, look: lens, turn: on ? -0.2 : -1.2, open: 1, mood: 1, ...(on ? { squat: 0.35, stance: 0.5, hands: [0, 4.2, 0.5], spread: 1.4, roll: -0.15 } : {}) }, on ? 'smile' : 'run2');
+      this.put('pal3', dt, { x: me.x + far, z: z - 0.75, y: on ? 0.5 + Math.abs(Math.sin(t * 7)) * 0.25 : 0, speed: 40, look: lens, open: 1, mood: 1, ...(on ? { hands: [0, 5, 0.3], spread: 1.7 } : {}) }, on ? 'smile' : 'run1'); }
+    // แฟนคลับเป็นลม แล้วพี่ staff มาลากออก
+    const f = g.faint; if (f) { this.put('faint', dt, { x: f.x, z: f.z, speed: 40, ...(f.down ? { y: 0.55, roll: -f.side * 1.5, dizzy: 1, open: 0.8, mood: -1 } : { roll: Math.sin(t * 7) * 0.16, hands: [0, 3.3, 0.6], dizzy: 1, mood: -0.6 }) }, f.down ? 'knocked' : 'pant');
+      if (f.helped && !g.rivals.some(r => r.id === 'staff' && r.on)) this.put('staff', dt, { x: f.x + f.side * 1.4, z: f.z - 0.3, speed: 40, turn: f.side * 1.3, lean: 0.25, hands: [0, 2.4, 1.1], open: 0.8 }, 'run1'); }
     // กรอบ จุดยืน ลำแสง กล้อง
     const half = HALF[mode]; this.guide.position.x = g.c; this.zone.scale.x = this.edge.scale.x = half; this.spot.visible = mode === 'duo'; this.spot.scale.setScalar(1 + Math.sin(t * 7) * 0.12); this.cone.position.x = this.pool.position.x = g.beam; this.tripod.position.set(g.c, 0, 6.7);
     // จอตั้ง: ซูมเข้าแล้วแพนตามเฟรม คนจะได้ตัวใหญ่
@@ -158,7 +190,9 @@ export class StageScene {
 
   private drawRival(dt: number, r: Rival, me: { x: number; z: number }, lens: THREE.Vector3, snap: boolean) {
     const { t } = this, out = r.stun > 0, fly = Math.min(1, Math.abs(r.vx) / 9), base: Pose = { x: r.x, z: r.z, y: out ? fly * 0.9 : 0, speed: 40 }, hit: Partial<Pose> = { roll: -Math.sign(r.vx || 1) * (0.3 + fly * 0.7), dizzy: 1, open: 1, mood: -1, wave: true };
+    if (r.chair && r.up) base.y = 0.9;
     if (r.id === 'auntie' || r.id === 'auntie2' || r.id === 'auntie3') { this.put(r.id, dt, { ...base, look: lens, hands: [0, r.up ? 3.15 : 2.05, 1.05], mood: 0.9, open: snap ? 1 : 0.2, lean: r.up ? 0 : 0.15, ...(out && hit) }, out ? 'knocked' : snap ? 'shock' : r.up ? 'sign' : 'lean'); this.hold(this.signs[r.id], out ? 0 : r.up ? 1 : 0.35); }
+    else if (r.id === 'staff' && r.stun > 50 && !this.pals) { this.put('staff', dt, { ...base, look: lens, wave: true, open: 0.8, mood: 1 }, 'smile'); } // ขอบคุณแล้ว ยืนโบกมือ
     else if (r.id === 'staff') { this.put('staff', dt, { ...base, look: V(me.x, 3, me.z), hands: [0, 3.2, 1.2], open: 1, mood: 1, ...(out && hit) }, out ? 'knocked' : 'push'); }
     else if (r.id === 'lens') { this.put('lens', dt, { ...base, look: r.up || snap ? lens : V(me.x, 3, me.z), hands: [0, 2.8, 0.95], open: r.up ? 0.8 : 0.1, mood: 0.5, ...(out && hit) }, out ? 'knocked' : r.up ? 'peace' : 'camera'); const z = this.signs.zoom; z.visible = !out; z.position.set(0, 2.8, 1.1); }
     else { this.put('bomb', dt, { ...base, look: lens, pole: true, roll: r.up ? -0.2 : 0, open: r.up ? 1 : 0.2, ...(out && hit) }, out ? 'knocked' : 'camera'); const p = this.signs.phone; p.visible = !out; p.position.set(1, 3.95, 0.6); p.rotation.z = -0.15 + Math.sin(t * 8) * 0.1; }
@@ -174,10 +208,19 @@ export class StageScene {
     const half = HALF[g.mode()] * 1.12, c = this.lens, high = half * h / w; c.aspect = w / h; c.fov = THREE.MathUtils.radToDeg(2 * Math.atan(high / LENS)); c.position.set(g.c, Math.max(2.3, high - 0.35), LENS); c.lookAt(g.c, Math.max(2.3, high - 0.35), 0); c.updateProjectionMatrix();
     this.draw(0); const hide = [this.guide, this.arrow, this.tripod].map(o => [o, o.visible] as const); hide.forEach(([o]) => { o.visible = false; }); const cv = this.shoot(c, w, h); hide.forEach(([o, on]) => { o.visible = on; }); return cv;
   }
-  /** เปลี่ยนสีชุดเรา: สร้างตุ๊กตาใหม่ทั้งตัว */
-  wear(color: string) {
-    if (outfit.color === color) return; outfit.color = color;
+  /** เปลี่ยนชุดเรา: สร้างตุ๊กตาใหม่ทั้งตัว */
+  wear(id: OutfitId) {
+    if (wearNext(id) === id) return;
     const old = this.actors.get('me')!, a = new Actor('me', 0.4); a.root.visible = old.root.visible; a.root.position.copy(old.root.position); this.s.remove(old.root); this.s.add(a.root); this.actors.set('me', a);
+  }
+  /** รูปลองชุดเต็มตัวทุกแบบ ไว้ในร้านแลกชุด ถ่ายครั้งเดียว */
+  private racks?: string[];
+  racksOf(ids: readonly OutfitId[]) {
+    return this.racks ??= ids.map(id => {
+      const was = wearNext(id), s = new THREE.Scene(), me = new Actor('me', 1), sun = new THREE.DirectionalLight(0xffffff, 1.6), cam = new THREE.PerspectiveCamera(18, 0.75, 0.1, 50); wearNext(was); s.background = new THREE.Color('#fff1d6'); sun.position.set(-3, 6, 7); s.add(new THREE.HemisphereLight(0xffffff, 0xb09a90, 2.2), sun, me.root);
+      for (let i = 0; i < 30; i++) me.update(0.04, i * 0.04, { x: 0, z: 0, turn: 0.25, look: V(0, 3.2, 10), open: 0.25, mood: -0.15, speed: 40 }, 'idle');
+      cam.position.set(0, 2.5, 13.5); cam.lookAt(0, 2.12, 0); return this.shoot(cam, 210, 280, s).toDataURL('image/jpeg', 0.85);
+    });
   }
   /** รูปเมนติดป้ายป้า ถ่ายจากตุ๊กตาดาราตัวจริงในเกม */
   portrait(who: ActorId = 'duoA') {

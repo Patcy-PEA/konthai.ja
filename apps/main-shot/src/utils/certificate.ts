@@ -13,7 +13,7 @@ export async function drawCertificate(o: CertInfo) {
   // กระดาษ ลายน้ำรัศมี กรอบทองซ้อนสามชั้น กรอบเหลือง
   c.fillStyle = '#fffaf0'; c.fillRect(0, 0, W, H); c.save(); c.translate(W / 2, 620); c.strokeStyle = '#ffc92926'; c.lineWidth = 14; for (let i = 0; i < 48; i++) { c.rotate(Math.PI / 24); c.beginPath(); c.moveTo(0, 150); c.lineTo(0, 1100); c.stroke(); } c.restore();
   c.strokeStyle = '#ffc929'; c.lineWidth = 26; c.strokeRect(13, 13, W - 26, H - 26); c.strokeStyle = GOLD; c.lineWidth = 8; c.strokeRect(40, 40, W - 80, H - 80); c.lineWidth = 3; c.strokeRect(54, 54, W - 108, H - 108);
-  mid('ใบประกาศเกียรติคุณสายติ่ง', 234, 800, 82, VIOLET); mid('ให้ไว้เพื่อแสดงว่า', 290, 500, 34);
+  mid('ใบประกาศเกียรติคุณสายติ่ง', 182, 800, 82, VIOLET); mid('ให้ไว้เพื่อแสดงว่า', 262, 500, 34);
   mid(o.name, 372, 800, 56, INK, 760); c.strokeStyle = GOLD; c.lineWidth = 4; c.setLineDash([4, 8]); c.beginPath(); c.moveTo(190, 394); c.lineTo(W - 190, 394); c.stroke(); c.setLineDash([]);
   mid('ได้เบียดป้าจนได้ฉายา', 440, 500, 34); mid(o.title, 518, 800, 56, RED); mid(o.line, 574, 500, 36);
   // โพลารอยด์เอียงๆ กับหน้าเรา

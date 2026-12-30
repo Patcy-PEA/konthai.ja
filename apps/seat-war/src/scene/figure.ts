@@ -97,7 +97,7 @@ LOOK.gossip2 = { ...LOOK.gossip, skin: '#e3b48f', cloth: () => mat('#f2a7c3'), f
 
 /** ย่อทุกคนเท่ากัน เล็กลง = ใส่เบาะและคนได้มากขึ้น */
 const BODY = 0.8;
-const PANTS: Record<string, string> = { fangirl: '#17161c', student: '#1f2c52', uni: '#22262e', streamer: '#5f7fae', genz: '#c9b48a', office: '#2b2f3a', farang: '#d0643c', nurse: '#5fb8b4', engineer: '#3f5f8f', creator: '#f0e6d8', gossip: '#7a4a7f', grandma: '#5c3f7d', kid: '#2f5fa8', mom: '#46608a', vendor: '#7a3b2a', bully: '#171215', boss: '#2b1a22', guard: '#24365e', lung: '#4a4a50', uncle: '#7c6a4d', runner: '#17191c', superstar: '#f7f4fb' };
+export const PANTS: Record<string, string> = { fangirl: '#17161c', student: '#1f2c52', uni: '#22262e', streamer: '#5f7fae', genz: '#c9b48a', office: '#2b2f3a', farang: '#d0643c', nurse: '#5fb8b4', engineer: '#3f5f8f', creator: '#f0e6d8', gossip: '#7a4a7f', grandma: '#5c3f7d', kid: '#2f5fa8', mom: '#46608a', vendor: '#7a3b2a', bully: '#171215', boss: '#2b1a22', guard: '#24365e', lung: '#4a4a50', uncle: '#7c6a4d', runner: '#17191c', superstar: '#f7f4fb' };
 
 export interface Pose {
   x: number; y?: number; z: number; turn?: number; sit?: boolean; speed?: number;

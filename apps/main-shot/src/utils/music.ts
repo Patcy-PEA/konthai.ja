@@ -4,15 +4,22 @@ import loops from '../assets/music/loops.json';
 import chill from '../assets/music/chill.m4a';
 import playA from '../assets/music/play-a.m4a';
 import sad from '../assets/music/sad.m4a';
+import jeju from '../assets/music/jeju.m4a';
+import playC from '../assets/music/play-c.m4a';
+import rain from '../assets/music/rain.m4a';
 import playB from '../assets/music/play-b.m4a';
 import sprint from '../assets/music/sprint.m4a';
 import win from '../assets/music/win.m4a';
 
-const SONGS = { chill, sprint, playA, playB, win, sad };
+const SONGS = { chill, sprint, playA, playB, playC, win, sad, jeju, rain };
 export type Song = keyof typeof SONGS;
-const FILES: Record<Song, keyof typeof loops> = { chill: 'chill', sprint: 'sprint', playA: 'play-a', playB: 'play-b', win: 'win', sad: 'sad' };
+const FILES: Record<Song, keyof typeof loops> = { chill: 'chill', sprint: 'sprint', playA: 'play-a', playB: 'play-b', playC: 'play-c', jeju: 'jeju', rain: 'rain', win: 'win', sad: 'sad' };
 /** ความดังเพลง และตอนหลบให้เสียงพูดหรือเสียงแชะ */
 const VOLUME = 0.42, LOW = 0.14, SKIP = 0.1;
+
+/** หน้าเริ่มกับระหว่างเล่นสุ่มจากกลุ่ม จะได้ไม่จำเจ */
+export const CALM: readonly Song[] = ['chill', 'jeju', 'rain'], PLAY: readonly Song[] = ['playA', 'playB', 'playC'];
+export const pickSong = (songs: readonly Song[]) => songs[Math.floor(Math.random() * songs.length)]!;
 
 const ready = new Map<Song, Promise<AudioBuffer>>();
 let want: Song | null = null, now: { song: Song; src: AudioBufferSourceNode; fade: GainNode } | null = null, level: GainNode | undefined, held = false, timer = 0;

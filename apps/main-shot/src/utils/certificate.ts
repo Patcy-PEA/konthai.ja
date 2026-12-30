@@ -1,6 +1,6 @@
 // ใบประกาศเกียรติคุณสายติ่ง วาดลง canvas ใช้ทั้งโชว์และดาวน์โหลด
 import { wrap } from '@seat/utils/card.ts';
-import { MAX_SCORE, SEAL, SIGNED } from '../data/gameData.ts';
+import { DUO_ROUNDS, GROUP_ROUNDS, MAX_SCORE, SEAL, SIGNED } from '../data/gameData.ts';
 
 export const CERT = { w: 1080, h: 1500 };
 const INK = '#17323b', VIOLET = '#5a2894', GOLD = '#c8921a', RED = '#d4141c';
@@ -10,10 +10,9 @@ export async function drawCertificate(o: CertInfo) {
   await Promise.all([document.fonts.load('800 80px Kanit', 'กA1'), document.fonts.load('500 40px Kanit', 'กA1')]);
   const { w: W, h: H } = CERT, cv = document.createElement('canvas'); cv.width = W; cv.height = H; const c = cv.getContext('2d')!, f = (w: number, z: number) => { c.font = `${w} ${z}px Kanit`; };
   const mid = (t: string, y: number, w: number, z: number, color = INK, max = W - 170, x = W / 2) => { do f(w, z--); while (c.measureText(t).width > max && z > 18); c.fillStyle = color; c.textAlign = 'center'; c.fillText(t, x, y); };
-  // กระดาษ ลายน้ำรัศมี กรอบทองซ้อนสามชั้น มุมลายไทยแบบง่าย
+  // กระดาษ ลายน้ำรัศมี กรอบทองซ้อนสามชั้น กรอบเหลือง
   c.fillStyle = '#fffaf0'; c.fillRect(0, 0, W, H); c.save(); c.translate(W / 2, 620); c.strokeStyle = '#ffc92926'; c.lineWidth = 14; for (let i = 0; i < 48; i++) { c.rotate(Math.PI / 24); c.beginPath(); c.moveTo(0, 150); c.lineTo(0, 1100); c.stroke(); } c.restore();
-  c.strokeStyle = VIOLET; c.lineWidth = 26; c.strokeRect(13, 13, W - 26, H - 26); c.strokeStyle = GOLD; c.lineWidth = 8; c.strokeRect(40, 40, W - 80, H - 80); c.lineWidth = 3; c.strokeRect(54, 54, W - 108, H - 108);
-  for (const [x, y, sx, sy] of [[40, 40, 1, 1], [W - 40, 40, -1, 1], [40, H - 40, 1, -1], [W - 40, H - 40, -1, -1]]) { c.save(); c.translate(x, y); c.scale(sx, sy); c.fillStyle = VIOLET; c.beginPath(); c.moveTo(0, 0); c.lineTo(120, 0); c.quadraticCurveTo(52, 22, 46, 46); c.quadraticCurveTo(22, 52, 0, 120); c.fill(); c.strokeStyle = GOLD; c.lineWidth = 5; for (const r of [26, 46]) { c.beginPath(); c.arc(62, 62, r, Math.PI, Math.PI * 1.9); c.stroke(); } c.fillStyle = GOLD; c.beginPath(); c.arc(62, 62, 11, 0, 7); c.fill(); c.restore(); }
+  c.strokeStyle = '#ffc929'; c.lineWidth = 26; c.strokeRect(13, 13, W - 26, H - 26); c.strokeStyle = GOLD; c.lineWidth = 8; c.strokeRect(40, 40, W - 80, H - 80); c.lineWidth = 3; c.strokeRect(54, 54, W - 108, H - 108);
   mid('ใบประกาศเกียรติคุณสายติ่ง', 234, 800, 82, VIOLET); mid('ให้ไว้เพื่อแสดงว่า', 290, 500, 34);
   mid(o.name, 372, 800, 56, INK, 760); c.strokeStyle = GOLD; c.lineWidth = 4; c.setLineDash([4, 8]); c.beginPath(); c.moveTo(190, 394); c.lineTo(W - 190, 394); c.stroke(); c.setLineDash([]);
   mid('ได้เบียดป้าจนได้ฉายา', 440, 500, 34); mid(o.title, 518, 800, 56, RED); mid(o.line, 574, 500, 36);
@@ -23,7 +22,7 @@ export async function drawCertificate(o: CertInfo) {
   c.save(); c.beginPath(); c.arc(878, 760, 118, 0, 7); c.clip(); c.drawImage(o.face, 760, 642, 236, 236); c.restore(); c.strokeStyle = GOLD; c.lineWidth = 10; c.beginPath(); c.arc(878, 760, 118, 0, 7); c.stroke(); mid('สีหน้าเจ้าตัว', 922, 500, 28, INK, 230, 878);
   // คะแนนกับสถิติ
   const box = (x: number, w: number, a: string, b: string, bg: string, fg = INK) => { c.fillStyle = bg; c.beginPath(); c.roundRect(x, 1080, w, 138, 22); c.fill(); c.strokeStyle = INK; c.lineWidth = 6; c.stroke(); mid(b, 1162, 800, 70, fg, w - 30, x + w / 2); mid(a, 1200, 500, 29, fg, w - 24, x + w / 2); };
-  box(84, 292, o.record ? 'คะแนน สถิติใหม่!' : 'คะแนนรวม', `${o.score}/${MAX_SCORE}`, '#ffc929'); box(394, 292, 'ประกบคู่สำเร็จ', `${o.duo}/5 รอบ`, '#fff'); box(704, 292, 'ติดเฟรมวงเต็ม', `${o.group}/2 รอบ`, VIOLET, '#fffaf0');
+  box(84, 292, o.record ? 'คะแนน สถิติใหม่!' : 'คะแนนรวม', `${o.score}/${MAX_SCORE}`, '#ffc929'); box(394, 292, 'ประกบคู่สำเร็จ', `${o.duo}/${DUO_ROUNDS} รอบ`, '#fff'); box(704, 292, 'ติดเฟรมวงเต็ม', `${o.group}/${GROUP_ROUNDS} รอบ`, VIOLET, '#fffaf0');
   // ลายเซ็นกับตราประทับ
   c.save(); c.strokeStyle = '#1546b0'; c.lineWidth = 6; c.lineCap = 'round'; c.beginPath(); c.moveTo(150, 1322); c.bezierCurveTo(190, 1240, 215, 1390, 250, 1300); c.bezierCurveTo(275, 1250, 285, 1370, 330, 1305); c.bezierCurveTo(360, 1268, 372, 1352, 420, 1300); c.lineTo(500, 1286); c.stroke(); c.restore();
   c.fillStyle = INK; c.fillRect(120, 1348, 420, 3); mid(SIGNED, 1394, 800, 26, INK, 420, 330); mid('(เซ็นแทนเมน เมนไม่ว่าง)', 1430, 500, 22, INK, 420, 330);

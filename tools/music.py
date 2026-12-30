@@ -10,6 +10,9 @@ TRACKS = {
     'play-a': ('kulakovka-modern-kpop-308489', 15.5, 62),
     'play-b': ('jonasblakewood-dance-pop-dance-pop-music-573476', 14, 62),
     'sad': ('alexgrohl-sad-story-629163', 0, 58),
+    'jeju': ('ultrafi-jeju-sunrise-uplifting-k-pop-lofi-background-476577', 4, 52),
+    'rain': ('ultrafi-gangnam-rain-relaxing-k-pop-ambient-vibes-476584', 4, 52),
+    'play-c': ('softbee-40-soft-bee-korea-empty-dance-korean-318568', 8, 60),
     'chill': ('ultrafi-han-river-nights-ambient-k-pop-study-music-476579', 4, 56),
 }
 src, out = pathlib.Path(sys.argv[1]).expanduser(), pathlib.Path(__file__).resolve().parent.parent / 'apps/main-shot/src/assets/music'

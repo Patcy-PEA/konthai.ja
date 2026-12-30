@@ -97,7 +97,7 @@ LOOK.gossip2 = { ...LOOK.gossip, skin: '#e3b48f', cloth: () => mat('#f2a7c3'), f
 
 /** ย่อทุกคนเท่ากัน เล็กลง = ใส่เบาะและคนได้มากขึ้น */
 const BODY = 0.8;
-const PANTS: Record<string, string> = { student: '#1f2c52', uni: '#22262e', streamer: '#5f7fae', genz: '#c9b48a', office: '#2b2f3a', farang: '#d0643c', nurse: '#5fb8b4', engineer: '#3f5f8f', creator: '#f0e6d8', gossip: '#7a4a7f', grandma: '#5c3f7d', kid: '#2f5fa8', mom: '#46608a', vendor: '#7a3b2a', bully: '#171215', boss: '#2b1a22', guard: '#24365e', lung: '#4a4a50', uncle: '#7c6a4d', runner: '#17191c', superstar: '#f7f4fb' };
+const PANTS: Record<string, string> = { fangirl: '#17161c', student: '#1f2c52', uni: '#22262e', streamer: '#5f7fae', genz: '#c9b48a', office: '#2b2f3a', farang: '#d0643c', nurse: '#5fb8b4', engineer: '#3f5f8f', creator: '#f0e6d8', gossip: '#7a4a7f', grandma: '#5c3f7d', kid: '#2f5fa8', mom: '#46608a', vendor: '#7a3b2a', bully: '#171215', boss: '#2b1a22', guard: '#24365e', lung: '#4a4a50', uncle: '#7c6a4d', runner: '#17191c', superstar: '#f7f4fb' };
 
 export interface Pose {
   x: number; y?: number; z: number; turn?: number; sit?: boolean; speed?: number;
@@ -124,7 +124,7 @@ export class Figure {
     const p = this.person = new Person(who.doll, 0, 0, 2.15), pants = PANTS[who.doll] ?? '#33415c'; p.seed = seed; p.rest = (s, out) => out.set(s * 0.66 * p.fat, -0.2, 0.3); this.root.add(p.root);
     for (const s of [-1, 1]) {
       const hip = new THREE.Group(), knee = new THREE.Group(); hip.add(knee); knee.position.y = -0.78; this.root.add(hip); this.legs.push({ hip, knee, s });
-      part(hip, cube, pants, [0, -0.36, 0], [0.42, 0.95, 0.44]); part(knee, cube, pants, [0, -0.32, 0], [0.36, 0.72, 0.38]); const shoe = part(knee, cube, who.doll === 'student' ? '#fffdf6' : '#2a2326', [0, -0.74, 0.1], [0.38, 0.18, 0.62]); if (s > 0) this.shoe = shoe;
+      part(hip, cube, pants, [0, -0.36, 0], [0.42, 0.95, 0.44]); part(knee, cube, pants, [0, -0.32, 0], [0.36, 0.72, 0.38]); const shoe = part(knee, cube, who.doll === 'student' || who.doll === 'fangirl' ? '#fffdf6' : '#2a2326', [0, -0.74, 0.1], [0.38, 0.18, 0.62]); if (s > 0) this.shoe = shoe;
     }
     const ph = this.phone = new THREE.Group(); this.held = part(ph, cube, '#17191c', [0, 0, 0], [0.42, 0.72, 0.06]); this.root.add(ph); ph.rotation.x = -0.5;
     if (who.doll === 'crutch' || who.doll === 'grandma') { const c = this.crutch = new THREE.Group(); part(c, cyl, who.doll === 'crutch' ? '#c9ced2' : '#8a5a2e', [0, 1.15, 0], [0.06, 2.3, 0.06]); part(c, cube, '#4a2f1c', [0, 2.3, 0], [0.12, 0.12, 0.42]); this.root.add(c); }

@@ -11,16 +11,17 @@
   - รัน: `cd apps/seat-war && npm install && npm run dev` (http://localhost:5220) แก้เสร็จต้อง `npm run build` แล้ว commit `games/seat-war/` ด้วย
   - ลองให้บอตเล่น: เปิดเกมด้วย `?dev` กดเริ่ม แล้วโหลด `test/seat-drive.js`
 - `apps/main-shot/` ซอร์สของ อยากถ่ายรูปกับเมนเท่านั้น (ชุดเครื่องมือเดียวกัน) ส่วน `games/main-shot/` คือไฟล์ที่ build แล้ว
-  - `src/data/gameData.ts` คำแซว ฉายา ชื่อดาราสมมติ จังหวะ 7 รอบ (`ROUNDS`) และช่องใส่ sprite sheet (`SHEETS` บอกขนาดกริดกับลำดับช่อง ใส่ `src` แล้วรูปจะแทนตุ๊กตา 3D)
+  - `src/data/gameData.ts` คำแซว ฉายา ชื่อดาราสมมติ จังหวะ 8 รอบ (`ROUNDS`) และช่องใส่ sprite sheet (`SHEETS` บอกขนาดกริดกับลำดับช่อง ใส่ `src` แล้วรูปจะแทนตุ๊กตา 3D)
   - `src/game/engine.ts` กติกา การบัง และคะแนน, `src/game/roast.ts` เลือกคำแซว, `src/scene/` ฉาก 3D กับการถ่ายรูปจริงจากฉาก, `src/utils/certificate.ts` ใบประกาศ
   - ใช้ตุ๊กตา เสียง ปุ่ม และ CSS ร่วมกับ `apps/seat-war/src` (ชื่อย่อ `@seat`) แก้ไฟล์ร่วมแล้วต้อง build ทั้งสองเกม
   - รัน: `cd apps/main-shot && npm install && npm run dev` (http://localhost:5230) บอตเล่นผ่านหน้าจอ: เปิด `?dev` แล้วโหลด `test/shot-drive.js`
+  - ปุ่ม: WASD/ลูกศร เดิน · Space เบียด · E โพสท่า · Q ไม้ตาย (ผลักป้าครบ 3 ครั้งได้เพิ่ม) · F ขอบคุณ staff เมื่ออยู่ใกล้ (+1 รอบ 7–8) · Esc พัก
 - `npm run dev` เปิดที่ http://localhost:5210 และ `npm test` ทดสอบกติกากับความยาก
 - เปิดเกมด้วย `?dev` แล้วโหลด `test/drive.js` เพื่อให้บอตเล่นผ่านหน้าจอจริง
 
 ใช้ three.js (MIT) และฟอนต์ Kanit (OFL) เก็บไว้ในโปรเจกต์ เสียงหมาตัดจาก [Barking Dog Inside](https://bigsoundbank.com/barking-dog-inside-s0112.html) โดย Joseph SARDIN (CC0)
 
-เพลงในเกมอยากถ่ายรูปกับเมนเท่านั้น ตัดท่อนวนจากเพลงบน [Pixabay](https://pixabay.com/) (Pixabay Content License) โดยผู้ใช้ชื่อ ultrafi, kulakovka, jonasblakewood, music_for_videos และ alexgrohl สร้างใหม่ด้วย `python3 -I tools/music.py <โฟลเดอร์ mp3 ต้นฉบับ>` ซึ่งไม่ได้เก็บต้นฉบับไว้ใน repo
+เพลงในเกมอยากถ่ายรูปกับเมนเท่านั้น ตัดท่อนวนจากเพลงบน [Pixabay](https://pixabay.com/) (Pixabay Content License) โดยผู้ใช้ชื่อ ultrafi, kulakovka, jonasblakewood, music_for_videos, alexgrohl และ softbee สร้างใหม่ด้วย `python3 -I tools/music.py <โฟลเดอร์ mp3 ต้นฉบับ>` ซึ่งไม่ได้เก็บต้นฉบับไว้ใน repo
 
 ## เกมที่รอทำ
 

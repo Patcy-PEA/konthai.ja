@@ -3,19 +3,24 @@
 export const BRAND = { logo: 'konthai.ja', tagline: 'No subtitles needed.', title: ['อยากถ่ายรูปกับ', 'เมน', 'เท่านั้น!'] as const };
 export const HOW_TO: { icon: 'run' | 'push' | 'pose' | 'snap'; what: string; why: string }[] = [
   { icon: 'run', what: 'วิ่งเข้าเฟรม', why: 'แทรกกลางคู่ดารา' }, { icon: 'push', what: 'เบียดป้า', why: 'ป้าบัง ผลักเลย' },
-  { icon: 'pose', what: 'โพสท่า', why: 'ให้ทันชัตเตอร์' }, { icon: 'snap', what: 'แชะ!', why: '7 รูป 7 รอบ' },
+  { icon: 'pose', what: 'โพสท่า', why: 'ให้ทันชัตเตอร์' }, { icon: 'snap', what: 'แชะ!', why: '8 รูป 8 รอบ' },
 ];
 export const PAUSE_NOTE = 'เมนยืนยิ้มค้างรออยู่';
-export const HOW_NOTE = 'วงเต็มวิ่งตามไฟ · ป้าดื้อนักใช้ไม้ตาย';
+export const HOW_NOTE = 'ไล่ป้าเยอะได้ไม้ตายเพิ่ม · ขอบคุณ staff ได้โบนัส';
 /** ท่าไม้ตาย วนตามลำดับที่กด กวาดทุกคนที่บังออกจากเฟรม */
+/** ผลักป้ากระเด็นครบกี่ครั้งได้ไม้ตายเพิ่ม, ถือได้สูงสุด, ระยะขอบคุณ staff */
+export const SHOO_PER_ULT = 3, ULT_MAX = 3, THANK_REACH = 2.2;
+export const THANKS = ['ขอบคุณนะคะพี่ staff 🙏', 'พี่ทำงานเหนื่อยมากเลยค่ะ', 'ขอบคุณค่ะ พี่ใจดีที่สุด'];
+export const THANK_REPLY = ['เอ้า…แชะได้เลยน้อง', 'ปากหวาน พี่ให้ผ่าน', 'น่ารักแบบนี้พี่ไม่ไล่'];
 export const SPECIALS = ['ย่อชูสองนิ้ว สะท้านด้อม!', 'ชี้ฟ้าท้าป้า!', 'ปลาดาวบังป้า!'];
 
 // ---------- จังหวะและความยาก ----------
 export type Mode = 'duo' | 'group';
-/** 7 รอบ: c = จุดกลางเฟรมที่สุ่มได้ (ซ้าย กลาง ขวา), move = คู่ดาราย้ายฝั่งกลางรอบ, rivals = มากี่คน (ป้า, เลนส์ซูม, โฟโต้บอมบ์) */
-export const ROUNDS: { mode: Mode; time: number; move?: boolean; rivals: 1 | 2 | 3; hazard?: boolean }[] = [
+/** 8 รอบ: c = จุดกลางเฟรมที่สุ่มได้ (ซ้าย กลาง ขวา), move = คู่ดาราย้ายฝั่งกลางรอบ, rivals = มากี่คน (ป้า, เลนส์ซูม, โฟโต้บอมบ์) */
+export const ROUNDS: { mode: Mode; time: number; move?: boolean; rivals: 1 | 2 | 3; hazard?: boolean; /** ป้าเพิ่มอีกกี่คน */ gang?: 1 | 2; staff?: boolean }[] = [
   { mode: 'duo', time: 5, rivals: 1 }, { mode: 'duo', time: 5, rivals: 2 }, { mode: 'duo', time: 5, rivals: 3, move: true }, { mode: 'group', time: 5, rivals: 3 },
-  { mode: 'duo', time: 4.8, rivals: 3, hazard: true }, { mode: 'duo', time: 4.8, rivals: 3, move: true, hazard: true }, { mode: 'group', time: 4.5, rivals: 3, hazard: true },
+  { mode: 'duo', time: 4.8, rivals: 3, hazard: true }, { mode: 'duo', time: 4.8, rivals: 3, move: true, hazard: true, gang: 1 }, { mode: 'duo', time: 4.8, rivals: 3, hazard: true, staff: true },
+  { mode: 'group', time: 4.5, rivals: 3, hazard: true, gang: 2, staff: true },
 ];
 export const SPRINT_TIME = 5, SPRINT_TAPS = 26, SNAP_TIME = 1.7;
 /** บัฟวิ่งเต็มเกจในรอบแรก */
@@ -34,7 +39,7 @@ const duo: Sheet = { src: null, cols: 4, rows: 2, height: 4.3, cells: DUO }, ban
 /** 512×512 ต่อช่อง (ติ่ง 384×384) ดาราแยกไฟล์ละคน เพราะต้องเว้นช่องกลางให้เราแทรก */
 export const SHEETS = {
   duoA: { ...duo }, duoB: { ...duo }, band1: { ...band }, band2: { ...band }, band3: { ...band }, band4: { ...band },
-  auntie: { src: null, cols: 3, rows: 2, height: 4.2, cells: AUNTIE } as Sheet, me: { ...fan }, lens: { ...fan }, bomb: { ...fan },
+  auntie: { src: null, cols: 3, rows: 2, height: 4.2, cells: AUNTIE } as Sheet, auntie2: { src: null, cols: 3, rows: 2, height: 4.2, cells: AUNTIE } as Sheet, auntie3: { src: null, cols: 3, rows: 2, height: 4.2, cells: AUNTIE } as Sheet, staff: { ...fan }, me: { ...fan }, lens: { ...fan }, bomb: { ...fan },
 };
 export type ActorId = keyof typeof SHEETS;
 
@@ -84,26 +89,31 @@ export const DUO_ROASTS = {
 } as const;
 
 /** เราพูดตอนผลักสำเร็จ */
-export const PUSH_LINES: Record<'auntie' | 'lens' | 'bomb', readonly string[]> = {
-  auntie: ['ขอโทษนะครับป้า แต่คิวนี้หนูจองในใจ', 'ป้าครับ เมนหนู!', 'ขอทางหน่อยป้า 🙏'],
+export const PUSH_LINES: Record<'auntie' | 'lens' | 'bomb' | 'staff', readonly string[]> = {
+  staff: ['ขอแชะเดียวนะคะพี่!', 'หนูมีบัตรนะคะ!'],
+  auntie: ['ขอโทษนะคะป้า แต่คิวนี้หนูจองในใจ', 'ป้าคะ เมนหนู!', 'ขอทางหน่อยป้า 🙏'],
   lens: ['ซูมไกลๆ ไปเลย!', 'เลนส์ยาว ก็ถอยหน่อย', 'คิวนี้เต็มแล้ว ✋'],
   bomb: ['เฟรมนี้ไม่รับแขก!', 'เก็บมือถือ!', 'ไปบอมบ์รูปอื่น 💣'],
 };
 /** ป้าบ่นตอนโดนผลัก ออกเสียงเบาๆ เป็นบางประโยค */
 export const AUNTIE_GRUMBLES = ['เด็กสมัยนี้นะ!', 'ป้ามาตั้งแต่ตีห้า!', 'เบียดป้าทำไม!', 'ไม่มีใครสอนหรือไง!', 'เมนป้าเหมือนกันนะ!'];
 export const AUNTIE_IDLE = ['ป้าขอรูปเดียว 📸', 'หลบหน่อยลูก', 'ป้ายป้าใหญ่ไหม 😌'];
-export const RIVAL_LINES = { lens: ['ขอมุมนี้ 0.5 วิ!', 'แสงได้แล้ว!'], bomb: ['เย่! ติดด้วย ✌️', 'หนึ่ง สอง บอมบ์!'], guard: ['ชิดขวาครับ!', 'ห้ามวิ่งครับ!'] };
+/** ป้าแซวตอนเราโพสท่า */
+export const POSE_TEASE = ['ถ่ายรูปเก๋เว่อ!', 'ท่าปังเชียวนะหนู', 'โพสอย่างกับนางแบบ', 'สวยจนป้าหมั่นไส้', 'ท่านี้ป้าขอยืมนะ', 'เอาอีกๆ เก๋มาก', 'แม่คุณ ดาราหลบเลย', 'ชูสองนิ้วยุคไหนลูก'];
+export const RIVAL_LINES = { lens: ['ขอมุมนี้ 0.5 วิ!', 'แสงได้แล้ว!'], bomb: ['เย่! ติดด้วย ✌️', 'หนึ่ง สอง บอมบ์!'], staff: ['ถอยค่ะ!', 'เลยเส้นแล้วค่ะ!', 'บอกกี่รอบแล้วคะ!', 'ห้ามแช่ค่ะ!'], guard: ['ชิดขวาครับ!', 'ห้ามวิ่งครับ!'] };
 export const WHIFF = ['ผลักลม', 'ป้าไม่อยู่ตรงนั้น'];
 
-// ---------- ฉายา (คะแนนเต็ม 26: คู่ดารา 5 รอบ รอบละ 4, วงเต็ม 2 รอบ รอบละ 3) ----------
-export const MAX_SCORE = ROUNDS.reduce((n, r) => n + (r.mode === 'duo' ? 4 : 3), 0);
+// ---------- ฉายา (คะแนนเต็ม 32: คู่ดารา 6 รอบ รอบละ 4, วงเต็ม 2 รอบ รอบละ 3, ขอบคุณ staff 2 รอบ รอบละ 1) ----------
+export const DUO_ROUNDS = ROUNDS.filter(r => r.mode === 'duo').length, GROUP_ROUNDS = ROUNDS.length - DUO_ROUNDS;
+// +1 ต่อรอบที่มี staff ให้ขอบคุณ
+export const MAX_SCORE = ROUNDS.reduce((n, r) => n + (r.mode === 'duo' ? 4 : 3) + ('staff' in r && r.staff ? 1 : 0), 0);
 export const TITLES: { min: number; name: string; stamp: string; mood: 'proud' | 'happy' | 'meh' | 'cry'; lines: readonly string[] }[] = [
-  { min: 18, name: 'ตัวแม่แถวหน้า เจ้าของเฟรม', stamp: 'ติ่งของจริง', mood: 'proud', lines: ['เมนจำหน้าได้แล้ว การ์ดก็จำได้เหมือนกัน', 'ด้อมยกให้เป็นประธาน โดยไม่ได้สมัคร'] },
-  { min: 12, name: 'ติ่งสู้ชีวิตแต่ยังติดกล้อง', stamp: 'ผ่านแบบหอบ', mood: 'happy', lines: ['เงินเดือนออกวันเดียว หมดที่บูธการ์ดสุ่ม', 'เสียงหายแล้ว แต่รูปได้อยู่'] },
-  { min: 7, name: 'นักถ่ายติดขอบ (โฟกัสหลัง)', stamp: 'เกือบติด', mood: 'meh', lines: ['อยู่ในทุกรูป แต่ต้องวงแดงถึงจะเจอ', 'แฟนคลับตัวจริง ระยะไกล'] },
-  { min: -99, name: 'ผู้ประสบภัยจากป้ายไฟป้า', stamp: 'โดนครอป', mood: 'cry', lines: ['ขอไว้อาลัยแด่ค่าบัตร กับหัวเข่าสองข้าง', 'กลับบ้านไปพร้อมรูปป้า 7 ใบ'] },
+  { min: 21, name: 'ตัวแม่แถวหน้า เจ้าของเฟรม', stamp: 'ติ่งของจริง', mood: 'proud', lines: ['เมนจำหน้าได้แล้ว การ์ดก็จำได้เหมือนกัน', 'ด้อมยกให้เป็นประธาน โดยไม่ได้สมัคร'] },
+  { min: 17, name: 'ติ่งสู้ชีวิตแต่ยังติดกล้อง', stamp: 'ผ่านแบบหอบ', mood: 'happy', lines: ['เงินเดือนออกวันเดียว หมดที่บูธการ์ดสุ่ม', 'เสียงหายแล้ว แต่รูปได้อยู่'] },
+  { min: 10, name: 'นักถ่ายติดขอบ (โฟกัสหลัง)', stamp: 'เกือบติด', mood: 'meh', lines: ['อยู่ในทุกรูป แต่ต้องวงแดงถึงจะเจอ', 'แฟนคลับตัวจริง ระยะไกล'] },
+  { min: -99, name: 'ผู้ประสบภัยจากป้ายไฟป้า', stamp: 'โดนครอป', mood: 'cry', lines: ['ขอไว้อาลัยแด่ค่าบัตร กับหัวเข่าสองข้าง', 'กลับบ้านไปพร้อมรูปป้า 8 ใบ'] },
 ];
 export const titleFor = (score: number) => TITLES.find(t => score >= t.min)!;
 export const DEFAULT_NAME = 'ติ่งผู้กล้า', SIGNED = 'คณะกรรมการหน้าไหว้หลังหลอก', SEAL = 'ป้าเซ็น\nกำกับ';
 export const SHARE = (name: string, title: string, score: number, duo: number, group: number, url: string) =>
-  `อยากถ่ายรูปกับเมนเท่านั้น!\n${name} ได้ฉายา: ${title}\nคะแนน ${score}/${MAX_SCORE}\nประกบคู่สำเร็จ ${duo}/5 รอบ ติดเฟรมวงเต็ม ${group}/2 รอบ\nมาเบียดป้ากัน ${url}`;
+  `อยากถ่ายรูปกับเมนเท่านั้น!\n${name} ได้ฉายา: ${title}\nคะแนน ${score}/${MAX_SCORE}\nประกบคู่สำเร็จ ${duo}/${DUO_ROUNDS} รอบ ติดเฟรมวงเต็ม ${group}/${GROUP_ROUNDS} รอบ\nมาเบียดป้ากัน ${url}`;

@@ -1,7 +1,7 @@
 import { useCallback, useMemo, useRef, useState, useEffect } from 'react';
-import { HubLink } from '@seat/components/Corner.tsx';
+import { HubLink, MuteButton } from '@seat/components/Corner.tsx';
 import { saveCard } from '@seat/utils/card.ts';
-import { DEFAULT_NAME, SHARE, titleFor } from '../data/gameData.ts';
+import { DEFAULT_NAME, SHARE, TITLES, titleFor } from '../data/gameData.ts';
 import { bestShot, duoWins, groupWins } from '../game/engine.ts';
 import type { StageScene } from '../scene/stage.ts';
 import type { CertInfo } from '../utils/certificate.ts';
@@ -23,10 +23,11 @@ export function ResultScreen({ scene, result, record, onPlay }: { scene: StageSc
   const shown = name.trim() || DEFAULT_NAME, info = useMemo<CertInfo>(() => ({ ...fixed, name: shown, title: title.name, stamp: title.stamp, score, record, duo, group }), [fixed, shown, title, score, record, duo, group]);
   const got = useCallback((b: Blob) => { blob.current = b; setReady(true); }, []); 
   // แต้มถึงฉายาครึ่งบนนับว่าชนะ ได้เพลงแฮปปี้ ไม่ถึงได้เพลงเศร้า
-  useEffect(() => { const won = score >= 12; if (won) sfx.win(); else sfx.lose(); void playMusic(won ? 'win' : 'sad', won ? 1 : 2); }, [score]);
+  useEffect(() => { const won = score >= TITLES[1]!.min; if (won) sfx.win(); else sfx.lose(); void playMusic(won ? 'win' : 'sad', won ? 1 : 2); }, [score]);
   const tell = (t: string) => { setNote(t); setTimeout(() => setNote(n => (n === t ? '' : n)), 2200); };
   return (
     <div className="end cert-end">
+      <MuteButton className="float-mute right" />
       <CertificateCard info={info} onReady={got} />
       <div className="cert-side">
         <label className="cert-name">ชื่อบนใบประกาศ<input value={name} maxLength={24} placeholder={DEFAULT_NAME} onChange={e => { setName(e.target.value); localStorage.setItem(NAME_KEY, e.target.value); }} /></label>
@@ -36,7 +37,7 @@ export function ResultScreen({ scene, result, record, onPlay }: { scene: StageSc
           <button type="button" className="plain" onClick={async () => tell((await copy(SHARE(shown, title.name, score, duo, group, location.origin + location.pathname))) ? 'คัดลอกแล้ว' : 'คัดลอกไม่ได้')}>คัดลอกผลลัพธ์ไปแชร์</button>
         </div>
         <p className="cert-note" role="status">{note}</p>
-        <h2>ครบ 7 รูป</h2>
+        <h2>ครบ 8 รูป</h2>
         <ul className="shots">{snaps.map((s, i) => <Thumb key={i} snap={s} n={i + 1} />)}</ul>
         <HubLink />
       </div>

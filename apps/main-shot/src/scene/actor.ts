@@ -16,10 +16,21 @@ const idol = (hair: string, cloth: string, trim: string, skin = '#f3cdb0', style
   for (let i = 0; i < 7; i++) part(b, ball, trim, [-0.36 + (i * 0.29) % 0.75, 0.25 + (i * 0.37) % 0.8, 0.5], 0.045);
 } });
 Object.assign(LOOK, {
+  // ตัวเอก: สาวเก๋สายคอนเสิร์ต คาดผมกับเสื้อแขนยาวเขียวนีออน เกาะอกดำ กระเป๋าน้ำตาล
+  fangirl: { skin: '#f4cfb4', cloth: () => mat('#b8f23a', { roughness: 0.7 }), fat: 0.86, extra(h: THREE.Group, b: THREE.Group) {
+    const hair = '#4a2a20', band = '#b8f23a';
+    part(h, ball, hair, [0, 0.19, -0.1], [0.59, 0.52, 0.54]); part(h, ball, hair, [0, -0.35, -0.38], [0.52, 0.85, 0.24]);
+    [-1, 1].forEach(s => { part(h, ball, hair, [s * 0.49, -0.42, 0.04], [0.15, 0.74, 0.2]); part(h, ball, '#ff9fb0', [s * 0.31, -0.14, 0.43], [0.11, 0.065, 0.04]); part(h, ball, '#ffe27a', [s * 0.57, -0.24, 0.1], 0.065); });
+    part(h, new THREE.TorusGeometry(1, 0.09, 8, 28, Math.PI), band, [0, 0.14, 0.1], [0.6, 0.58, 0.9]); part(h, ball, '#d9506a', [0, -0.27, 0.515], [0.11, 0.045, 0.04]);
+    part(b, cyl, '#17161c', [0, 0.62, 0], [0.56, 0.56, 0.5]); part(b, cyl, '#f4cfb4', [0, 0.24, 0], [0.54, 0.22, 0.48]);
+    part(b, cube, '#a8672f', [0.06, 0.78, 0.53], [0.14, 1.15, 0.05], [-0.04, 0, -0.55]); part(b, cube, '#a8672f', [0.56, 0.3, 0.38], [0.34, 0.4, 0.22]); part(b, cube, '#ffd873', [0.56, 0.36, 0.5], [0.1, 0.07, 0.03]);
+    part(b, cube, '#e8ecf2', [-0.12, 0.93, 0.55], [0.05, 0.22, 0.03]); part(b, cube, '#e8ecf2', [-0.12, 0.96, 0.55], [0.15, 0.05, 0.03]);
+  } },
+  auntie3: { ...LOOK.auntie, cloth: () => mat('#e8761e') },
   duoA: idol('#dfe3ee', '#1d1b2c', '#ffc929'), duoB: idol('#f58fc0', '#fffaf0', '#b98be0', '#f7d6bd', 'bob'),
   band1: idol('#2b6fe0', '#6d35a8', '#ffc929', '#f0c7a6', 'spike'), band2: idol('#ffcf5c', '#6d35a8', '#ffc929', '#f6d3b8'), band3: idol('#17121a', '#6d35a8', '#ffc929', '#d9a27a', 'cap'), band4: idol('#ff6b5e', '#6d35a8', '#ffc929', '#f3cdb0', 'bob'),
 });
-const DOLL: Record<ActorId, { doll: string; scale?: number }> = { duoA: { doll: 'duoA', scale: 1.06 }, duoB: { doll: 'duoB' }, band1: { doll: 'band1' }, band2: { doll: 'band2', scale: 1.05 }, band3: { doll: 'band3', scale: 1.04 }, band4: { doll: 'band4' }, auntie: { doll: 'auntie', scale: 1.02 }, me: { doll: 'student' }, lens: { doll: 'genz', scale: 0.98 }, bomb: { doll: 'creator', scale: 0.98 } };
+const DOLL: Record<ActorId, { doll: string; scale?: number }> = { duoA: { doll: 'duoA', scale: 1.06 }, duoB: { doll: 'duoB' }, band1: { doll: 'band1' }, band2: { doll: 'band2', scale: 1.05 }, band3: { doll: 'band3', scale: 1.04 }, band4: { doll: 'band4' }, auntie: { doll: 'auntie', scale: 1.02 }, auntie2: { doll: 'auntie2', scale: 0.98 }, auntie3: { doll: 'auntie3', scale: 1.05 }, staff: { doll: 'office', scale: 1.04 }, me: { doll: 'fangirl' }, lens: { doll: 'genz', scale: 0.98 }, bomb: { doll: 'creator', scale: 0.98 } };
 
 export class Actor {
   root: THREE.Group; fig: Figure;

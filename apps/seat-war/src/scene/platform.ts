@@ -1,8 +1,8 @@
-// ชานชาลา: ฉากอ่านตั๋วก่อนขึ้นรถ แล้วแย่งกันเข้าประตู วางห่างจากโบกี้ในฉากเดียวกัน
+// ชานชาลา: ฉากอ่านตั๋ว ต่อแถวกั้นคนแซง แล้วเดินขึ้นรถตามคิว วางห่างจากโบกี้ในฉากเดียวกัน
 import * as THREE from 'three';
 import { mat } from '@dolls';
-import { EXTRAS, INTRO_AT, INTRO_EACH, INTRO_N, PLATFORM_SIGNS, POSTERS as PLATFORM_POSTERS, PRIORITY, RIDERS, type Character } from '../data/gameData.ts';
-import { BOARD, crowdAt, type Rush } from '../game/rush.ts';
+import { CHAMP_SAY, CUTTERS, EXTRAS, INTRO_AT, INTRO_END, PLATFORM_SIGNS, POSTERS as PLATFORM_POSTERS, PRIORITY, RIDERS, type Character } from '../data/gameData.ts';
+import { BOARD, progress, sideOf, SWAP, type Queue } from '../game/queue.ts';
 import { G, part, type Pose } from './figure.ts';
 
 export const PLATFORM_X = 80;
@@ -14,8 +14,9 @@ export function buildPlatform(scene: THREE.Object3D, label: Label) {
   const root = new THREE.Group(), train = new THREE.Group(), doors: THREE.Group[] = []; root.position.x = PLATFORM_X; scene.add(root); root.add(train);
   // พื้น เส้นเหลือง ราง ตึกไกลๆ
   part(root, G.cube, '#b9b3c6', [0, -0.15, 5.6], [50, 0.3, 15]); part(root, G.cube, '#e7b321', [0, 0.02, -1.1], [50, 0.04, 0.4]); part(root, G.cube, '#6b6480', [0, -1.6, -6], [50, 0.3, 9]);
-  part(root, G.cube, '#bfe3f2', [0, 8, -16], [70, 26, 0.2]).castShadow = false;
-  for (let i = 0; i < 13; i++) { const h = 4 + (i * 37) % 7; part(root, G.cube, ['#e3dcee', '#d3c9e4', '#f0dce7'][i % 3], [-27 + i * 4.5, h / 2 - 1.5, -14], [3.4, h, 1]).castShadow = false; }
+  const sky = new THREE.Group(); root.add(sky); // ซ่อนตอนกล้องถอยไปอยู่ฝั่งราง
+  part(sky, G.cube, '#bfe3f2', [0, 8, -16], [70, 26, 0.2]).castShadow = false;
+  for (let i = 0; i < 13; i++) { const h = 4 + (i * 37) % 7; part(sky, G.cube, ['#e3dcee', '#d3c9e4', '#f0dce7'][i % 3], [-27 + i * 4.5, h / 2 - 1.5, -14], [3.4, h, 1]).castShadow = false; }
   // เสาหลังคากับป้าย
   [-7.6, 7.6].forEach(x => part(root, G.cube, '#f7f4fb', [x, 4.500, 1], [0.7, 9, 0.7]));
   part(root, G.cube, '#6d35a8', [0, 9.25, 0.5], [8.6, 0.16, 0.2]);
@@ -36,63 +37,86 @@ export function buildPlatform(scene: THREE.Object3D, label: Label) {
   part(train, G.cube, '#8d93ab', [0, -0.1, -5], [36, 0.2, 5.6]); part(train, G.cube, '#fbf7ff', [0, 3.5, -7.6], [36, 7.4, 0.2]); part(train, G.cube, '#ff86b3', [0, 0.8, -7], [8, 0.4, 1.1]); part(train, G.cube, '#ff86b3', [0, 1.9, -7.4], [8, 2, 0.3]);
   part(train, G.cube, mat('#79bfe0', { roughness: 0.2 }), [0, 4.7, -7.48], [6, 2, 0.06]);
   return (t: number, boarding: boolean) => {
-    const k = clamp(t / BOARD.stop); train.visible = boarding && t > 0; train.position.x = -44 * (1 - k) ** 3;
+    const k = clamp(t / BOARD.stop); sky.visible = !boarding || t >= 0; train.visible = boarding && t > 0; train.position.x = -44 * (1 - k) ** 3;
     const open = clamp((t - BOARD.open) / 0.5); doors.forEach((d, i) => { d.position.x = (i ? 1 : -1) * 1.66 * open; });
   };
 }
 
-/** คนรอรถ: [ตัวละคร, ที่ยืน x, z] ช่องแรกคือตัวเต็งที่กล้องซูมหา */
-const x = (doll: string) => EXTRAS.find(e => e.doll === doll) ?? EXTRAS[0];
-const CROWD: [string, Character, number, number][] = [
-  ['p0', PRIORITY[0], 4.6, 2.2],
-  ['r0', RIDERS[0], -1.55, 0.9], ['r1', RIDERS[1], 1.6, 0.7], ['r2', RIDERS[2], -2.9, 1.7], ['r3', RIDERS[3], 2.9, 1.8], ['r4', RIDERS[4], -2.7, -0.2], ['r5', RIDERS[5], 2.8, -0.2],
-  ['r6', RIDERS[6], -4.3, 0.7], ['r7', RIDERS[7], 3.5, 0.9], ['x0', x('chef'), -5.600, 1.7], ['x1', x('genz'), 6.8, 2.9], ['x2', x('farang'), -4.4, 2.9],
+/** คนต่อแถว: [ที่ยืนตอนเราอ่านตั๋ว x, z, ที่ยืนในแถว x, z] สองคนแรกคือหัวแถวซ้ายขวาที่มาก่อนเรา สามคนถัดมาต่อหลังเรา */
+const LINE: [number, number, number, number][] = [
+  [-2.9, 1.7, -3.3, 0.3], [2.9, 1.8, 3.3, 0.3], [-1.55, 0.9, 0.5, 2.2], [1.6, 0.7, -0.5, 3.9], [3.5, 0.9, 0.45, 5.5],
+  [-4.3, 0.7, -3.8, 2], [-4.4, 2.9, -3.3, 3.7], [6.8, 2.9, 3.8, 2], [4.6, 2.2, 3.3, 3.7],
 ];
-
-/** สุ่มคนรอรถใหม่: คนที่จะแนะนำตัวอยู่ช่องแรกๆ ตามลำดับ ที่เหลือสุ่มเติม */
-let crowd = CROWD;
+type Person = [string, Character];
 const shuffle = <T,>(a: T[]) => { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
-export function dealCrowd(cast: string[]) {
-  const all: [string, Character][] = [['p0', PRIORITY[0]], ...RIDERS.map((who, i): [string, Character] => ['r' + i, who]), ...EXTRAS.map((who, i): [string, Character] => ['x' + i, who])];
-  const stars = cast.map(doll => all.find(([, who]) => who.doll === doll) ?? all[0]), rest = shuffle(all.filter(a => a[0] !== 'p0' && !stars.includes(a)));
-  const people = [...stars, ...rest];
-  crowd = CROWD.map(([, , sx, sz], i) => [...people[i], sx, sz]);
+const ALL: Person[] = [...RIDERS.map((who, i): Person => ['r' + i, who]), ...EXTRAS.map((who, i): Person => ['x' + i, who]), ...CUTTERS.filter(c => !RIDERS.some(r => r.doll === c.doll)).map((who, i): Person => ['c' + i, who])];
+const VIP: Person = ['p5', PRIORITY[5]];
+let line: Person[] = [], crew: Person[] = [];
+
+/** จัดคนประจำตา: แชมป์เป็นคนแซงคนแรก ตามด้วยขาประจำ ที่เหลือสุ่มมาต่อแถว */
+export function dealCrowd(champ: string) {
+  const find = (doll: string) => ALL.find(([, who]) => who.doll === doll)!;
+  crew = [champ, ...CUTTERS.map(c => c.doll).filter(d => d !== champ)].map(find); line = shuffle(ALL.filter(p => !crew.includes(p))).slice(0, LINE.length);
+}
+export const crewFor = (champ: string) => 1 + CUTTERS.filter(c => c.doll !== champ).length;
+/** ชื่อตัวในฉากกับข้ออ้างของคนที่กำลังแซง (who = -1 คือคนท้อง) */
+export function cutter(who: number) {
+  const [key, c] = who < 0 ? VIP : crew[who], say = who < 0 ? PRIORITY[5].say : CUTTERS.find(x => x.doll === c.doll)?.say ?? CHAMP_SAY;
+  return { key, say: say[Math.floor(Math.random() * say.length)] };
 }
 
-/** ที่ยืนแนะนำตัว หน้าฝูงชน ไม่มีใครบัง */
-const STAGE_Z = -1.2;
-const introAt = (t: number) => (t >= INTRO_AT && t < BOARD.short ? Math.min(INTRO_N - 1, Math.floor((t - INTRO_AT) / INTRO_EACH)) : -1);
+/** ที่ยืนแนะนำตัวแชมป์ หน้าแถวเรา */
+const STAGE_Z = -1.2, MY_Z = 0.3, WALK_IN = 1.6;
 
-/** กล้องของคลิปเปิด: กวาดดูฝูงชน, แนะนำตัวทีละคน, รถเข้า, ป้ายที่นั่งเหลือ  null = จบคลิปแล้ว */
-export function clipCamera(t: number, aspect: number): { from: THREE.Vector3; to: THREE.Vector3 } | null {
+/** กล้องบนชานชาลา: มองจากฝั่งรางเห็นหน้าทุกคนตอนต่อแถว, ซูมแชมป์, แล้วกลับมาดูรถเข้ากับคนเดินขึ้น */
+export function clipCamera(t: number, aspect: number): { from: THREE.Vector3; to: THREE.Vector3 } {
   const at = (x: number, y: number, z: number) => V(PLATFORM_X + x, y, z), wide = Math.max(1, 1 / aspect);
-  if (t >= BOARD.ready) return null;
-  if (t < INTRO_AT) { const x = -4.6 + clamp((t - BOARD.clip) / (INTRO_AT - BOARD.clip)) * 7.6; return { from: at(x - 0.8, 3.1, -7.2), to: at(x, 2.9, 1) }; }
-  if (t < BOARD.short) { const k = ((t - INTRO_AT) % INTRO_EACH) / INTRO_EACH; return { from: at(0.9 - k * 0.3, 3.3, STAGE_Z - 6 + k * 0.9), to: at(0, 2.8, STAGE_Z) }; }
-  if (t < 1.7) { const k = clamp((t + 1.2) / 2.9); return { from: at(-9 + k * 3, 6.5 - k, 13 + wide * 3), to: at(0, 3, -1) }; }
-  const k = clamp((t - 1.7) / 1.3), d = Math.max(7, 4.4 / (0.536 * aspect)) * (0.8 + k * 0.4); return { from: at(0, 6.1, -2 + d), to: at(0, 6.1 - k * 0.6, -2) };
+  if (t >= INTRO_AT && t < INTRO_END) { const k = (t - INTRO_AT) / (INTRO_END - INTRO_AT); return { from: at(0.9 - k * 0.3, 3.3, STAGE_Z - 6 + k * 0.9), to: at(0, 2.8, STAGE_Z) }; }
+  if (t < 0) { const flat = aspect > 1.3, d = Math.max(flat ? 16.5 : 14.5, 5.6 / (0.536 * aspect)); return { from: at(0, 5.4, MY_Z - d), to: at(0, flat ? 2.7 : 1.5, MY_Z) }; } // จอนอนกดคนลงล่าง ไม่ให้ป้ายบังหัว
+  if (t < 1.7) { const k = clamp(t / 1.7); return { from: at(-9 + k * 3, 6.5 - k, 13 + wide * 3), to: at(0, 3, -1) }; }
+  const k = clamp((t - 1.7) / 1.6), d = Math.max(13, 5.6 / (0.536 * aspect)) * (1.1 - k * 0.15); return { from: at(0, 7, -2 + d), to: at(0, 3, -2) };
 }
 
-const MY_Z = 2.4;
-/** ท่าของทุกคนบนชานชาลา rush = null คือยังอ่านตั๋วอยู่ */
-export function boardPoses(rush: Rush | null) {
-  const t = rush?.t ?? 0, going = !!rush;
-  // k: 0 = ที่ยืนรอ, 1 = ถึงประตู, มากกว่านั้น = เดินเข้าไปข้างใน
-  const run = (sx: number, sz: number, k: number, i: number): Pose => {
-    const side = sx < 0 ? -1 : 1, door = V(side * (i % 2 ? 0.75 : 0.35), 0, -1.7), inside = V(side * (0.6 + (i % 4) * 0.9), 0, -4.6 - (i % 3) * 0.7);
-    const a = k < 1 ? V(sx, 0, sz).lerp(door, k) : door.clone().lerp(inside, clamp((k - 1) * 1.6)), to = k < 1 ? door : inside, on = k > 0;
-    return { x: PLATFORM_X + a.x, z: a.z, turn: going ? Math.atan2(to.x - a.x, to.z - a.z - 0.01) : 0, speed: 16, look: going ? V(PLATFORM_X + to.x * 2, 3, -9) : V(PLATFORM_X + sx * 0.6, 3.4, 9), mood: going ? 1 : 0, open: on ? 0.9 : 0, lean: on ? 0.28 : 0, hands: on ? [0, 3, 1.1] : undefined };
+/** ท่าของทุกคนบนชานชาลา queue = null คือยังอ่านตั๋วอยู่ */
+export function boardPoses(queue: Queue | null) {
+  const t = queue?.t ?? 0, view = V(PLATFORM_X, 3, -14), out: { key: string; who: Character; pose: Pose }[] = [];
+  if (!queue) {
+    line.forEach(([key, who], i) => { const [sx, sz] = LINE[i]; out.push({ key, who, pose: { x: PLATFORM_X + sx, z: sz, look: V(PLATFORM_X + sx * 0.6, 3.4, 9), phone: i % 3 === 1 } }); });
+    return { crowd: out, me: { x: PLATFORM_X, z: 2.4, ticket: true, turn: 0 } as Pose };
+  }
+  // เดินขึ้นรถตามคิว order = คิวที่ (0 = คนแรก)
+  const board = (sx: number, sz: number, order: number, pose: Pose): Pose => {
+    const k = (t - BOARD.open - 0.3 - order * 0.17) / 0.7; if (k <= 0) return pose;
+    const side = sx < 0 ? -1 : 1, door = V(side * 0.6, 0, -1.7), inside = V(side * (0.7 + (order % 4) * 0.9), 0, -4.4 - (order % 3) * 0.8), a = k < 1 ? V(sx, 0, sz).lerp(door, k) : door.clone().lerp(inside, clamp(k - 1)), to = k < 1 ? door : inside;
+    return { x: PLATFORM_X + a.x, z: a.z, turn: Math.PI - Math.atan2(to.x - a.x, a.z - to.z + 0.01), speed: 16, look: V(PLATFORM_X + to.x * 2, 3, -9), mood: pose.mood, lean: 0.15 };
   };
-  const myZ = MY_Z + (-1.7 - MY_Z) * Math.min(1, rush?.at ?? 0);
-  const people = crowd.map(([key, who, sx, sz], i) => ({ key, who, pose: { ...run(sx, sz, going ? crowdAt(i, rush) : 0, i), phone: !rush && i % 3 === 1 } }));
-  const star = rush ? introAt(t) : -1;
-  if (star >= 0) Object.assign(people[star].pose, { x: PLATFORM_X, z: STAGE_Z, turn: Math.PI, speed: 18, look: V(PLATFORM_X + 0.8, 3.2, -7), mood: 0.6, open: 0.5, wave: star % 2 === 0, phone: false });
-  // เบียดกัน: คนที่วิ่งอยู่โยกชนไหล่กัน ใครอยู่ใกล้เราโดนกระแทกกระเด็นออกข้าง
-  if (rush && rush.canRun) people.forEach(({ pose: p }, i) => {
-    if (!p.lean) return; const dx = p.x - PLATFORM_X, dz = p.z - myZ, side = dx < 0 ? -1 : 1, near = Math.max(0, 1 - Math.hypot(dx, dz) / 2.6), hit = near * rush.shove;
-    p.x += Math.sin(t * 11 + i * 2) * 0.13 + side * hit * 1.7; p.y = hit * 0.9; p.roll = Math.sin(t * 11 + i * 2) * 0.12 - side * hit * 0.9; if (hit > 0.15) { p.dizzy = 1; p.mood = -1; p.hands = undefined; p.wave = true; }
+  const ahead = queue.rank - 1;
+  line.forEach(([key, who], i) => {
+    const [, , sx, sz] = LINE[i]; out.push({ key, who, pose: board(sx, sz, i < 2 ? i : ahead + i - 1, { x: PLATFORM_X + sx, z: sz, turn: Math.PI, look: view, phone: i % 3 === 1, open: 0 }) });
   });
-  const me = run(0, MY_Z, rush ? rush.at + rush.after * 1.5 : 0, 0); me.x = PLATFORM_X; me.speed = 10; if (rush?.canRun) { me.roll = Math.sin(t * 13) * 0.16; me.lean = 0.28 + rush.shove * 0.25; }
-  if (!going) { me.ticket = true; me.turn = 0; } else if (rush.tripped > 0) { me.hands = [0, 3.4, 0.6]; me.dizzy = 1; me.lean = -0.25; } else if (t < BOARD.run) me.shake = 0.4;
-  return { crowd: people, me };
+
+  let slot = 0; // คนที่แซงสำเร็จไปยืนลอยหน้าอยู่หน้าแถว
+  for (const c of queue.cuts) {
+    if (c.state === 'wait') continue; const [key, who] = c.vip ? VIP : crew[c.who], k = progress(c, t), lane = -sideOf(c, t), ago = t - c.since; // กล้องมองย้อน ขวาจอ = ซ้ายของฉาก
+    if (c.state === 'run') {
+      if (t >= 0) continue; const hop = c.swap ? Math.max(0, 1 - Math.abs(k - SWAP - 0.05) / 0.14) : 0;
+      out.push({ key, who, pose: { x: PLATFORM_X + lane * (2.5 - k * 1.2), y: hop * 1.3, z: 6.4 - k * 6.4, turn: Math.PI, speed: 14, look: view, mood: c.vip ? -0.3 : 1, open: 0.6, lean: c.vip ? 0 : 0.3, roll: c.vip ? 0 : Math.sin(t * 14) * 0.12, hands: c.vip ? undefined : [0, 2.7, 1.2] } });
+    } else if (c.state === 'blocked') {
+      if (ago > 0.9 || (t >= 0)) continue;
+      out.push({ key, who, pose: { x: PLATFORM_X + lane * (1.7 + ago * 4), y: Math.sin(Math.min(1, ago / 0.8) * Math.PI) * 1.9, z: 1 + ago * 3, turn: Math.PI, speed: 13, roll: lane * ago * -6, look: view, mood: -1, open: 1, dizzy: 1, wave: true } });
+    } else if (c.vip) out.push({ key, who, pose: board(-lane * 1.7, -0.9, 0, { x: PLATFORM_X + lane * 1.9, z: -0.6, turn: Math.PI, speed: 5, look: view, mood: 1, wave: ago < 1.4 }) });
+    else {
+      const n = slot++, sx = lane * (1.15 + Math.floor(n / 2) * 0.55), sz = -0.35 - (n % 2) * 0.3;
+      out.push({ key, who, pose: board(sx, sz, 2 + n, { x: PLATFORM_X + sx, z: sz, turn: Math.PI, speed: 9, look: view, mood: 1, open: ago < 1.2 ? 0.8 : 0.1, wave: ago < 1.2, phone: ago > 2.4 }) });
+    }
+  }
+  if (t >= INTRO_AT && t < INTRO_END) { const [key, who] = crew[0]; out.push({ key, who, pose: { x: PLATFORM_X, z: STAGE_Z, turn: Math.PI, speed: 18, look: V(PLATFORM_X + 0.8, 3.2, -7), mood: 0.6, open: 0.5, wave: true } }); }
+
+  // เรา: เดินอ่านตั๋วมาเข้าแถว แล้วกางแขนกั้นฝั่งที่กด
+  const w = clamp((t - BOARD.clip) / WALK_IN), g = queue.guard.left > 0 ? queue.guard.side : 0, me: Pose = { x: PLATFORM_X + (1 - w) * 4 - g * 0.55, z: MY_Z, turn: w < 1 ? Math.PI * 1.35 : Math.PI, speed: 22, look: view };
+  if (t < INTRO_AT) me.ticket = true; else if (t < BOARD.ready) { me.shake = 0.3; me.open = 0.6; me.mood = -1; }
+  else if (g) { me.roll = -g * 0.3; me.hands = [g * 1.7, 2.7, 0.7]; me.open = 0.9; me.mood = 1; }
+  else if (queue.lock > 0) { me.dizzy = 0.8; me.mood = -1; me.open = 0.5; }
+  else { const c = queue.cuts.find(c => c.state === 'run'); if (c && t < 0) me.look = V(PLATFORM_X - sideOf(c, t) * 7, 2.6, -4); if (t >= 0) me.mood = queue.rank <= 5 ? 1 : -1; }
+  return { crowd: out, me: board(0, MY_Z, ahead, me) };
 }

@@ -1,5 +1,5 @@
 // กติกาล้วนๆ ไม่แตะหน้าจอ ทดสอบได้ด้วย npm test ที่ root
-import { gotSeat } from './rush.ts';
+import { gotSeat } from './queue.ts';
 import { RED_GROUP, RED_SEATS, PRANK_AT, PRANK_TIME, PRANKS, RUSH_SEATS, DESTINATIONS, EXIT_WINDOW, TIRED_AFTER, WARM_SEAT, CALM_EVERY, COMBO_MAX, COMBO_STEP, DECOYS, FAKES, FAST_DASH, POINTS, PRIORITY, RIDERS, STAR_CHANCE, STAR_RIVALS, STATIONS, STATION_TIME, type DecoyId, type TitleId } from '../data/gameData.ts';
 
 export const SEATS = 6;

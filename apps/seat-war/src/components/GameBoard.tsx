@@ -1,16 +1,17 @@
 import { useCallback, useEffect, useRef, useState, type RefObject } from 'react';
-import { ANNOUNCE, ANNOUNCE_AT, CLIP, CURSES, INTRO_N, NEXT_AT, PRANKS, RIDERS, RUSH_SEATS, RUSH_TIME, FAKES, LINES, PASSING_AT, REASONS, targetFor, PRIORITY, STATIONS, STATION_TIME, TICKET_COLOR, type Story, type TitleId } from '../data/gameData.ts';
+import { ANNOUNCE, ANNOUNCE_AT, CLIP, CURSES, NEXT_AT, PRANKS, QUEUE_FIRST, QUEUE_LINES, QUEUE_TIME, RIDERS, FAKES, LINES, PASSING_AT, REASONS, targetFor, PRIORITY, STATIONS, STATION_TIME, TICKET_COLOR, type Story, type TitleId } from '../data/gameData.ts';
 import { createGame, scolded, titleFor, type Game, type GameEvent, type PointKey } from '../game/engine.ts';
 import type { Face, TrainScene } from '../scene/train.ts';
+import { crewFor, cutter } from '../scene/platform.ts';
 import { PeekTicket } from './PeekTicket.tsx';
 import { PauseDialog } from './PauseDialog.tsx';
+import { QueuePad } from './QueuePad.tsx';
 import { PlayButton } from './PlayButton.tsx';
 import { RouteSign } from './RouteSign.tsx';
-import { BOARD, createRush, gotSeat, rankFor, tapsFor } from '../game/rush.ts';
+import { BOARD, createQueue, gotSeat, inZone, type Side } from '../game/queue.ts';
 import { deal } from '../game/deal.ts';
 import { Controls } from './Controls.tsx';
 import { SignBadge } from './SignIcon.tsx';
-import { Thermometer } from './Thermometer.tsx';
 import { MuteButton } from './Corner.tsx';
 import { Ticket } from './Ticket.tsx';
 import { announce, hush, sfx, stopTrain, trainSound } from '../utils/sound.ts';
@@ -18,7 +19,7 @@ import { announce, hush, sfx, stopTrain, trainSound } from '../utils/sound.ts';
 export interface Result { title: TitleId; score: number; dest: string; at: string; target: number; mission: string; color: string; ending: string; yields: number; scolded: number; warns: number }
 interface Props { scene: TrainScene; high: number; story: Story; onEnd: (r: Result) => void; onRestart: () => void; onQuit: () => void }
 
-/** ดูคลิปเปิดเต็มครั้งเดียว ตาต่อไปเริ่มที่ผู้ท้าชิงคนสุดท้าย */
+/** ดูคลิปเปิดเต็มครั้งเดียว ตาต่อไปเริ่มที่แนะนำตัวแชมป์ */
 let seenClip = false;
 const HITSTOP = 0.3, END_SCENE = 1.7;
 const LINE_OF: Partial<Record<PointKey, keyof typeof LINES>> = { caught: 'fakeSleepCaught', decoySeat: 'badSeatGrab', yield: 'yieldSuccess' };
@@ -34,14 +35,14 @@ const place = (el: RefObject<HTMLElement | null>, p: { x: number; y: number } | 
 export function GameBoard({ scene, high, story, onEnd, onRestart, onQuit }: Props) {
   const [game] = useState(() => createGame());
   const [dealt] = useState(() => deal()), [told] = useState(() => ({ ...story, clock: clockAt(story.clock, dealt.late) }));
-  const goal = targetFor(game.dest) + dealt.bonus, pass = tapsFor(RUSH_SEATS, dealt.taps);
+  const goal = targetFor(game.dest) + dealt.bonus;
   const [hud, setHud] = useState(() => hudOf(game));
   const [quip, setQuip] = useState({ id: 0, text: '', bad: false });
   const [pops, setPops] = useState<{ id: number; text: string; bad: boolean; x: number; y: number }[]>([]);
   const [karmaPop, setKarmaPop] = useState({ id: 0, by: 0 });
   const [ending, setEnding] = useState(''), [notice, setNotice] = useState('');
-  // ticket = อ่านตั๋วบนชานชาลา, board = รถเข้าแล้วแย่งกันขึ้น, play = ในโบกี้
-  const [phase, setPhase] = useState<'ticket' | 'board' | 'play'>('ticket'), started = phase === 'play', begun = useRef(false), [rush] = useState(() => createRush(seenClip ? CLIP[INTRO_N][0] : BOARD.clip, dealt.taps)), [rushHud, setRushHud] = useState({ go: false, rank: 0, clip: 0, taps: 0, left: RUSH_TIME }), tapRush = useRef(() => {}), boardingRef = useRef(false);
+  // ticket = อ่านตั๋วบนชานชาลา, board = ต่อแถวกั้นคนแซงแล้วขึ้นรถ, play = ในโบกี้
+  const [phase, setPhase] = useState<'ticket' | 'board' | 'play'>('ticket'), started = phase === 'play', begun = useRef(false), [queue] = useState(() => createQueue({ from: seenClip ? BOARD.short : BOARD.clip, crew: crewFor(dealt.champ), first: QUEUE_FIRST })), [row, setLine] = useState({ clip: 1, rank: QUEUE_FIRST, left: QUEUE_TIME, hot: 0 as Side | 0, locked: false, done: false }), block = useRef((_: Side) => {}), boardingRef = useRef(false);
   const stage = useRef<HTMLDivElement>(null), bubble = useRef<HTMLDivElement>(null), ring = useRef<HTMLDivElement>(null), talk = useRef<HTMLDivElement>(null);
   const press = useRef({ at: 0, wasAsleep: false }), done = useRef(onEnd);
   useEffect(() => { done.current = onEnd; });
@@ -84,23 +85,32 @@ export function GameBoard({ scene, high, story, onEnd, onRestart, onQuit }: Prop
       } else if (e.kicked) sfx.bong();
     };
 
-    scene.setMode({ name: 'platform', cast: dealt.cast.map(c => c.doll) }); let boarding = false, opened = false, came = false, rushKey = '', rushLive = '';
-    // ก่อนเข้าโบกี้: รัวปุ่มพุ่งแข่งกับคนทั้งชานชาลา
-    tapRush.current = () => {
-      if (!boarding) return; if (rush.t < BOARD.ready) { rush.skip(); return; } const r = rush.tap(), at = scene.headOf('me');
-      if (r === 'go') { sfx.pok(); shake(); scene.nudge(); }
-      else if (r === 'bump') { sfx.bong(); shake(); if (at) { const me = ++id; setPops([{ id: me, text: LINES.bump[0], bad: true, x: innerWidth / 2, y: at.y - 10 }]); setTimeout(() => setPops(p => p.filter(q => q.id !== me)), 1300); } }
+    scene.setMode({ name: 'platform', champ: dealt.champ }); let boarding = false, opened = false, came = false, clipNo = 0, lineKey = '';
+    // ก่อนเข้าโบกี้: ต่อแถว กั้นคนแซงซ้ายขวา
+    const flash = (text: string, bad: boolean, who = 'me') => { const at = scene.bodyPoint(who, 1.05) ?? scene.headOf('me'), me = ++id; if (!at) return; setPops(p => [...p.slice(-3), { id: me, text, bad, x: Math.max(90, Math.min(innerWidth - 90, at.x)), y: Math.max(150, at.y) }]); setTimeout(() => setPops(p => p.filter(q => q.id !== me)), 1300); };
+    const pick = (a: string[]) => { const fresh = a.filter(l => l !== lastLine); return lastLine = fresh[Math.floor(Math.random() * fresh.length)]; };
+    block.current = side => {
+      if (!boarding) return; if (queue.t < BOARD.ready) { queue.skip(); return; } const r = queue.tap(side); if (!r) return;
+      if (r.type === 'block') { sfx.pok(); scene.nudge(); shake(); line(pick(QUEUE_LINES.block), 'me'); }
+      else if (r.type === 'rude') { sfx.bong(); shake(); flash(QUEUE_LINES.rude, true); }
+      else { sfx.tick(); flash(pick(QUEUE_LINES.whiff), true); }
     };
     scene.onFrame = dt => {
       if (!begun.current) {
-        if (!boardingRef.current) return; if (!boarding) { boarding = true; seenClip = true; } if (!came && rush.t > -0.3) { came = true; sfx.whoosh(); }
-        rush.tick(dt); trainSound(rush.t < -1.2 ? 0 : Math.max(0, Math.min(1, 1 - rush.t / BOARD.stop)), dt);
-        if (!opened && rush.t > BOARD.open - 0.7) { opened = true; sfx.chime(); sfx.door(); }
-        const cut = CLIP.filter(([at]) => rush.t >= at).length, clip = rush.t < BOARD.ready ? cut : 0, k = `${rush.canRun}${rush.rank}${clip}`, left = Math.ceil(rush.left * 10) / 10, live = `${k}/${rush.taps}/${left}`;
-        if (k !== rushKey) { rushKey = k; if (clip) sfx.tick(); if (rush.rank) { if (gotSeat(rush.rank)) sfx.ting(6 - rush.rank); else sfx.bong(); } setTimeout(() => scene.measure(), 60); }
-        if (live !== rushLive) { rushLive = live; setRushHud({ go: rush.canRun, rank: rush.rank, clip, taps: rush.taps, left }); }
+        if (!boardingRef.current) return; if (!boarding) { boarding = true; seenClip = true; } if (!came && queue.t > -0.3) { came = true; sfx.whoosh(); }
+        for (const e of queue.tick(dt)) {
+          if (e.type === 'come') { const c = cutter(e.cut.who); sfx.alert(); line(c.say, c.key); }
+          else if (e.type === 'slip') { sfx.bong(); shake(); flash(pick(QUEUE_LINES.slip), true); }
+          else { sfx.ting(3); flash(QUEUE_LINES.pass, false); }
+        }
+        const t = queue.t; quipAge += dt; if (quipAge > 1.5 && quipAge - dt <= 1.5) setQuip({ id: ++id, text: '', bad: false });
+        place(talk, scene.bodyPoint(speaker, 0.5), (talk.current?.firstElementChild?.clientWidth ?? 0) / 2);
+        trainSound(t < -1.2 ? 0 : Math.max(0, Math.min(1, 1 - t / BOARD.stop)), dt); if (!opened && t > BOARD.open - 0.7) { opened = true; sfx.chime(); sfx.door(); }
+        const clip = t < BOARD.ready ? CLIP.filter(([at]) => t >= at).length : 0, done = t > 0.9; if (clip !== clipNo) { clipNo = clip; if (clip) sfx.tick(); }
+        const next = { clip, rank: queue.rank, left: Math.max(0, Math.min(QUEUE_TIME, Math.ceil(-t * 10) / 10)), hot: queue.cuts.find(c => inZone(c, t) && !c.vip)?.side ?? 0 as const, locked: queue.lock > 0, done }, key = JSON.stringify(next);
+        if (key !== lineKey) { if (done && !lineKey.includes('"done":true')) { if (gotSeat(queue.rank)) sfx.ting(6 - queue.rank); else sfx.bong(); } lineKey = key; setLine(next); }
         // ประตูปิดเต็มจอก่อน แล้วค่อยสลับฉากหลังประตู
-        if (rush.after > 1.5) setPhase('play'); if (rush.after > 1.95) { begun.current = true; game.rush(rush.rank); scene.setMode({ name: 'play', game }); }
+        if (t > BOARD.end) setPhase('play'); if (t > BOARD.end + 0.45) { begun.current = true; setQuip({ id: ++id, text: '', bad: false }); game.rush(queue.rank); scene.setMode({ name: 'play', game }); }
         return;
       }
       if (pausedRef.current) return;
@@ -129,10 +139,10 @@ export function GameBoard({ scene, high, story, onEnd, onRestart, onQuit }: Prop
       place(bubble, above, (bubble.current?.firstElementChild?.clientWidth ?? 0) / 2);
       const timer = game.visit ?? game.offer; place(ring, game.offer ? scene.seatPoint(game.offer.seat) : null); if (timer) (game.visit ? bubble : ring).current?.style.setProperty('--v', String(1 - timer.t / timer.ttl));
     };
-    if (new URLSearchParams(location.search).has('dev')) Object.assign(window, { seatGame: game });
+    if (new URLSearchParams(location.search).has('dev')) Object.assign(window, { seatGame: game, seatQueue: queue });
     return () => { scene.onFrame = undefined; scene.face = 'normal'; stopTrain(); hush(); };
   // goal มาจาก state ของตานี้ ไม่เปลี่ยนกลางตา
-  }, [game, rush, scene, story]); // eslint-disable-line
+  }, [game, queue, scene, story]); // eslint-disable-line
 
   const sleepDown = useCallback(() => { press.current = { at: performance.now(), wasAsleep: game.asleep }; if (!game.asleep) game.sleep(true); }, [game]);
   // แตะสั้น = สลับหลับ/ตื่น, กดค้าง = หลับจนกว่าจะปล่อย
@@ -144,7 +154,7 @@ export function GameBoard({ scene, high, story, onEnd, onRestart, onQuit }: Prop
   const resume = useCallback(() => { pausedRef.current = false; setPaused(false); }, []);
 
   useEffect(() => {
-    const down = (e: KeyboardEvent) => { if (e.repeat || e.ctrlKey || e.metaKey || e.altKey) return; const k = e.code; if (pausedRef.current) return; if (k === 'Escape') { e.preventDefault(); pause(); return; } if (!begun.current) { if (k === 'KeyA' || k === 'Digit1') tapRush.current(); return; } if (k === 'KeyA' || k === 'Digit1') game.dash(); else if (k === 'KeyS' || k === 'Digit2') game.yieldSeat(); else if (k === 'KeyD' || k === 'Digit3') sleepDown(); else if (k === 'KeyF' || k === 'Digit4') { if (game.prank) game.warn(); else game.getOff(); } };
+    const down = (e: KeyboardEvent) => { if (e.repeat || e.ctrlKey || e.metaKey || e.altKey) return; const k = e.code; if (pausedRef.current) return; if (k === 'Escape') { e.preventDefault(); pause(); return; } if (!begun.current) { if (k === 'KeyA' || k === 'ArrowLeft' || k === 'Digit1') block.current(-1); else if (k === 'KeyD' || k === 'ArrowRight' || k === 'Digit3') block.current(1); return; } if (k === 'KeyA' || k === 'Digit1') game.dash(); else if (k === 'KeyS' || k === 'Digit2') game.yieldSeat(); else if (k === 'KeyD' || k === 'Digit3') sleepDown(); else if (k === 'KeyF' || k === 'Digit4') { if (game.prank) game.warn(); else game.getOff(); } };
     const up = (e: KeyboardEvent) => { if (e.code === 'KeyD' || e.code === 'Digit3') sleepUp(); };
     addEventListener('keydown', down); addEventListener('keyup', up); addEventListener('blur', sleepUp);
     return () => { removeEventListener('keydown', down); removeEventListener('keyup', up); removeEventListener('blur', sleepUp); };
@@ -203,17 +213,16 @@ export function GameBoard({ scene, high, story, onEnd, onRestart, onQuit }: Prop
       {peek === 'open' && <PeekTicket story={told} car={dealt.car} from={STATIONS[0].name} dest={STATIONS[game.dest].name} arrive={clockAt(told.clock, game.dest * STATION_TIME / 5)} target={target} onClose={closeTicket} />}
       {paused && <PauseDialog score={hud.score} time={clockAt(told.clock, hud.time)} onResume={resume} onRestart={onRestart} onQuit={onQuit} />}
       {!started && <MuteButton className={`float-mute ${phase === 'board' ? 'under-goal' : 'on-ticket'}`} />}
-      {phase === 'board' && (
-        <button type="button" aria-label={rushHud.clip ? 'ข้ามคลิป' : 'พุ่งเข้าประตู'} onPointerDown={e => { e.preventDefault(); tapRush.current(); }} onClick={e => { if (e.detail === 0) tapRush.current(); }} className="group absolute inset-0 z-30 touch-none text-center">
-          {rushHud.clip ? <><i className="absolute inset-x-0 top-0 h-[9%] bg-[#15101c]" /><span className="absolute inset-x-0 bottom-0 flex h-[15%] min-h-[74px] items-center justify-center bg-[#15101c] px-4"><b key={rushHud.clip} className="animate-quip text-xl leading-snug font-extrabold text-balance text-gold">{CLIP[rushHud.clip - 1][1] || dealt.cast[rushHud.clip - 2]?.line}</b></span><span className="absolute top-[calc(9%+12px)] right-3 rounded-full border-3 border-ink bg-paper px-4 py-2 font-extrabold">ข้าม</span></>
-            : rushHud.rank ? <span className="chunky absolute inset-x-3 top-[30%] block animate-stamp text-[clamp(2.2rem,10vw,4.6rem)] leading-tight text-white" role="alert">กดได้ {rushHud.taps} ครั้ง<br />เข้าเป็นคนที่ {rushHud.rank}<br /><span className="text-gold">{gotSeat(rushHud.rank) ? 'ได้เบาะเลย!' : 'เบาะหมดแล้ว!'}</span></span>
-            : <><span className="rush-goal"><span>กดให้ถึง <b>{pass}</b> ครั้ง</span><span className="rush-clock" data-low={rushHud.left < 1.6}><i style={{ transform: `scaleX(${rushHud.left / RUSH_TIME})` }} /><b>{rushHud.left.toFixed(1)} วิ</b></span></span><Thermometer taps={rushHud.taps} total={dealt.taps} /><span data-inset="bottom" className="absolute inset-x-0 bottom-0 block"><span className="rush-pad"><span className="key key-rush" data-hot={rushHud.go} aria-disabled={!rushHud.go}><span><b>{rushHud.go ? 'รัวเลย!' : 'รอประตูเปิด'}</b><small>{gotSeat(rankFor(rushHud.taps, dealt.taps)) ? 'ได้นั่งแล้ว รัวต่อเอาที่ 1' : `อีก ${pass - rushHud.taps} ครั้งได้นั่ง`}</small></span><kbd>A</kbd></span></span></span></>}
+      {phase === 'board' && (row.clip ? (
+        <button type="button" aria-label="ข้ามคลิป" onPointerDown={e => { e.preventDefault(); block.current(1); }} onClick={e => { if (e.detail === 0) block.current(1); }} className="absolute inset-0 z-30 touch-none text-center">
+          <i className="absolute inset-x-0 top-0 h-[9%] bg-[#15101c]" /><span className="absolute inset-x-0 bottom-0 flex h-[15%] min-h-[74px] items-center justify-center bg-[#15101c] px-4"><b key={row.clip} className="animate-quip text-xl leading-snug font-extrabold text-balance text-gold">{CLIP[row.clip - 1][1] || dealt.line}</b></span><span className="absolute top-[calc(9%+12px)] right-3 rounded-full border-3 border-ink bg-paper px-4 py-2 font-extrabold">ข้าม</span>
         </button>
-      )}
+      ) : row.done ? <p className="chunky absolute inset-x-3 top-[24%] z-30 animate-stamp text-center text-[clamp(2.2rem,10vw,4.6rem)] leading-tight text-white" role="alert">ได้ขึ้นคิวที่ {row.rank}<br /><span className="text-gold">{gotSeat(row.rank) ? 'ได้เบาะเลย!' : 'เบาะหมดแล้ว!'}</span></p>
+        : row.left > 0 && <QueuePad {...row} tap={side => block.current(side)} />)}
       {phase === 'ticket' && (
         <div className="absolute inset-0 z-30">
           <Ticket story={told} car={dealt.car} target={target} from={STATIONS[0].name} arrive={clockAt(told.clock, game.dest * STATION_TIME / 5)} dest={STATIONS[game.dest].name} />
-          <PlayButton onClick={() => { boardingRef.current = true; setPhase('board'); scene.setMode({ name: 'board', rush }); }}>ขึ้นรถ</PlayButton>
+          <PlayButton onClick={() => { boardingRef.current = true; setPhase('board'); scene.setMode({ name: 'board', queue }); }}>ขึ้นรถ</PlayButton>
         </div>
       )}
     </>

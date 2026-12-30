@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createGame, scolded, titleFor, TOTAL_TIME } from '../apps/seat-war/src/game/engine.ts';
-import { BOARD, createRush, gotSeat, rankFor, RUSH_PASS, tapsFor } from '../apps/seat-war/src/game/rush.ts';
+import { BOARD, createQueue, gotSeat, inZone, planCuts } from '../apps/seat-war/src/game/queue.ts';
 import { RED_GROUP, RED_SEATS, LINES, MASTER, POINTS, STATIONS, TITLES } from '../apps/seat-war/src/data/gameData.ts';
 
 const seeded = (s = 1) => () => ((s = Math.imul(s ^ (s >>> 15), 1 | s) + 0x6D2B79F5 | 0) >>> 0) / 2 ** 32;
@@ -81,11 +81,21 @@ test('ยืนนานเกิน 10 วิ เมื่อย -40 นั่�
   const h = sit(2); h.yieldSeat(); assert.equal(h.score, 0);
 });
 
-test('แย่งขึ้นรถ: รัวไวได้นั่ง ช้าได้ยืน กดก่อนประตูเปิดเสียจังหวะ', () => {
-  const play = (perSec, early) => { const r = createRush(); let next = BOARD.run + 0.1; for (let t = 0; t < 20 && !r.rank; t += 1 / 60) { r.tick(1 / 60); if (early && t > 0.5) { early = false; assert.equal(r.tap(), 'bump'); } if (perSec && r.t > next) { next += 1 / perSec; r.tap(); } } return r.rank; };
-  assert.equal(RUSH_PASS, 24); assert.equal(rankFor(0), 13); for (let r = 1; r <= 5; r++) { assert.equal(rankFor(tapsFor(r)), r); if (r > 1) assert.equal(rankFor(tapsFor(r) - 1), r + 1); }
-  assert.equal(play(8), 1); assert.ok(gotSeat(play(5.5))); assert.ok(play(8) < play(5.5)); assert.ok(!gotSeat(play(4))); assert.equal(play(0), 13); assert.ok(play(5.5, true) > play(5.5));
-  const g = createGame(seeded(1)); g.tick(0); g.rush(1); assert.notEqual(g.seat, null); assert.equal(g.seats[g.seat].by, 'me'); assert.equal(g.score, 500); g.rush(1); assert.equal(g.score, 500);
+test('ต่อแถว: กั้นทันรักษาคิวไว้ได้ ไม่กั้นโดนแซงจนได้ยืน กดมั่วไม่ช่วย', () => {
+  const play = (seed, bot) => { const q = createQueue({ crew: 6, first: 3, rng: seeded(seed) }), ev = []; while (q.t < 0.1) { bot(q); ev.push(...q.tick(1 / 60)); } return { q, ev }; };
+  const good = q => { const c = q.cuts.find(c => inZone(c, q.t) && !c.vip); if (c) q.tap(c.side); }, mash = q => q.tap(Math.floor(q.t * 5) % 2 ? 1 : -1);
+  for (let seed = 1; seed <= 30; seed++) {
+    const { q, ev } = play(seed, good); assert.equal(q.rank, 3); assert.ok(q.blocks >= 9); assert.equal(ev.filter(e => e.type === 'pass').length, 1); assert.equal(q.live, false); assert.equal(q.tap(1), null);
+    assert.ok(!gotSeat(play(seed, () => {}).q.rank)); assert.ok(!gotSeat(play(seed, mash).q.rank), `mash ${seed}`);
+  }
+  const q = createQueue({ from: BOARD.clip, crew: 6, first: 3 }); assert.equal(q.tap(1), null); q.skip(); assert.equal(q.t, BOARD.ready); assert.equal(q.tap(1).type, 'whiff'); assert.equal(q.tap(-1), null);
+});
+test('ต่อแถว: กั้นคนท้องโดนถอยหนึ่งคิว', () => {
+  const q = createQueue({ crew: 6, first: 3, rng: seeded(2) }); q.cuts = q.cuts.filter(c => c.vip); assert.equal(q.cuts.length, 1); while (!inZone(q.cuts[0], q.t)) q.tick(1 / 60); assert.equal(q.tap(q.cuts[0].side).type, 'rude'); assert.equal(q.rank, 4);
+  assert.notDeepEqual(planCuts(seeded(1)).map(c => c.side), planCuts(seeded(9)).map(c => c.side));
+});
+test('ขึ้นรถ: คิวต้นๆ ได้นั่งกับแต้มครั้งเดียว คิวท้ายได้ยืน', () => {
+  const g = createGame(seeded(1)); g.tick(0); g.rush(1); assert.notEqual(g.seat, null); assert.equal(g.seats[g.seat].by, 'me'); assert.equal(g.score, 750); g.rush(1); assert.equal(g.score, 750);
   const h = createGame(seeded(1)); h.rush(9); assert.equal(h.seat, null); assert.equal(h.score, 0);
 });
 
@@ -101,7 +111,4 @@ test('เบาะแดง: ไม่ลุกโดนหนักกว่า
 test('เตือนตอนนั่งอยู่ต้องลุกไป เบาะโดนคนอื่นนั่งแทน', () => {
   const g = sit(5); until(g, () => g.prank && g.prank.t > 0.7); if (g.seat === null) { until(g, () => g.offer); g.dash(); }
   const seat = g.seat; assert.notEqual(seat, null); g.warn(); assert.equal(g.seat, null); assert.equal(g.seats[seat].by, 'rider'); assert.equal(g.stats.warns, 1);
-});
-test('เกณฑ์รัวสุ่มได้: กดครบตามตัวเลขของตานั้นถึงได้นั่ง', () => {
-  for (const total of [33, 36, 39]) { assert.equal(rankFor(total - 12, total), 5); assert.equal(rankFor(total - 15, total), 6); }
 });

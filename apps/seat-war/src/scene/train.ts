@@ -4,13 +4,13 @@ import { mat } from '@dolls';
 import { RoundedBoxGeometry } from '@rounded';
 import { RED_SEATS, RED_SIGN, PRANKS, EXTRAS, FAKES, PLAYER, TV_JOKES, WALL_STICKERS, PRIORITY, RIDERS, STATIONS, STATION_TIME, type Character, type DecoyId, type TitleId } from '../data/gameData.ts';
 import { SEATS, type Game } from '../game/engine.ts';
-import type { Rush } from '../game/rush.ts';
+import type { Queue } from '../game/queue.ts';
 import { boardPoses, dealCrowd, buildPlatform, clipCamera, type Label, PLATFORM_X } from './platform.ts';
 import { Figure, G, part, type Pose } from './figure.ts';
 
 type Panel = { c: CanvasRenderingContext2D; t: THREE.CanvasTexture; i: number };
 export type Face = 'normal' | 'panic' | 'touched' | 'awkward';
-export type Mode = { name: 'start' } | { name: 'platform'; cast: string[] } | { name: 'board'; rush: Rush } | { name: 'play'; game: Game } | { name: 'kicked' | 'exit'; game: Game } | { name: 'result'; title: TitleId };
+export type Mode = { name: 'start' } | { name: 'platform'; champ: string } | { name: 'board'; queue: Queue } | { name: 'play'; game: Game } | { name: 'kicked' | 'exit'; game: Game } | { name: 'result'; title: TitleId };
 
 const PURPLE = '#6d35a8', DEEP = '#4a1f73', GOLD = '#e7b321', SEAT = '#ff86b3', SEAT_DARK = '#e8619a', STEEL = mat('#c3c8cf', { metalness: 0.55, roughness: 0.3 }), SEAT_GAP = 1.42, SEAT_Z = -0.35;
 export const seatX = (i: number) => (i - (SEATS - 1) / 2) * SEAT_GAP;
@@ -101,14 +101,14 @@ export class TrainScene {
   }
 
   setMode(mode: Mode) {
-    if (mode.name === 'platform') dealCrowd(mode.cast);
+    if (mode.name === 'platform') dealCrowd(mode.champ);
     this.mode = mode; this.since = 0; this.face = 'normal'; this.lostShoe = false; this.pass = 1;
     const x0 = mode.name === 'platform' || mode.name === 'board' ? PLATFORM_X : 0; this.sun.position.x = x0 - 4; this.sun.target.position.x = x0;
     if (mode.name === 'start' || mode.name === 'play' || mode.name === 'platform') { this.me.fresh = true; this.me.root.rotation.set(0, 0, 0); const p = mode.name === 'start' ? V(seatX(2), 0, SEAT_Z) : mode.name === 'platform' ? V(PLATFORM_X, 0, 2.4) : this.standAt(); this.me.root.position.copy(p); this.seated = false; for (const f of this.figures.values()) f.root.visible = false; this.figures.forEach(f => { f.fresh = true; }); this.leaving.clear(); }
     requestAnimationFrame(() => this.measure()); this.measure();
   }
 
-  /** กระโดดเล็กๆ ตามจังหวะรัวปุ่ม */
+  /** กระโดดเล็กๆ ตอนกั้นได้ */
   nudge() { this.hop = 0.35; }
 
   /** ขบวนอื่นวิ่งสวนนอกหน้าต่าง */
@@ -183,7 +183,7 @@ export class TrainScene {
   };
 
   private clip() {
-    const c = this.mode.name === 'board' ? clipCamera(this.mode.rush.t, this.w / this.h) : null;
+    const c = this.mode.name === 'board' ? clipCamera(this.mode.queue.t, this.w / this.h) : null;
     if (c) { this.inClip = true; const cam = this.cam; cam.clearViewOffset(); cam.aspect = this.w / this.h; cam.updateProjectionMatrix(); cam.position.copy(c.from); cam.lookAt(c.to); } else if (this.inClip) { this.inClip = false; this.measure(); }
   }
 
@@ -234,7 +234,7 @@ export class TrainScene {
       if (mode.name === 'exit') pose = { x: 13, z: stand.z, turn: 1.2, speed: 1.5, open: 0.8, wave: true };
       if (kicked) { const k = this.since; pose = { x: this.me.root.position.x + 0.4, y: Math.sin(Math.min(1, k / 1.3) * Math.PI) * 3.2, z: 3.4, speed: 9, roll: -k * 9, open: 1, dizzy: 1, wave: true }; }
     } else if (mode.name === 'platform' || mode.name === 'board') {
-      const rush = mode.name === 'board' ? mode.rush : null, p = boardPoses(rush); this.platform(rush?.t ?? 0, !!rush); pose = p.me;
+      const queue = mode.name === 'board' ? mode.queue : null, p = boardPoses(queue); this.platform(queue?.t ?? 0, !!queue); pose = p.me;
       p.crowd.forEach(({ key, who, pose: q }) => put(key, who, q, V(q.x, 0, q.z)));
     } else if (mode.name === 'start') {
       [[4, 0], [0, 1], [2, 3], [3, 4], [6, 5]].forEach(([who, i], n) => put('r' + who, RIDERS[who], { ...riderPose(i), look: meAt, mood: 0.7, open: n % 2 ? 0.3 : 0 }, V(seatX(i), 0, SEAT_Z)));

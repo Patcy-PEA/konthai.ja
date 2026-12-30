@@ -143,7 +143,7 @@ export class Figure {
     if (this.crutch) { this.crutch.position.set(0.95, 0, 0.35); this.crutch.rotation.z = -0.08; }
     if (o.ticket) o = { ...o, phone: true }; if (this.held) { this.held.material = mat(o.ticket ? '#ffc929' : '#17191c'); this.held.scale.set(o.ticket ? 0.95 : 0.42, o.ticket ? 0.55 : 0.72, 0.06); }
     if (this.phone) { this.phone.visible = !!o.phone; this.phone.position.set(0, hip + 1.05, 1.02); }
-    this.look.copy(o.phone ? this.down.set(r.position.x, 1, r.position.z + 2) : o.look ?? FRONT); r.updateMatrixWorld(); r.worldToLocal(this.look);
+    this.look.copy(o.phone ? this.down.set(r.position.x + Math.sin(r.rotation.y) * 2, 1, r.position.z + Math.cos(r.rotation.y) * 2) : o.look ?? FRONT); r.updateMatrixWorld(); r.worldToLocal(this.look);
     let reach: Parameters<Person['update']>[2]['reach'];
     if (o.pole) reach = { to: this.to.set(0.95, 3.15, 0.35), side: 1 };
     else if (o.wave) reach = { to: this.to.set(0, 5.3 + Math.sin(t * 9) * 0.25, 0.4), both: true };

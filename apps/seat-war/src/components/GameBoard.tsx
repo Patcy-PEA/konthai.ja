@@ -223,7 +223,7 @@ export function GameBoard({ scene, high, level, story, onEnd, onRestart, onQuit 
       </footer>
       {hud.helping && game.help && <HelpGame drink={drink} kind={game.help.kind} onDone={ok => game.helped(ok)} />}
       {peek === 'open' && <PeekTicket level={level} story={told} car={dealt.car} from={STATIONS[0].name} dest={STATIONS[game.dest].name} arrive={clockAt(told.clock, game.dest * STATION_TIME / 5)} target={target} onClose={closeTicket} />}
-      {paused && <PauseDialog score={hud.score} time={clockAt(told.clock, hud.time)} onResume={resume} onRestart={onRestart} onQuit={onQuit} />}
+      {paused && <PauseDialog facts={[`${clockAt(told.clock, hud.time)} น.`, `${hud.score.toLocaleString()} แต้ม`]} onResume={resume} onRestart={onRestart} onQuit={onQuit} />}
       {!started && <MuteButton className={`float-mute ${phase === 'board' ? 'under-goal' : 'on-ticket'}`} />}
       {phase === 'board' && (row.clip ? (
         <button type="button" aria-label="ข้ามคลิป" onPointerDown={e => { e.preventDefault(); block.current(1); }} onClick={e => { if (e.detail === 0) block.current(1); }} className="absolute inset-0 z-30 touch-none text-center">

@@ -24,7 +24,7 @@ export function App() {
       {failed && <p className="absolute inset-x-6 top-1/2 text-center font-extrabold">เครื่องนี้เปิดภาพ 3D ไม่ได้ ลองเปิดด้วยเบราว์เซอร์อื่นหรืออัปเดตเบราว์เซอร์ก่อน</p>}
       {scene && screen.name === 'start' && <StartScreen scene={scene} high={high} onPlay={start} />}
       {scene && screen.name === 'sprint' && <IntroSprint key={screen.round} scene={scene} onDone={boost => setScreen(s => (s.name === 'sprint' ? { name: 'play', round: s.round, boost } : s))} />}
-      {scene && screen.name === 'play' && <GameBoard key={screen.round} scene={scene} boost={screen.boost} onEnd={end} />}
+      {scene && screen.name === 'play' && <GameBoard key={screen.round} scene={scene} boost={screen.boost} onEnd={end} onRestart={start} onQuit={() => setScreen({ name: 'start' })} />}
       {scene && screen.name === 'result' && <ResultScreen key={screen.round} scene={scene} result={screen.result} record={screen.record} onPlay={start} />}
     </main>
   );

@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState, type PointerEvent } from 'react';
 import { MuteButton } from '@seat/components/Corner.tsx';
-import { AUNTIE_GRUMBLES, AUNTIE_IDLE, BAND_NAME, DUO_NAMES, MAX_SCORE, PUSH_LINES, RIVAL_LINES, ROUNDS, WHIFF, XL_SIGN } from '../data/gameData.ts';
+import { PauseDialog } from '@seat/components/PauseDialog.tsx';
+import { AUNTIE_GRUMBLES, AUNTIE_IDLE, BAND_NAME, DUO_NAMES, MAX_SCORE, PAUSE_NOTE, PUSH_LINES, RIVAL_LINES, ROUNDS, WHIFF, XL_SIGN } from '../data/gameData.ts';
 import { createGame, PUSH_CD, type GameEvent, type Shot } from '../game/engine.ts';
 import { roastFor } from '../game/roast.ts';
 import type { StageScene } from '../scene/stage.ts';
@@ -14,12 +15,15 @@ const pick = <T,>(a: readonly T[]) => a[Math.floor(Math.random() * a.length)];
 const LABEL = { 3: 'เป๊ะ!', 2: 'ติดเฟรม', 1: 'โดนบัง', 0: 'ไม่ติด' } as const, HITSTOP = 0.07;
 type Who = 'me' | 'auntie' | 'lens' | 'bomb' | 'guard';
 
-export function GameBoard({ scene, boost, onEnd }: { scene: StageScene; boost: number; onEnd: (r: Result) => void }) {
+export function GameBoard({ scene, boost, onEnd, onRestart, onQuit }: { scene: StageScene; boost: number; onEnd: (r: Result) => void; onRestart: () => void; onQuit: () => void }) {
   const [game] = useState(() => createGame(Math.random, boost)), [names] = useState(() => pick(DUO_NAMES)), done = useRef(onEnd);
   const [hud, setHud] = useState<Hud>({ round: 0, score: 0, left: 5, hot: false, sign: 0, cool: false, posing: false, snap: null }), [talk, setTalk] = useState({ id: 0, text: '' }), [flash, setFlash] = useState(0);
   const stage = useRef<HTMLDivElement>(null), finder = useRef<HTMLDivElement>(null), bubble = useRef<HTMLDivElement>(null), knob = useRef<HTMLElement>(null);
   const keys = useRef(new Set<string>()), stick = useRef({ id: -1, ox: 0, oy: 0, x: 0, z: 0 });
   useEffect(() => { done.current = onEnd; });
+  const [paused, setPaused] = useState(false), pausedRef = useRef(false);
+  const pause = useCallback(() => { if (game.phase === 'done') return; pausedRef.current = true; setPaused(true); keys.current.clear(); Object.assign(stick.current, { id: -1, x: 0, z: 0 }); if (knob.current) knob.current.style.transform = ''; hush(); }, [game]);
+  const resume = useCallback(() => { pausedRef.current = false; setPaused(false); }, []);
 
   useEffect(() => {
     let stop = 0, who: Who = 'me', age = 9, id = 0, shown = '', last: Snap | null = null, idle = 0; const snaps: Snap[] = [], used = new Set<string>(); scene.setView({ name: 'play', game });
@@ -38,6 +42,7 @@ export function GameBoard({ scene, boost, onEnd }: { scene: StageScene; boost: n
       } else if (e.type === 'end') { scene.onFrame = undefined; done.current({ score: game.score(), snaps }); }
     };
     scene.onFrame = dt => {
+      if (pausedRef.current) return;
       if (stop > 0) { stop -= dt; return; }
       const k = keys.current, s = stick.current, on = (...c: string[]) => c.some(x => k.has(x)) ? 1 : 0, x = on('KeyD', 'ArrowRight') - on('KeyA', 'ArrowLeft'), z = on('KeyS', 'ArrowDown') - on('KeyW', 'ArrowUp');
       game.tick(dt, x || z ? { x, z } : { x: s.x, z: s.z }); game.drain().forEach(handle); if (game.phase === 'done') return;
@@ -53,10 +58,10 @@ export function GameBoard({ scene, boost, onEnd }: { scene: StageScene; boost: n
   }, [game, scene]);
 
   useEffect(() => {
-    const held = keys.current, down = (e: KeyboardEvent) => { if (e.ctrlKey || e.metaKey || e.altKey) return; if (/^(Arrow|Space)/.test(e.code)) e.preventDefault(); if (e.repeat) return; if (e.code === 'Space') game.push(); else if (e.code === 'KeyE' || e.code.startsWith('Shift')) game.pose(); else held.add(e.code); };
-    const up = (e: KeyboardEvent) => { held.delete(e.code); }, blur = () => { held.clear(); }; addEventListener('keydown', down); addEventListener('keyup', up); addEventListener('blur', blur);
-    return () => { removeEventListener('keydown', down); removeEventListener('keyup', up); removeEventListener('blur', blur); };
-  }, [game]);
+    const held = keys.current, down = (e: KeyboardEvent) => { if (pausedRef.current || e.ctrlKey || e.metaKey || e.altKey) return; if (e.code === 'Escape') { e.preventDefault(); pause(); return; } if (/^(Arrow|Space)/.test(e.code)) e.preventDefault(); if (e.repeat) return; if (e.code === 'Space') game.push(); else if (e.code === 'KeyE' || e.code.startsWith('Shift')) game.pose(); else held.add(e.code); };
+    const up = (e: KeyboardEvent) => { held.delete(e.code); }, blur = () => { held.clear(); }, hide = () => { if (document.hidden) pause(); }; document.addEventListener('visibilitychange', hide); addEventListener('keydown', down); addEventListener('keyup', up); addEventListener('blur', blur);
+    return () => { removeEventListener('keydown', down); removeEventListener('keyup', up); removeEventListener('blur', blur); document.removeEventListener('visibilitychange', hide); };
+  }, [game, pause]);
 
   // ลากนิ้วตรงไหนก็ได้บนจอ จุดแรกที่แตะคือศูนย์กลางจอย
   const REACH = 46, move = useCallback((e: PointerEvent) => { const s = stick.current; if (e.pointerId !== s.id) return; let x = (e.clientX - s.ox) / REACH, z = (e.clientY - s.oy) / REACH; const d = Math.hypot(x, z); if (d > 1) { x /= d; z /= d; } s.x = d < 0.18 ? 0 : x; s.z = d < 0.18 ? 0 : z; if (knob.current) knob.current.style.transform = `translate(${x * 30}px, ${z * 30}px)`; }, []);
@@ -79,16 +84,18 @@ export function GameBoard({ scene, boost, onEnd }: { scene: StageScene; boost: n
       <header data-inset="top" className="pointer-events-none absolute inset-x-0 top-0 z-20 mx-auto max-w-[760px] px-2.5 pt-[max(10px,env(safe-area-inset-top))]">
         <div className="flex items-stretch gap-2">
           <div className="hud-box bg-gold"><b>{hud.round + 1}/{ROUNDS.length}</b><small>รอบ</small></div>
-          <div className="hud-box mode flex-1" data-group={group}><b>{group ? BAND_NAME : `${names[0]} × ${names[1]}`}</b><small>{group ? 'วงเต็ม ยืนในลำแสง' : 'คู่ดารา แทรกตรงกลาง'}</small></div>
+          <div className="hud-box mode flex-1" data-group={group}><b>{group ? BAND_NAME : `${names[0]} × ${names[1]}`}</b><small>{group ? 'ยืนในลำแสง' : 'แทรกตรงกลาง'}</small></div>
           <div className="hud-box bg-paper"><b>{hud.score}</b><small>เต็ม {MAX_SCORE}</small></div>
           <MuteButton className="pointer-events-auto grid w-12 place-content-center rounded-xl border-4 border-ink bg-paper" />
         </div>
       </header>
+      <button type="button" aria-label="พักเกม หรือออกจากเกม" onClick={pause} className="shot-pause"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 4h4.500v16H6zM13.500 4H18v16h-4.500z" /></svg></button>
       <footer data-inset="bottom" className="shot-deck">
         <div className="joy" aria-hidden="true"><i ref={knob} /><small>ลากเดิน</small><kbd>WASD</kbd></div>
         <button type="button" {...act(() => game.pose())} data-hot={hud.hot && !hud.posing && !snap} className="key key-round key-pose"><PoseIcon /><b>โพสท่า!</b><kbd>E</kbd></button>
         <button type="button" {...act(() => game.push())} aria-disabled={hud.cool} style={{ '--cd': `${PUSH_CD}s` } as React.CSSProperties} className="key key-round key-push"><PushIcon /><b>เบียด!</b><kbd>Space</kbd></button>
       </footer>
+      {paused && <PauseDialog note={PAUSE_NOTE} facts={[`รูปที่ ${hud.round + 1}/${ROUNDS.length}`, `${hud.score} แต้ม`]} onResume={resume} onRestart={onRestart} onQuit={onQuit} />}
     </>
   );
 }

@@ -5,6 +5,7 @@ export const HOW_TO: { icon: 'run' | 'push' | 'pose' | 'snap'; what: string; why
   { icon: 'run', what: 'วิ่งเข้าเฟรม', why: 'แทรกกลางคู่ดารา' }, { icon: 'push', what: 'เบียดป้า', why: 'ป้าบัง ผลักเลย' },
   { icon: 'pose', what: 'โพสท่า', why: 'ให้ทันชัตเตอร์' }, { icon: 'snap', what: 'แชะ!', why: '7 รูป 7 รอบ' },
 ];
+export const PAUSE_NOTE = 'เมนยืนยิ้มค้างรออยู่';
 export const HOW_NOTE = 'วงเต็มมาเมื่อไร วิ่งตามสปอตไลต์';
 
 // ---------- จังหวะและความยาก ----------

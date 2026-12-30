@@ -9,7 +9,7 @@ export function IntroSprint({ scene, onDone }: { scene: StageScene; onDone: (boo
   const [run] = useState<Sprint & { taps: number }>(() => ({ t: 0, gauge: 0, taps: 0 })), [hud, setHud] = useState({ left: SPRINT_TIME, gauge: 0 }), done = useRef(onDone), over = useRef(false);
   useEffect(() => { done.current = onDone; });
   const finish = useCallback(() => { if (over.current) return; over.current = true; done.current(run.gauge); }, [run]);
-  const tap = useCallback(() => { if (over.current || run.t >= SPRINT_TIME) return; run.taps++; run.gauge = Math.min(1, run.taps / SPRINT_TAPS); scene.shake = Math.max(scene.shake, 0.12); sfx.step(); if (run.taps === SPRINT_TAPS) sfx.ting(); setHud(h => ({ ...h, gauge: run.gauge })); }, [run, scene]);
+  const tap = useCallback(() => { if (over.current || run.t >= SPRINT_TIME) return; run.taps++; run.gauge = Math.min(1, run.taps / SPRINT_TAPS); if (!matchMedia('(prefers-reduced-motion: reduce)').matches) scene.shake = Math.max(scene.shake, 0.12); sfx.step(); if (run.taps === SPRINT_TAPS) sfx.ting(); setHud(h => ({ ...h, gauge: run.gauge })); }, [run, scene]);
   useEffect(() => {
     scene.setView({ name: 'sprint', sprint: run });
     scene.onFrame = dt => { run.t += dt; const left = Math.max(0, Math.ceil(SPRINT_TIME - run.t)); setHud(h => (h.left === left ? h : { ...h, left })); if (run.t > SPRINT_TIME + 0.35) finish(); };
@@ -27,7 +27,7 @@ export function IntroSprint({ scene, onDone }: { scene: StageScene; onDone: (boo
       <button type="button" className="skip" onClick={finish}>ข้าม</button>
       <p className="chunky sprint-left" aria-hidden="true">{hud.left > 0 ? hud.left : 'ถึงแล้ว!'}</p>
       <div data-inset="bottom" className="absolute inset-x-0 bottom-0 z-20 grid place-items-center pb-[max(26px,env(safe-area-inset-bottom))]">
-        <button type="button" autoFocus className="key key-block sprint-btn" onPointerDown={e => { e.preventDefault(); tap(); }}><RunIcon /><b>เร่งฝีเท้า!</b><kbd>Space</kbd></button>
+        <button type="button" autoFocus className="key key-block sprint-btn" onPointerDown={e => { e.preventDefault(); tap(); }} onClick={e => { if (e.detail === 0) tap(); }}><RunIcon /><b>เร่งฝีเท้า!</b><kbd>Space</kbd></button>
       </div>
     </>
   );

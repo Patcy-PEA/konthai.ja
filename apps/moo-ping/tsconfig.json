@@ -1,0 +1,9 @@
+{
+  "compilerOptions": {
+    "target": "ES2023", "lib": ["ES2023", "DOM", "DOM.Iterable"], "module": "ESNext", "moduleResolution": "bundler",
+    "jsx": "react-jsx", "resolveJsonModule": true, "strict": true, "noUnusedLocals": true, "noUnusedParameters": true, "noEmit": true, "skipLibCheck": true,
+    "allowImportingTsExtensions": true, "erasableSyntaxOnly": true, "verbatimModuleSyntax": true, "types": ["vite/client", "node"],
+    "paths": { "@seat/*": ["../seat-war/src/*"], "@shot/*": ["../main-shot/src/*"], "three": ["./node_modules/@types/three"], "react": ["./node_modules/@types/react"], "react/jsx-runtime": ["./node_modules/@types/react/jsx-runtime"] }
+  },
+  "include": ["src", "vite.config.ts", "../seat-war/src/types.d.ts"]
+}

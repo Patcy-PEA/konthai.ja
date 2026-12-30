@@ -1,0 +1,17 @@
+import type { Done } from '../game/engine.ts';
+const INK = '#17323b', line = { fill: 'none', stroke: 'currentColor', strokeWidth: 2.4, strokeLinecap: 'round', strokeLinejoin: 'round' } as const, edge = { stroke: INK, strokeWidth: 2, strokeLinejoin: 'round', strokeLinecap: 'round' } as const;
+export { ShareIcon, SaveIcon, CopyIcon } from '@shot/components/icons.tsx';
+const TONE: Record<Done, [string, string]> = { raw: ['#f6aaa6', '#fde3dc'], good: ['#c06a26', '#efbd68'], burnt: ['#2b1f1b', '#5a463c'] };
+/** ไม้หมูปิ้งตั้งตรง fat = มีก้อนมันสลับ */
+export const SkewerIcon = ({ done = 'good', fat = false }: { done?: Done; fat?: boolean }) => { const [meat, light] = TONE[done]; return (
+  <svg viewBox="0 0 24 44" aria-hidden="true"><path d="M12 3v39" stroke={INK} strokeWidth="5" strokeLinecap="round" /><path d="M12 3v39" stroke="#ecd09a" strokeWidth="2.200" strokeLinecap="round" />
+    {[8, 15.500, 23].map((y, i) => <ellipse key={y} cx={i % 2 ? 12.800 : 11.200} cy={y} rx="8.800" ry="5" fill={fat && i === 1 ? light : meat} {...edge} strokeWidth="1.800" />)}{done !== 'burnt' && [7, 22].map(y => <path key={y} d={`M7 ${y}q2-2 5-1.500`} fill="none" stroke="#fff" strokeOpacity=".6" strokeWidth="1.400" strokeLinecap="round" />)}</svg>); };
+export const RiceIcon = () => <svg viewBox="0 0 32 32" aria-hidden="true"><path d="M7 13c0-6 4-9 9-9s9 3 9 9z" fill="#fffdf6" {...edge} /><path d="M5 13h22l-2.500 14h-17z" fill="#d9a75b" {...edge} /><path d="M6 18h20M7 23h18M12 13l-1 14M20 13l1 14" fill="none" stroke="#8a5a22" strokeWidth="1.600" /></svg>;
+export const JaewIcon = () => <svg viewBox="0 0 32 32" aria-hidden="true"><path d="M3 13h26c0 9-5 14-13 14S3 22 3 13z" fill="#fffdf6" {...edge} /><ellipse cx="16" cy="13" rx="13" ry="5" fill="#a32a12" {...edge} /><path d="M10 12l2 1M17 11l2 1M21 13l2-1M14 14.500l2 .5" stroke="#ffd04a" strokeWidth="1.800" strokeLinecap="round" /></svg>;
+export const SauceIcon = () => <svg viewBox="0 0 32 32" aria-hidden="true"><path d="M13 3h6v5l3 4v15a2 2 0 0 1-2 2h-8a2 2 0 0 1-2-2V12l3-4z" fill="#fffdf6" {...edge} /><path d="M11 16h10v11H11z" fill="#7a3512" /><path d="M10 12v15a2 2 0 0 0 2 2h8a2 2 0 0 0 2-2V12" fill="none" {...edge} /><path d="M27 15c2 3 2 5 0 5s-2-2 0-5z" fill="#7a3512" {...edge} strokeWidth="1.400" /></svg>;
+export const SpatulaIcon = () => <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M13 3.500l7.500 7.500-4 4L9 7.500z" {...line} fill="#fffaf0" /><path {...line} d="M12.500 11.500L4 20M14 6.500l3 3M2 9l2 1M7 3l1 2M2.500 4l2 2" /></svg>;
+export const BinIcon = () => <svg viewBox="0 0 24 24" aria-hidden="true"><path {...line} d="M4 7h16M9 7V4h6v3M6 7l1 14h10l1-14M10 11v6M14 11v6" /></svg>;
+export const BagIcon = () => <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 9h14l1.500 12h-17z" {...line} fill="#fffaf0" /><path {...line} d="M8.500 12V7a3.500 3.500 0 0 1 7 0v5" /></svg>;
+export const FlipIcon = () => <svg viewBox="0 0 24 24" aria-hidden="true"><path {...line} d="M4 12a8 8 0 0 1 14-5l2 2M20 4v5h-5M20 12a8 8 0 0 1-14 5l-2-2M4 20v-5h5" /></svg>;
+export const GrillIcon = () => <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12h18l-2 6H5z" {...line} fill="#fffaf0" /><path {...line} d="M7 18l-1 3M17 18l1 3M8 12v3M12 12v3M16 12v3M8 9c-1.500-2 1.500-3 0-5M12 9c-1.500-2 1.500-3 0-5M16 9c-1.500-2 1.500-3 0-5" /></svg>;
+export const FuseIcon = () => <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M13.500 2L5 13.500h6L9.500 22 19 9.500h-6z" fill="currentColor" stroke={INK} strokeWidth="1.600" strokeLinejoin="round" /></svg>;

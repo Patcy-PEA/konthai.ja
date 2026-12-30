@@ -1,0 +1,212 @@
+// ฉากร้านหมูปิ้งปากซอย: วาดตามสถานะเกมอย่างเดียว ไม่ตัดสินอะไร
+// z บวก = ฝั่งแม่ค้า (มุมตอนเล่น) z ลบ = ฝั่งถนน (มุมหน้าแรก)
+import * as THREE from 'three';
+import { LOOK, mat } from '@dolls';
+import { Figure, G, PANTS, part, type Pose } from '@seat/scene/figure.ts';
+import { ASSETS, AUNTIE_SHEET, BURN, SLOTS, asset, type Title } from '../data/gameData.ts';
+import { doneness, type Game, type Stick } from '../game/engine.ts';
+import { SIGN, drawSign, fonts } from '../utils/sign.ts';
+
+const { cube, ball, cyl } = G, V = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z);
+export type Mood = Title['mood'];
+export interface Intro { t: number; /** วินาทีที่กดไล่ (-1 = ยังไม่กด) */ hit: number }
+type View = { name: 'start' } | { name: 'intro'; intro: Intro } | { name: 'play'; game: Game } | { name: 'result'; mood: Mood };
+
+// แม่ค้าของเรา: มวยผม ผ้าโพกแดง เสื้อม่วง ผ้ากันเปื้อนเขียว กระเป๋าคาดเงินทอน
+PANTS.seller = '#3b4a63';
+LOOK.seller = { skin: '#eab892', cloth: () => mat('#6d35a8'), fat: 0.94, extra(h, b) {
+  part(h, ball, '#2b1d18', [0, 0.15, -0.12], [0.57, 0.5, 0.5]); part(h, ball, '#2b1d18', [0.1, 0.74, -0.2], 0.24); [-1, 1].forEach(s => part(h, ball, '#2b1d18', [s * 0.47, -0.12, 0.16], [0.09, 0.26, 0.1]));
+  part(h, new THREE.TorusGeometry(0.535, 0.085, 8, 30), '#d4141c', [0, 0.27, -0.06], 1, [1.42, 0, 0]); [-1, 1].forEach(s => part(h, ball, '#d4141c', [0.3 + s * 0.12, 0.42, 0.36], [0.13, 0.08, 0.06], [0, 0, s * 0.6]));
+  [-1, 1].forEach(s => part(h, ball, '#f39a90', [s * 0.31, -0.14, 0.42], [0.1, 0.07, 0.04]));
+  part(b, cube, '#2f9e4b', [0, 0.52, 0.44], [0.78, 0.98, 0.08], [-0.05, 0, 0]); part(b, cube, '#ffc929', [0, 0.42, 0.5], [0.42, 0.3, 0.04], [-0.05, 0, 0]); [-1, 1].forEach(s => part(b, cube, '#2f9e4b', [s * 0.27, 1.2, 0.38], [0.09, 0.55, 0.05], [-0.3, 0, 0]));
+} };
+const AUNTS = ['auntie', 'auntie2', 'gossip'] as const;
+
+/** ก้อนหมูครึ่งบนครึ่งล่าง บิดเบี้ยวเหมือนหมูพับเสียบไม้ ใช้ฟังก์ชันเดียวกันขอบเลยต่อกันสนิท */
+function lump(seed: number, half: 0 | 1) {
+  const g = new THREE.SphereGeometry(1, 20, 9, 0, Math.PI * 2, half ? Math.PI / 2 : 0, Math.PI / 2), p = g.attributes.position!;
+  for (let i = 0; i < p.count; i++) { const x = p.getX(i), y = p.getY(i), z = p.getZ(i), n = 1 + Math.sin(x * 4.1 + seed * 2.3) * 0.13 + Math.sin(z * 5.3 + seed * 1.7 + x * 2) * 0.12 + Math.sin(y * 6 + x * 5 + seed) * 0.07; p.setXYZ(i, x * n, y * n, z * n); } g.computeVertexNormals(); return g;
+}
+const LUMPS = [0, 1, 2, 3].map(s => [lump(s, 0), lump(s, 1)] as const);
+const TONE = { meat: ['#f4aaa4', '#c9742c', '#93471a', '#1a1210'], fat: ['#fbe3dc', '#eeb765', '#c98a35', '#2a1d17'] }, INKS = Object.fromEntries(Object.entries(TONE).map(([k, v]) => [k, v.map(c => new THREE.Color(c))])) as Record<'meat' | 'fat', THREE.Color[]>;
+function paint(m: THREE.MeshStandardMaterial, kind: 'meat' | 'fat', cook: number) {
+  const c = INKS[kind], mid = 1 + (BURN - 1) * 0.55; if (cook < 1) m.color.lerpColors(c[0]!, c[1]!, cook ** 1.5); else if (cook < mid) m.color.lerpColors(c[1]!, c[2]!, (cook - 1) / (mid - 1) * 0.6); else m.color.lerpColors(c[2]!, c[3]!, Math.min(1, (cook - mid) / (BURN - mid)));
+  m.roughness = cook < 0.7 ? 0.62 : cook < BURN ? 0.24 : 0.95;
+}
+class Skewer {
+  root = new THREE.Group(); roll = 0; drop = 0; id = -1;
+  private spin = new THREE.Group(); private mats = ([0, 1] as const).map(() => ({ meat: new THREE.MeshStandardMaterial(), fat: new THREE.MeshStandardMaterial() })); private chars: THREE.MeshStandardMaterial[]; private fatty: THREE.Group; private plain: THREE.Group; private plate?: THREE.Mesh<THREE.PlaneGeometry, THREE.MeshBasicMaterial>;
+  constructor(seed: number) {
+    this.root.add(this.spin); part(this.spin, cyl, '#e6c98f', [0, 0, 0.55], [0.035, 2.5, 0.035], [Math.PI / 2, 0, 0]); this.chars = [0, 1].map(() => new THREE.MeshStandardMaterial({ color: '#2a130a', transparent: true, opacity: 0, roughness: 0.8 }));
+    const build = (fat: boolean) => { const g = new THREE.Group(); for (let i = 0; i < 5; i++) for (const half of [0, 1] as const) {
+      const z = -0.55 + i * 0.29, x = (i % 2 ? 1 : -1) * 0.035, wide = 0.33 + ((i + seed) % 3) * 0.025, fatty = fat && i % 2 === 1;
+      part(g, LUMPS[(i + seed) % 4]![half], this.mats[half ? 0 : 1]![fatty ? 'fat' : 'meat'], [x, 0, z], [wide, 0.17, 0.2], [0, ((i + seed) % 3 - 1) * 0.2, 0]);
+      if (fat && !fatty) part(g, LUMPS[(i + 1) % 4]![half], this.mats[half ? 0 : 1]!.fat, [x + (i % 4 ? 0.18 : -0.18), 0, z], [0.15, 0.176, 0.15]);
+    } this.spin.add(g); return g; }; this.plain = build(false); this.fatty = build(true);
+    // รอยเกรียมตามตะแกรง โผล่เมื่อเริ่มสุก
+    for (const half of [0, 1] as const) for (let i = 0; i < 4; i++) { const m = part(this.spin, ball, this.chars[half ? 0 : 1]!, [(i % 2 ? 0.12 : -0.13), half ? -0.145 : 0.145, -0.44 + i * 0.29], [0.13, 0.035, 0.045], [0, 0.5, 0]); m.castShadow = false; }
+    if (ASSETS.porkRaw || ASSETS.porkGood || ASSETS.porkBurnt) { this.plate = new THREE.Mesh(new THREE.PlaneGeometry(0.95, 2.5), new THREE.MeshBasicMaterial({ transparent: true, alphaTest: 0.05 })); this.plate.rotation.x = -Math.PI / 2; this.plate.position.set(0, 0.2, 0.5); this.root.add(this.plate); }
+  }
+  show(s: Stick, dt: number) {
+    if (this.id !== s.id) { this.id = s.id; this.roll = s.down * Math.PI; this.drop = 1; }
+    this.root.visible = true; const to = s.down * Math.PI, k = 1 - Math.exp(-13 * dt), flying = Math.abs(to - this.roll); this.roll += (to - this.roll) * k; this.drop = Math.max(0, this.drop - dt * 5); this.spin.rotation.z = this.roll; this.root.position.y = 2.78 + Math.sin(Math.min(1, flying / Math.PI) * Math.PI) * 0.75 + this.drop ** 2 * 1.1;
+    this.plain.visible = !s.fat; this.fatty.visible = s.fat; for (const side of [0, 1] as const) { const c = s.cook[side]; paint(this.mats[side]!.meat, 'meat', c); paint(this.mats[side]!.fat, 'fat', c); if (Math.max(...s.cook) >= BURN) for (const m of [this.mats[side]!.meat, this.mats[side]!.fat]) m.color.lerp(INKS.meat[3]!, 0.72); this.chars[side]!.opacity = THREE.MathUtils.smoothstep(c, 0.7, 1.15) * 0.75; }
+    if (this.plate) { const src = PORK[doneness(s)]; this.spin.visible = !src; this.plate.visible = !!src; if (src && this.plate.material.map !== src) { this.plate.material.map = src; this.plate.material.needsUpdate = true; } }
+  }
+}
+const load = (src: string) => { if (!src) return null; const t = new THREE.TextureLoader().load(src); t.colorSpace = THREE.SRGBColorSpace; return t; };
+const PORK = { raw: load(asset('porkRaw')), good: load(asset('porkGood')), burnt: load(asset('porkBurnt')) };
+const canvasTex = (w: number, h: number, draw: (c: CanvasRenderingContext2D) => void) => { const cv = document.createElement('canvas'); cv.width = w; cv.height = h; const t = new THREE.CanvasTexture(cv), go = () => { draw(cv.getContext('2d')!); t.needsUpdate = true; }; t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; go(); void fonts().then(go); return t; };
+interface Gone { doll: string; t: number; happy: boolean }
+interface Puff { s: THREE.Sprite; life: number; max: number; vx: number; size: number }
+
+export class StallScene {
+  onFrame?: (dt: number) => void; shake = 0;
+  private r: THREE.WebGLRenderer; private s = new THREE.Scene(); private cam = new THREE.PerspectiveCamera(30, 1, 0.1, 160); private host: HTMLElement; private ro: ResizeObserver; private raf = 0; private last = 0; private t = 0;
+  private w = 1; private h = 1; private box = { left: 0, right: 1, top: 0, bottom: 1 }; private view: View = { name: 'start' };
+  private folk = new Map<string, Figure>(); private seen = new Set<string>(); private gone: Gone[] = []; private skewers: Skewer[]; private puffs: Puff[] = []; private puffAt = 0; private coal: THREE.MeshBasicMaterial; private spatula = new THREE.Group(); private aunt = 0; private auntGone: { t: number; loot: boolean } | null = null; private smack = 0; private demo: Stick[];
+
+  constructor(host: HTMLElement) {
+    this.host = host; const r = this.r = new THREE.WebGLRenderer({ antialias: true }); r.setPixelRatio(Math.min(devicePixelRatio, 2)); r.shadowMap.enabled = true; r.toneMapping = THREE.ACESFilmicToneMapping; r.toneMappingExposure = 1.12; host.append(r.domElement); r.domElement.style.display = 'block';
+    const S = this.s; S.background = canvasTex(8, 512, c => { const g = c.createLinearGradient(0, 0, 0, 512); g.addColorStop(0, '#7cc4ea'); g.addColorStop(0.55, '#ffe2b0'); g.addColorStop(1, '#ffc58a'); c.fillStyle = g; c.fillRect(0, 0, 8, 512); });
+    S.add(new THREE.HemisphereLight('#fff4e0', '#a08468', 2.1)); const sun = new THREE.DirectionalLight('#ffe0ac', 2.3); sun.position.set(-7, 11, 1.5); sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048); sun.shadow.normalBias = 0.03; Object.assign(sun.shadow.camera, { left: -10, right: 10, top: 10, bottom: -8, far: 32 }); S.add(sun);
+    this.street(); this.soi(); this.coal = this.cart();
+    this.skewers = Array.from({ length: SLOTS }, (_, i) => { const k = new Skewer(i); k.root.position.set(slotX(i), 2.78, 1.1); S.add(k.root); return k; });
+    this.demo = [1.2, 1.35, 1.1, 0.5, 1.3, 1.15].map((c, i) => ({ id: 900 + i, fat: i % 2 === 1, cook: [c, c], down: 0, flipped: true }));
+    // ตะหลิวในมือแม่ค้า
+    part(this.spatula, cyl, '#7a4520', [0, 0, 0], [0.07, 0.7, 0.07]); part(this.spatula, cyl, '#c9d0d6', [0, 0.75, 0], [0.04, 0.9, 0.04]); part(this.spatula, cube, mat('#d5dbe0', { metalness: 0.5, roughness: 0.3 }), [0, 1.4, 0], [0.55, 0.62, 0.05]); this.person('seller').root.add(this.spatula);
+    const puff = canvasTex(64, 64, c => { c.clearRect(0, 0, 64, 64); const g = c.createRadialGradient(32, 32, 2, 32, 32, 31); g.addColorStop(0, '#ffffffcc'); g.addColorStop(1, '#ffffff00'); c.fillStyle = g; c.fillRect(0, 0, 64, 64); });
+    for (let i = 0; i < 44; i++) { const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: puff, transparent: true, depthWrite: false, opacity: 0 })); s.visible = false; S.add(s); this.puffs.push({ s, life: 9, max: 1, vx: 0, size: 1 }); }
+    this.ro = new ResizeObserver(() => this.measure()); this.ro.observe(host); this.measure(); this.raf = requestAnimationFrame(this.frame);
+  }
+
+  /** ฝั่งถนน: ตึกแถวเช้าตรู่ เสาไฟสายพันกัน ป้ายซอย */
+  private street() {
+    const S = this.s; part(S, cube, '#c9b9a4', [0, -0.15, 0], [60, 0.3, 14]); part(S, cube, '#59606a', [0, -0.16, -11], [60, 0.3, 8.6]); part(S, cube, '#c9b9a4', [0, -0.1, -18.5], [60, 0.4, 7]); [-6.75, -15.1].forEach(z => { for (let i = 0; i < 20; i++) part(S, cube, i % 2 ? '#d4141c' : '#fffaf0', [-28.5 + i * 3, 0.03, z], [3, 0.36, 0.35]); }); for (let i = 0; i < 10; i++) part(S, cube, '#ffe14d', [-22 + i * 5, 0.01, -11], [2.4, 0.02, 0.2]);
+    const wall = ['#f3d9b1', '#cfe3d4', '#f2c3b3', '#dfe3ea', '#f6e2a8', '#c9d8ea'], roof = ['#d4141c', '#2f8fd0', '#2f9e4b', '#f0962b'];
+    for (let i = 0; i < 8; i++) { const x = -21 + i * 6, H = 8.5 + (i * 7 % 3) * 1.2; part(S, cube, wall[i % 6]!, [x, H / 2, -23], [5.9, H, 4]); part(S, cube, '#a9b2ba', [x, 1.75, -20.9], [4.7, 3.4, 0.1]); for (let k = 0; k < 7; k++) part(S, cube, '#8f99a2', [x, 0.4 + k * 0.46, -20.83], [4.7, 0.07, 0.06]); part(S, cube, roof[i % 4]!, [x, 3.95, -20.2], [5.4, 0.16, 1.9], [0.28, 0, 0]);
+      [-1.4, 1.4].forEach(d => { part(S, cube, '#fffaf0', [x + d, 6.3, -20.95], [1.7, 1.9, 0.12]); part(S, cube, '#4f7f95', [x + d, 6.3, -20.88], [1.4, 1.6, 0.1]); }); if (i % 2) part(S, cube, '#e8ecef', [x + 2.1, 4.9, -20.7], [0.9, 0.6, 0.5]); }
+    for (const x of [-9.5, 8.5]) { part(S, cyl, '#9b958c', [x, 6, -16.2], [0.2, 12, 0.2]); part(S, cube, '#7a746b', [x, 10, -16.2], [2.6, 0.18, 0.18]); part(S, cube, '#59606a', [x + 0.4, 8.8, -16], [0.7, 1, 0.6]); }
+    for (let i = 0; i < 5; i++) { const a = V(-9.5 + i * 0.3, 9.9 - i * 0.25, -16), b = V(8.5 + i * 0.3, 9.9 - i * 0.3, -16), mid = a.clone().lerp(b, 0.5); mid.y -= 1 + i * 0.35; for (const [p, q] of [[a, b]]) part(S, new THREE.TubeGeometry(new THREE.QuadraticBezierCurve3(p!, mid, q!), 24, 0.04, 5), '#22262b', [0, 0, 0]).castShadow = false; }
+    // ป้ายซอยน้ำเงิน
+    const tex = canvasTex(512, 200, c => { c.fillStyle = '#1450a8'; c.fillRect(0, 0, 512, 200); c.strokeStyle = '#fff'; c.lineWidth = 10; c.strokeRect(12, 12, 488, 176); c.fillStyle = '#fff'; c.textAlign = 'center'; c.font = '800 86px Kanit'; c.fillText('ซอยหิวส์ 9', 256, 116); c.font = '500 36px Kanit'; c.fillText('Soi Hew 9', 256, 164); });
+    part(S, cyl, '#c9d0d6', [5.6, 2.6, -5.6], [0.09, 5.2, 0.09]); [0, Math.PI].forEach(y => part(S, new THREE.PlaneGeometry(2.9, 1.13), new THREE.MeshStandardMaterial({ map: tex, roughness: 0.5 }), [5.6, 4.9, y ? -5.71 : -5.49], 1, [0, y, 0]));
+    // วินมอเตอร์ไซค์จอดรอ
+    const bike = new THREE.Group(); bike.position.set(-6.2, 0, -8.6); bike.rotation.y = 0.2; S.add(bike); [-0.95, 0.95].forEach(x => part(bike, new THREE.TorusGeometry(0.46, 0.13, 8, 22), '#17191c', [x, 0.56, 0])); part(bike, cube, '#d4141c', [0.1, 1.05, 0], [1.5, 0.42, 0.4]); part(bike, cube, '#17191c', [-0.35, 1.42, 0], [1.15, 0.16, 0.46]); part(bike, cube, '#d4141c', [0.95, 1.3, 0], [0.24, 0.95, 0.46], [0, 0, 0.3]); part(bike, cyl, '#c9d0d6', [0.82, 1.9, 0], [0.05, 1, 0.05], [Math.PI / 2, 0, 0]);
+  }
+  /** ฝั่งในซอยหลังแม่ค้า เห็นเฉพาะจากฝั่งถนน */
+  private soi() {
+    const tex = canvasTex(1400, 640, c => {
+      c.fillStyle = '#ffe7bd'; c.fillRect(0, 0, 1400, 640); c.fillStyle = '#e9c48c'; c.fillRect(0, 470, 1400, 170); c.fillStyle = '#c99a5e'; c.fillRect(0, 462, 1400, 12);
+      // ประตูเหล็กยืดเขียว
+      c.fillStyle = '#2b8c78'; c.fillRect(420, 90, 560, 550); for (let i = 0; i < 20; i++) { c.fillStyle = i % 2 ? '#247766' : '#36a08a'; c.fillRect(424 + i * 28, 96, 22, 544); } c.fillStyle = '#7a4520'; c.fillRect(400, 68, 600, 30);
+      // หน้าต่างบานเกล็ดกับกันสาดลาย
+      [70, 1090].forEach(x => { c.fillStyle = '#7a4520'; c.fillRect(x, 170, 240, 210); for (let i = 0; i < 7; i++) { c.fillStyle = i % 2 ? '#a8d3dc' : '#8cc0cc'; c.fillRect(x + 14, 184 + i * 27, 212, 22); } for (let i = 0; i < 8; i++) { c.fillStyle = i % 2 ? '#fffaf0' : '#e2342f'; c.beginPath(); c.moveTo(x - 20 + i * 35, 116); c.lineTo(x + 15 + i * 35, 116); c.lineTo(x + 15 + i * 35, 160); c.arc(x - 2.5 + i * 35, 160, 17.5, 0, Math.PI); c.closePath(); c.fill(); } });
+    });
+    const m = new THREE.Mesh(new THREE.PlaneGeometry(26, 11.9), new THREE.MeshStandardMaterial({ map: tex, roughness: 0.95 })); m.position.set(0, 5.9, 6.6); m.rotation.y = Math.PI; m.receiveShadow = true; this.s.add(m);
+    // กระถางต้นไม้
+    this.pots = [-6.3, 6.4].map(x => { const g = new THREE.Group(); g.position.set(x, 0, 5.4); part(g, cyl, '#c0602c', [0, 0.45, 0], [0.55, 0.9, 0.55]); for (let i = 0; i < 9; i++) part(g, ball, i % 2 ? '#3f9a52' : '#2c7d41', [Math.cos(i * 2.4) * 0.5, 1.4 + (i % 4) * 0.4, Math.sin(i * 2.4) * 0.4], [0.45, 0.5, 0.45]); this.s.add(g); return g; });
+  }
+  private pots: THREE.Group[] = []; private bench = new THREE.Group();
+  /** รถเข็น เตาสแตนเลส ป้ายร้าน */
+  private cart() {
+    const S = this.s, steel = mat('#cfd6db', { metalness: 0.55, roughness: 0.32 }), dark = mat('#aab3ba', { metalness: 0.5, roughness: 0.4 }), wood = '#8a5427';
+    part(S, cube, wood, [0, 1.86, 0.95], [7.5, 0.18, 3.5]); part(S, cube, '#2f9e4b', [0, 1.02, -0.62], [7.2, 1.5, 0.12]); for (let i = 0; i < 12; i++) part(S, cube, i % 2 ? '#ffe14d' : '#e2342f', [-3.3 + i * 0.6, 1.62, -0.72], [0.6, 0.34, 0.08]); [-1, 1].forEach(s => { part(S, cube, '#23803c', [s * 3.6, 1.02, 0.95], [0.12, 1.5, 3.1]); part(S, new THREE.TorusGeometry(0.52, 0.1, 8, 26), '#22262b', [s * 3.75, 0.56, 0.6], 1, [0, Math.PI / 2, 0]); for (let i = 0; i < 4; i++) part(S, cyl, '#c9d0d6', [s * 3.75, 0.56, 0.6], [0.03, 1, 0.03], [i * Math.PI / 4, 0, 0]); });
+    // เตา: กล่องสแตนเลสยาว ถ่านแดง ตะแกรง หูจับ
+    [[0, 0.12], [0, 2.3]].forEach(([, z]) => part(S, cube, steel, [0, 2.3, z!], [6.7, 0.72, 0.1])); [-1, 1].forEach(s => { part(S, cube, steel, [s * 3.32, 2.3, 1.21], [0.1, 0.72, 2.2]); part(S, new THREE.TorusGeometry(0.2, 0.045, 8, 20, Math.PI), dark, [s * 3.42, 2.36, 1.21], 1, [0, Math.PI / 2, 0]); }); part(S, cube, '#17191c', [0, 2.08, 2.36], [5.9, 0.13, 0.04]);
+    const coal = new THREE.MeshBasicMaterial({ color: '#ff6a1c', toneMapped: false }), rnd = (n: number) => { const v = Math.sin(n * 127.1 + 11.7) * 43758.5; return v - Math.floor(v); }; part(S, cube, coal, [0, 2.2, 1.21], [6.5, 0.1, 2.1]).castShadow = false; // ถ่านก้อนเหลี่ยมกองคละกัน ไม่เรียงแถว จะได้ไม่เหมือนไม้หมู
+    const chunk = new THREE.InstancedMesh(new THREE.DodecahedronGeometry(1, 0), new THREE.MeshStandardMaterial({ roughness: 1, flatShading: true }), 90), at = new THREE.Object3D(); for (let i = 0; i < 90; i++) { at.position.set(-3.1 + rnd(i) * 6.2, 2.26, 0.28 + rnd(i + 200) * 1.88); at.rotation.set(rnd(i + 400) * 6, rnd(i + 500) * 6, 0); const z = 0.1 + rnd(i + 600) * 0.1; at.scale.set(z * 1.2, z * 0.8, z); at.updateMatrix(); chunk.setMatrixAt(i, at.matrix); chunk.setColorAt(i, new THREE.Color(['#4a4140', '#6b5f5b', '#8a4326'][i % 3]!)); } S.add(chunk);
+    // ชั้นฝั่งแม่ค้า ถาดหมูดิบเสียบไม้เรียงรอ
+    const B = this.bench; S.add(B); part(B, cube, wood, [0, 1.8, 4.3], [7.5, 0.16, 3.2]); for (let i = 0; i < 4; i++) part(B, cube, '#6f411c', [0, 1.89, 3.2 + i * 0.72], [7.5, 0.012, 0.03]);
+    const meats = new THREE.InstancedMesh(LUMPS[1]![0], new THREE.MeshStandardMaterial({ roughness: 0.5 }), 56), sticks = new THREE.InstancedMesh(cyl, new THREE.MeshStandardMaterial({ color: '#e6c98f', roughness: 0.8 }), 14); [-1, 1].forEach(s => { part(B, cube, dark, [s * 1.8, 1.92, 3.95], [3.35, 0.07, 1.9]); part(B, cube, steel, [s * 1.8, 1.98, 3.95], [3.15, 0.06, 1.7]); });
+    for (let i = 0; i < 14; i++) { const x = (i < 7 ? -1.8 : 1.8) + (i % 7 - 3) * 0.42; at.rotation.set(Math.PI / 2, 0, 0); at.position.set(x, 2.08, 4.1); at.scale.set(0.03, 1.55, 0.03); at.updateMatrix(); sticks.setMatrixAt(i, at.matrix); for (let k = 0; k < 4; k++) { at.rotation.set(0, (rnd(i * 4 + k) - 0.5) * 0.7, 0); at.position.set(x, 2.05, 3.5 + k * 0.25); at.scale.set(0.19, 0.13, 0.15); at.updateMatrix(); meats.setMatrixAt(i * 4 + k, at.matrix); meats.setColorAt(i * 4 + k, INKS[i > 6 && k % 2 ? 'fat' : 'meat'][0]!); } } B.add(meats, sticks);
+    for (let i = 0; i < 30; i++) part(S, cyl, steel, [-3.2 + i * 0.2207, 2.6, 1.21], [0.018, 2.12, 0.018], [Math.PI / 2, 0, 0]).castShadow = false; for (let i = 0; i < 6; i++) part(S, cyl, steel, [0, 2.585, 0.3 + i * 0.37], [0.024, 6.6, 0.024], [0, 0, Math.PI / 2]).castShadow = false;
+    const front = load(asset('grill')); if (front) part(S, new THREE.PlaneGeometry(6.6, 0.8), new THREE.MeshBasicMaterial({ map: front, transparent: true }), [0, 2.3, 2.4]);
+    // ของบนขอบเคาน์เตอร์ฝั่งลูกค้า: กระติ๊บ กระปุกแจ่ว ใบตอง ถุงมะนาว
+    const kratip = (x: number) => { part(S, cyl, '#d9a75b', [x, 2.2, -0.35], [0.34, 0.5, 0.34]); [2.05, 2.2, 2.35].forEach(y => part(S, new THREE.TorusGeometry(0.345, 0.025, 6, 24), '#a8752f', [x, y, -0.35], 1, [Math.PI / 2, 0, 0])); part(S, cyl, '#c98f42', [x, 2.52, -0.35], [0.38, 0.16, 0.38]); }; kratip(-2.9); kratip(-2.15);
+    part(S, cyl, '#7a2a12', [2.2, 2.15, -0.35], [0.26, 0.4, 0.26]); part(S, cyl, '#ffe14d', [2.2, 2.4, -0.35], [0.28, 0.1, 0.28]); part(S, cyl, '#4a200e', [2.95, 2.15, -0.35], [0.26, 0.4, 0.26]); part(S, cyl, '#7be05a', [2.95, 2.4, -0.35], [0.28, 0.1, 0.28]);
+    // เสากับป้ายไวนิลสองหน้า
+    [-1, 1].forEach(s => part(S, cyl, '#c9d0d6', [s * 3.45, 4.4, -0.5], [0.08, 5.1, 0.08])); const own = load(asset('sign')), tex = own ?? canvasTex(SIGN.w, SIGN.h, c => drawSign(c)), vinyl = new THREE.MeshBasicMaterial({ map: tex, toneMapped: false }); [0, Math.PI].forEach(y => { part(S, new THREE.PlaneGeometry(7.1, 2.04), vinyl, [0, 6.35, y ? -0.62 : -0.46], 1, [0, y, 0]).castShadow = false; }); part(S, cube, '#ffe14d', [0, 6.35, -0.54], [7.2, 2.14, 0.12]);
+    for (let i = 0; i < 9; i++) { const m = part(S, ball, new THREE.MeshBasicMaterial({ color: '#fff3b0' }), [-3.4 + i * 0.85, 5.18 - Math.sin(i / 8 * Math.PI) * 0.16, -0.5], 0.1); m.castShadow = false; }
+    return coal;
+  }
+
+  setView(v: View) { this.view = v; this.gone = []; this.auntGone = null; if (v.name !== 'play' || !v.game.cutter) this.aunt = Math.floor(Math.random() * 3); this.folk.forEach(f => { f.fresh = true; f.root.visible = false; }); this.skewers.forEach(k => { k.id = -1; k.root.visible = false; }); requestAnimationFrame(() => this.measure()); this.measure(); }
+  /** ลูกค้าคนที่เพิ่งออกจากแถว เดินออกไปทางขวา */
+  bye(doll: string, happy: boolean) { this.gone.push({ doll, t: 0, happy }); }
+  /** ป้าไปแล้ว: ปลิว (โดนไล่) หรือวิ่งหนีพร้อมของ */
+  auntOff(loot: boolean) { this.auntGone = { t: 0, loot }; if (!loot) this.smack = 0.25; }
+  auntNext() { this.aunt = (this.aunt + 1) % AUNTS.length; this.auntGone = null; const f = this.person(AUNTS[this.aunt]!); f.fresh = true; f.root.position.set(7.5, 0, -1.2); }
+
+  measure() {
+    const w = this.w = Math.max(1, this.host.clientWidth), h = this.h = Math.max(1, this.host.clientHeight), b = { left: 0, right: w, top: 0, bottom: h };
+    document.querySelectorAll<HTMLElement>('[data-inset]').forEach(e => { const q = e.getBoundingClientRect(); if (!q.height) return; const side = q.height > h * 0.8 ? 'right' : e.dataset.inset; if (side === 'top') b.top = Math.max(b.top, q.bottom); else if (side === 'right') b.right = Math.min(b.right, q.left); else b.bottom = Math.min(b.bottom, q.top); });
+    if (b.bottom - b.top < 140) { const m = (b.top + b.bottom) / 2; b.top = m - 70; b.bottom = m + 70; } this.box = b; this.r.setSize(w, h);
+  }
+  private aim(at: THREE.Vector3, from: THREE.Vector3, hw: number, hv: number) {
+    const { cam, w, h, box: b } = this, px = Math.min((b.right - b.left) / 2 / hw, (b.bottom - b.top) / 2 / hv), d = from.distanceTo(at); cam.fov = THREE.MathUtils.radToDeg(2 * Math.atan(h / 2 / px / d)); cam.aspect = w / h; cam.position.copy(from); cam.lookAt(at);
+    if (this.shake > 0.01) { cam.position.x += Math.sin(this.t * 71) * this.shake * 0.22; cam.position.y += Math.sin(this.t * 57) * this.shake * 0.16; } cam.setViewOffset(w, h, w / 2 - (b.left + b.right) / 2, h / 2 - (b.top + b.bottom) / 2, w, h); cam.updateMatrixWorld();
+  }
+  private project(p: THREE.Vector3) { const q = p.project(this.cam); return { x: (q.x + 1) / 2 * this.w, y: (1 - q.y) / 2 * this.h }; }
+  /** กรอบของไม้ช่องที่ i บนจอ ไว้วางปุ่มทับ */
+  slot(i: number) { const x = slotX(i), a = this.project(V(x - 0.52, 2.8, 0.25)), b = this.project(V(x + 0.52, 2.8, 2.45)), c = this.project(V(x + 0.52, 2.8, 0.25)), d = this.project(V(x - 0.52, 2.8, 2.45)), l = Math.min(a.x, d.x), r = Math.max(b.x, c.x), wide = this.project(V(1.04, 2.8, 1.3)).x - this.project(V(0, 2.8, 1.3)).x, mid = (l + r) / 2; return { x: mid - wide / 2, y: a.y, w: wide, h: d.y - a.y }; }
+  /** ปากคนพูด: ชื่อตัวละคร, 'auntie' หรือ 'me' */
+  mouth(who: string) { if (who === 'me') { const p = this.project(V(0, 1.9, 4)); return { x: p.x, y: Math.min(p.y, this.box.bottom - 8) }; } const f = this.folk.get(who === 'auntie' ? AUNTS[this.aunt]! : who); if (!f?.root.visible) return null; const p = f.root.position; return this.project(V(p.x, p.y + f.headY() + 0.25, p.z)); }
+
+  private person(doll: string) {
+    let f = this.folk.get(doll); if (!f) { const aunt = (AUNTS as readonly string[]).includes(doll), src = aunt ? asset('auntie') : ''; f = new Figure({ doll, scale: doll === 'kid' ? 0.8 : 1, ...(src && { sprite: { src, ...AUNTIE_SHEET } }) }, this.folk.size * 1.7 + 0.4); f.root.visible = false; this.folk.set(doll, f); this.s.add(f.root); } return f;
+  }
+  private put(doll: string, dt: number, pose: Pose, from?: [number, number]) { const f = this.person(doll); if (!f.root.visible) { f.root.visible = true; f.root.position.set(from?.[0] ?? pose.x, 0, from?.[1] ?? pose.z); f.fresh = true; } f.update(dt, this.t, pose); this.seen.add(doll); return f; }
+
+  private frame = (now: number) => { this.raf = requestAnimationFrame(this.frame); const dt = Math.min(0.05, (now - (this.last || now)) / 1000); this.last = now; this.t += dt; this.shake *= Math.exp(-9 * dt); this.smack = Math.max(0, this.smack - dt); this.onFrame?.(dt); this.draw(dt); this.r.render(this.s, this.cam); };
+
+  private draw(dt: number) {
+    const { view: v, t } = this; this.seen.clear(); this.coal.color.setHSL(0.055 + Math.sin(t * 5) * 0.008, 1, 0.5 + Math.sin(t * 3.1) * 0.05); const street = v.name === 'start' || v.name === 'result'; this.pots.forEach(p => { p.visible = street; }); this.bench.visible = !street;
+    const sticks = v.name === 'play' ? v.game.slots : this.demo; this.skewers.forEach((k, i) => { const s = sticks[i]; if (s) k.show(s, dt); else { k.root.visible = false; k.id = -1; } }); this.smoke(dt, sticks);
+    if (v.name === 'play') this.drawPlay(dt, v.game); else if (v.name === 'intro') this.drawIntro(dt, v.intro); else this.drawFront(dt, v.name === 'result' ? v.mood : null);
+    for (const [id, f] of this.folk) if (!this.seen.has(id)) f.root.visible = false;
+  }
+
+  private smoke(dt: number, sticks: (Stick | null)[]) {
+    this.puffAt -= dt; const hot = sticks.map((s, i) => ({ s, i })).filter(x => x.s) as { s: Stick; i: number }[];
+    if (this.puffAt <= 0) { this.puffAt = hot.length ? 0.34 / Math.min(3, 1 + hot.length * 0.3) : 0.5; const pick = hot.length ? hot.map(h => ({ ...h, k: Math.random() * (h.s.fat ? 2 : 1) * (Math.max(...h.s.cook) > BURN ? 3 : 1) })).sort((a, b) => b.k - a.k)[0]! : null, p = this.puffs.find(q => q.life >= q.max);
+      if (p) { const burnt = !!pick && Math.max(...pick.s.cook) > BURN; p.life = 0; p.max = 1.5 + Math.random() * 0.7; p.vx = (Math.random() - 0.3) * 0.5; p.size = (pick?.s.fat ? 1.25 : 0.85) * (burnt ? 1.2 : 1); p.s.visible = true; p.s.position.set(pick ? slotX(pick.i) : (Math.random() - 0.5) * 6, 2.95, 0.9 - Math.random() * 0.8); p.s.material.color.set(burnt ? '#2a2526' : '#ffffff'); } }
+    for (const p of this.puffs) { if (p.life >= p.max) { p.s.visible = false; continue; } p.life += dt; const u = Math.min(1, p.life / p.max); p.s.position.y += dt * (1.3 - u * 0.5); p.s.position.x += dt * p.vx; p.s.scale.setScalar(p.size * (0.4 + u * 1.5)); p.s.material.opacity = Math.sin(Math.min(1, u * 1.15 + 0.05) * Math.PI) * (p.s.material.color.r < 0.5 ? 0.72 : 0.42); }
+  }
+
+  private drawPlay(dt: number, g: Game) {
+    const { t } = this, k = g.cutter, inFront = !!k && k.state === 'front', cam = V(0, 6, 8);
+    g.queue.forEach((c, i) => { const mad = i ? 0 : 1 - c.wait / c.max, x = i ? -0.5 - i * 1.45 : k ? -1.25 : 0, z = i ? -2.1 - i * 0.75 : k ? -1.9 : -1.25;
+      this.put(c.doll, dt, { x, z, speed: 5, look: k ? V(1, 3.5, -1) : i ? V(0, 3, 0) : cam, mood: i ? 0.2 : k ? 1 : mad > 0.6 ? 1 : mad * 1.2 - 0.3, open: mad > 0.6 ? 0.5 + Math.sin(t * 9) * 0.4 : 0.1, shake: mad > 0.6 ? 0.6 : 0, hands: i || mad <= 0.6 ? undefined : [0, 2.6, 0.9] }, [-9, -4.5]); });
+    this.gone = this.gone.filter(o => o.t < 2.2 && !g.queue.some(c => c.doll === o.doll)); for (const o of this.gone) { o.t += dt; const stay = o.t < 0.95; this.put(o.doll, dt, { x: stay ? 1.75 : 9, z: stay ? -1.5 : -2.4, speed: stay ? 7 : 1.7, turn: stay ? 0 : 1.2, look: stay ? cam : V(12, 3, -2), open: o.happy ? 0.7 : 0.9, mood: o.happy ? -0.4 : 1, wave: o.happy && stay, shake: o.happy ? 0 : 0.8 }); }
+    const id = AUNTS[this.aunt]!; if (k) this.put(id, dt, { x: inFront ? 0.45 : 1.6, z: inFront ? -1.0 : -1.3, speed: inFront ? 9 : 4.5, turn: inFront ? 0 : -1, lean: inFront ? 0.25 : 0.12, look: V(0.4, 2.6, 2), mood: 0.9, open: 0.4 + Math.sin(t * 11) * 0.35, hands: inFront ? [0, 2.9 + Math.sin(t * 7) * 0.2, 1.35] : undefined }, [7.5, -1.2]);
+    else if (this.auntGone) { const a = this.auntGone; a.t += dt; if (a.t > 1.1) this.auntGone = null; else this.put(id, dt, a.loot ? { x: 9, z: -2.6, speed: 2.4, turn: 1.3, look: V(12, 3, -2), wave: true, open: 1, mood: -0.4 } : { x: 9.5, z: -2.2, y: Math.sin(Math.min(1, a.t / 0.9) * Math.PI) * 1.4, speed: 3.6, roll: -1.1, dizzy: 1, open: 1, mood: -1, wave: true }); }
+    this.playCam(1, 1);
+  }
+  /** มุมแม่ค้า ก้มมองเตา k: 0 = ถอยไกลตอนฉากเปิด */
+  private playCam(k: number, look: number) { const b = this.box, wide = (b.right - b.left) / (b.bottom - b.top) > 1.15; this.aim(V(0, 3.75 + (1 - k) * 0.4, 0.4 - (1 - k) * 2.2), V((1 - k) * -3.5, 9.4 - (1 - k) * 1.5, 11.2 + (1 - k) * 2), (wide ? 4.2 : 3.62) + (1 - k) * 1.9, (wide ? (this.h > 520 ? 3.65 : 3.1) : 3.3) * look); }
+
+  private drawIntro(dt: number, o: Intro) {
+    const { t } = this, hit = o.hit >= 0, cut = o.t > 1.5, after = hit ? o.t - o.hit : 0, line = ['office', 'nurse', 'uni', 'mom', 'engineer'];
+    line.forEach((d, i) => { const shoved = cut && !hit; this.put(d, dt, { x: i ? -0.5 - i * 1.45 : shoved ? -1.3 : 0, z: i ? -2.1 - i * 0.6 : shoved ? -2 : -1.25, speed: 7, look: cut && !hit ? V(1, 3.5, -1) : hit ? V(5, 3, -2) : V(0, 4, 8), mood: shoved ? 1 : 0, open: shoved ? 0.9 : hit ? 0.8 : 0.1, wave: hit && i % 2 === 0, hands: !hit && i % 2 ? [0, 2.4, 0.9] : undefined }); });
+    const id = AUNTS[0]; this.aunt = 0; if (cut && !hit) this.put(id, dt, { x: 0.5, z: -1, speed: 7, lean: 0.25, look: V(0.4, 3, 6), mood: 0.9, open: 0.5 + Math.sin(t * 11) * 0.4, hands: [0, 3 + Math.sin(t * 8) * 0.25, 1.35] }, [7.5, -1.2]); else if (hit && after < 1.2) this.put(id, dt, { x: 9.5, z: -2.2, y: Math.sin(Math.min(1, after / 0.9) * Math.PI) * 1.5, speed: 3.4, roll: -1.1, dizzy: 1, open: 1, mood: -1, wave: true });
+    const k = THREE.MathUtils.smoothstep(o.t, 0.2, 3.4); this.playCam(k, 1);
+  }
+
+  /** มุมหน้าร้านจากฝั่งถนน */
+  private drawFront(dt: number, mood: Mood | null) {
+    const { t } = this, PI = Math.PI, cam = V(0, 4, -16), swing = Math.sin(t * 2.6);
+    const face: Record<Mood, Partial<Pose>> = { proud: { open: 1, mood: 0.2, one: [1, 1.1, 4.9 + swing * 0.12, 0.5] }, happy: { open: 0.7, mood: -0.1, one: [1, 1.05, 4.6 + swing * 0.12, 0.5] }, meh: { open: 0.1, mood: 0.6, one: [1, 0.95, 3.4, 0.7] }, cry: { open: 1, mood: -1, shake: 0.5, one: [1, 0.95, 3.4, 0.7] } };
+    const me = this.put('seller', dt, { x: 0, z: 3.4, y: 0.45, turn: PI, look: cam, ...face[mood ?? 'happy'] }); { const h = me.arms?.[1]?.hand ?? me.arms?.[0]?.hand; if (h) { const p = h.getWorldPosition(new THREE.Vector3()); me.root.worldToLocal(p); this.spatula.position.set(p.x, p.y + 0.15, p.z + 0.05); this.spatula.rotation.z = -0.25 + swing * 0.12; } }
+    if (!mood) { this.put('auntie', dt, { x: -2.55, z: -2.3, turn: PI - 0.5, look: cam, mood: 0.9, open: 0.3 + Math.max(0, Math.sin(t * 5)) * 0.5, lean: 0.12, hands: [0, 3 + swing * 0.15, 1.2] }); this.put('office', dt, { x: 2.75, z: -2.1, turn: PI + 0.35, look: V(-2.6, 3, -2.3), mood: 1, open: 0.7, shake: 0.4, hands: [0, 3.3, 0.7] }); }
+    if (mood) this.aim(V(0, 4.9, 0), V(0, 5, -17), 3.9, 2.75); else this.aim(V(0, 3.75, 0), V(0, 4.6, -18), 3.95, 3.75);
+  }
+
+  /** ภาพหน้าร้านสำหรับใบสรุป */
+  photo(mood: Mood, w = 960, h = 600) {
+    this.setView({ name: 'result', mood }); const keep = { w: this.w, h: this.h, box: this.box }, ratio = this.r.getPixelRatio(); Object.assign(this, { w, h, box: { left: 0, right: w, top: 0, bottom: h } }); this.shake = 0; for (let i = 0; i < 40; i++) { this.t += 0.04; this.draw(0.04); }
+    const cv = document.createElement('canvas'); cv.width = w; cv.height = h; this.r.setPixelRatio(1); this.r.setSize(w, h, false); this.r.render(this.s, this.cam); cv.getContext('2d')!.drawImage(this.r.domElement, 0, 0); Object.assign(this, keep); this.r.setPixelRatio(ratio); this.r.setSize(this.w, this.h); return cv;
+  }
+  dispose() { cancelAnimationFrame(this.raf); this.ro.disconnect(); this.r.dispose(); this.r.domElement.remove(); }
+}
+const slotX = (i: number) => (i - (SLOTS - 1) / 2) * 1.05;

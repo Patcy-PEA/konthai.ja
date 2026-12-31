@@ -38,46 +38,40 @@
   <header>
     <h1><span class="t1">ป้ายเหลือง</span> <span class="t2"><i>หลบ</i><b>ป้า</b><em aria-hidden="true">!</em></span></h1>
   </header>
-  <button id="go" class="tag">เข้ากะ</button>
-  <div class="tips"><ol>
-    <li><b>กดค้าง</b> ที่ของ ล่อให้คนยื่นมือ</li>
-    <li><b>ลากหนี</b> ตอนวงแหวนเข้าช่วงเขียว</li>
-    <li><b>ปล่อย</b> ที่อีกชิ้น ใครฉก แตะ<b>ตีมือ</b></li>
-  </ol><button id="record"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 2h13a2 2 0 0 1 2 2v18H6a3 3 0 0 1-3-3V4a2 2 0 0 1 2-2zm1 15.5a1.2 1.2 0 0 0 0 2.5h11.5v-2.5zM8 6v2.5h8V6z"/></svg><b>สมุดฉายา</b><small id="bookCount"></small></button></div>
+  <button id="go" class="tag">เล่นเลย</button>
+  <div class="tips"><button id="record"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 2h13a2 2 0 0 1 2 2v18H6a3 3 0 0 1-3-3V4a2 2 0 0 1 2-2zm1 15.5a1.2 1.2 0 0 0 0 2.5h11.5v-2.5zM8 6v2.5h8V6z"/></svg><b>สมุดฉายา</b><small id="bookCount"></small></button></div>
   <div id="nights" role="group" aria-label="เลือกคืน"></div>
   <p id="goal" aria-live="polite"></p>
-  <div class="acts"><button id="how" class="plain">กติกา</button><button id="log" class="plain">สถิติ</button></div>
+  <div class="acts"><button id="practice" class="plain">ฝึกเล่น</button><button id="watch" class="plain">ดูคลิป</button><button id="how" class="plain">กติกา</button><button id="log" class="plain">สถิติ</button></div>
 </main>
 <main id="rules" class="sheet" hidden>
   <h2>กติกากะดึก</h2>
   <ul>
-    <li><i>🔫</i><div><b>ล่อแล้วแปะ</b>กดค้างที่ของให้ป้ายื่นมือมา ลากหนีไปอีกชิ้นที่ไม่มีมือใคร แล้วปล่อย ยิ่งลากไกลคะแนนยิ่งเยอะ (สูงสุด ×1.7)</div></li>
-    <li><i>🟢</i><div><b>จุดเป๊ะ</b>ลากหนีตอนวงแหวนอยู่ในช่วงเขียวเท่านั้นถึงหลอกติด เร็วไปหรือช้าไป ป้ารู้ทันแล้วมาฉก ช่วงเขียวย้ายที่ทุกครั้ง</div></li>
-    <li><i>🎯</i><div><b>ผ่านกะ</b><span id="passText">ใน <span data-goal="time">80</span> วิ ต้องครบสองอย่าง<br>แปะติด <span data-goal="goal">10</span> ชิ้น = ป้ายที่แปะแล้วไม่โดนฉก<br>คะแนนอย่างน้อย <span data-goal="scoreGoal">40,000</span> ยิ่งล่อป้าเก่ง คะแนนยิ่งพุ่ง</span></div></li>
-    <li id="bonusRule"><i>⏰</i><div><b>แปะติดชิ้นละ +50 ครบ <span data-goal="goal">10</span> ชิ้น</b>ได้เวลาเพิ่ม 6 วิ แล้วเก็บแต้มต่อจนหมดเวลา</div></li>
-    <li><i>🖐️</i><div><b>โดนฉก</b>เห็นรูปมือเด้ง รีบแตะตีมือ ได้ของคืน +100 ถ้าป้ายนั้นหลอกคนได้ด้วย ได้ +500 และเวลาเพิ่ม 1 วิ ถ้าตีไม่ทัน เสีย 1 วิ และโดนหัก แปะตรงๆ ไม่ได้หลอกใคร หัก 1,800 หลอกได้แต่ยังโดนฉก หัก 100 คูณป้าย คะแนนติดลบได้</div></li>
-    <li><i>😱</i><div><b>ล่อนานไป</b>วงแหวนเต็มเมื่อไหร่โดนคว้ามือ หัก 500 ครบ 3 ทีจบเกม</div></li>
-    <li><i>🔔</i><div><b>กระดิ่งหน้าประตู</b>หลอกครบ 8 คนกดได้คืนละครั้ง ทุกคนหันหลัง รีบแปะรัวๆ</div></li>
-    <li><i>💡</i><div><b>ไฟดับ</b>ดับแป๊บเดียว ป้ามองไม่เห็นป้าย แปะรัวๆ ได้เลย</div></li>
-    <li><i>💗</i><div><b>คนจำเป็น</b>ล่อป้าไปทางอื่น แล้วแปะในกรอบชมพู ถ้าไม่โดนฉกได้ +1,500</div></li>
-    <li><i>🐕</i><div><b>หมาเซเว่น</b>มาคืนละครั้ง ได้ยินเสียงเห่า มองข้างแผงกับหน้าประตู แตะมือใหญ่ชี้หมาให้ทัน ทุกคนหันไปดู แล้วแปะรัวๆ</div></li>
-    <li><i>📣</i><div><b>PROMOTION (คืน 6 ขึ้นไป)</b>เจ้าของร้านแปะป้ายเองทั้งแผง 2.5 วิ ป้ารุม แตะตบให้ทัน มือละ +200 ไม่ทันหัก 200</div></li>
-    <li><i>🔥</i><div><b>ยิ่งนานยิ่งยาก</b>ป้าหันไวขึ้น คว้ามือไวขึ้นเรื่อยๆ ช่วงเขียวก็แคบลง</div></li>
-    <li><i>👟</i><div><b>ป้ามหาภัย</b>เดินมาชกของ กดจุดเหลืองค้างแล้วลากเหวี่ยงออกก่อนถึงของ ทัน +1,000 ไม่ทันหัก 300</div></li>
-    <li><i>✋</i><div><b>มนุษย์ลุง</b>มาขโมยของเหมือนกัน แตะปุ่มแดงรัวๆ 3 ทีถึงจะไป ทัน +1,000 ไม่ทันหัก 300</div></li>
-    <li><i>💎</i><div><b>ของกรอบทอง</b>ของแพง มีตั้งแต่คืน 2 นานๆ มาที แปะติดได้ +500 คืนมีป้ามหาภัย ชิ้นแรกได้ รปภ. ไล่ป้าครั้งเดียว</div></li>
-    <li id="nightRule" hidden><i>🌙</i><div><b></b><span></span></div></li>
-    <li><i>🐈</i><div><b>ห้ามแปะแมว!</b>แปะโดน แมวโดดมาข่วน หัก 1,000</div></li>
+    <li><i>👆</i><div><b>ล่อแล้วแปะ</b>กดค้าง รอเขียว ลากไปปล่อยอีกชิ้น</div></li>
+    <li><i>🖐️</i><div><b>โดนฉก</b>แตะตีมือทันที</div></li>
+    <li><i>🎯</i><div><b>ผ่านกะ</b><span id="passText"></span></div></li>
+    <li id="nightRule"><i>🌙</i><div><b></b><span></span></div></li>
+    <li><i>✨</i><div><b>ของใหม่</b>เปิดคืนละอย่าง มีการ์ดบอกก่อนเข้ากะ</div></li>
   </ul>
-  <section>
-    <h3>อยากได้คะแนนเยอะ</h3>
-    <p><b>หลอกทีเดียวหลายคน ด้วยป้ายลดเยอะๆ</b></p>
-    <table><tr><th>ป้าย</th><td>20%</td><td>50%</td><td>70%</td><td>90%</td></tr><tr><th>คูณ</th><td>×1</td><td>×2</td><td>×3</td><td>×5</td></tr><tr><th>หลอก 1 คน</th><td>100</td><td>200</td><td>300</td><td>500</td></tr><tr><th>หลอก 5 คน</th><td>2,500</td><td>5,000</td><td>7,500</td><td>10,000</td></tr></table>
-    <p>ชิ่งตรงกลางช่วงเขียวเป๊ะๆ ได้อีก ×1.2 ส่วนหลอกติดกันไม่โดนฉก ได้คอมโบเพิ่มทีละ 10% สูงสุดครั้งละ 10,000</p>
-    <p>ป้าย 20% รีบยิงทิ้งตอนป้ามึน ส่วน 90% คืน 5 ขึ้นไปแทบไม่มี รอช่วงป้าบุกคืน 7</p>
-  </section>
   <div class="acts"><button id="rulesBack" class="plain">กลับ</button><button id="ready" class="tag stay">เข้าใจแล้ว เข้ากะ</button></div>
 </main>
+<main id="brief" class="card" hidden>
+  <p id="briefDone" hidden>🎉 สอนจบแล้ว! พร้อมเข้ากะจริง</p>
+  <div id="briefIcon" aria-hidden="true"></div>
+  <h2 id="briefName"></h2>
+  <p id="briefTip"></p>
+  <p id="briefGoal"></p>
+  <button id="briefGo" class="tag">ลุย!</button>
+  <button id="briefBack" class="plain">กลับ</button>
+</main>
+<div id="clip" role="dialog" aria-label="คลิปเปิดเกม" hidden>
+  <button id="clipSkip" class="plain">ข้าม ⏭</button>
+  <p><span id="clipText" aria-live="polite"></span><small>แตะเพื่อไปต่อ</small></p>
+</div>
+<div id="tut" hidden>
+  <div><small id="tutStep"></small><b id="tutHead" role="status"></b><span id="tutSub"></span></div>
+  <button id="skipTut" class="plain">ข้ามการสอน</button>
+</div>
 <main id="stats" class="sheet" hidden>
   <h2>สถิติกะดึก</h2>
   <dl id="totals"></dl>

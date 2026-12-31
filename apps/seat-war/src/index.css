@@ -218,8 +218,20 @@ html, body, #root { height: 100%; overflow: hidden; overscroll-behavior: none; u
 @media (max-height: 520px) { .lesson-coach { flex: 1; min-width: 0; margin-top: 0; } .lesson-coach b { font-size: 1.05rem; } .lesson-coach button { min-height: 44px; margin-block: -6px; } .coach-top { left: auto; width: 330px; } }
 /* จอเล็ก: กรอบสอนเตี้ยลง ไม่ให้ทับวงกลมเบาะว่าง */
 @media (max-height: 600px) { .lesson-coach { margin-top: 4px; padding-bottom: 4px; } .lesson-coach p { font-size: 0.75rem; } .lesson-coach button { min-height: 44px; margin-block: -8px; } .lesson-coach b { font-size: 1.05rem; } .lesson-coach span { font-size: 0.8rem; line-height: 1.2; } }
-/* จอเตี้ยตอนสอน: ซ่อนหัวตั๋ว (ชื่อเรื่อง) ให้กรอบสอนไม่ทับ / จอแนวนอน: ตั๋วถูกย่อ ปุ่มพลิกต้องสูงพอให้กด */
-@media (max-height: 600px) and (orientation: portrait) { .coach-top ~ div .ticket-top > header { display: none; } }
+/* จอแนวนอน: ตั๋วถูกย่อ ปุ่มพลิกต้องสูงพอให้กด */
 @media (max-height: 520px) { .ticket-stub > button { min-height: 54px; } }
 /* จอแนวนอนหน้าตั๋ว: กรอบสอนลงไปมุมซ้ายล่างที่ว่างอยู่ ข้างปุ่มขึ้นรถ */
 @media (max-height: 520px) { .coach-top.at-ticket { inset: auto auto max(6px, env(safe-area-inset-bottom)) 10px; width: min(400px, calc(100% - 340px)); } }
+/* วงชื่อสถานีปลายทาง + ลูกศรบอกให้จำ */
+.dest[data-circle="true"] { position: relative; margin-block: 6px; margin-left: 6px; }
+.dest[data-circle="true"]::after { content: ""; position: absolute; inset: -7px -13px; border: 5px solid var(--color-red); border-radius: 50%; rotate: -3deg; animation: circle 0.6s ease-in-out infinite alternate; pointer-events: none; }
+.remember { display: flex; align-items: flex-end; justify-content: center; gap: 6px; margin-top: 2px; color: var(--color-red); }
+.remember svg { width: 46px; flex: none; align-self: flex-start; fill: none; stroke: currentColor; stroke-width: 5; stroke-linecap: round; stroke-linejoin: round; }
+.remember p { padding-top: 8px; font-size: 1.05rem; font-weight: 800; line-height: 1.25; }
+.remember b { display: block; font-size: 1.6rem; font-weight: 800; }
+@keyframes circle { to { scale: 1.06; } }
+@media (prefers-reduced-motion: reduce) { .dest[data-circle="true"]::after { animation: none; } }
+.lesson-coach.slim { width: max-content; margin-inline: auto 0; padding-inline: 14px; }
+.lesson-coach.slim p { gap: 16px; }
+@media (max-height: 520px) { .coach-top.at-ticket .lesson-coach.slim { margin-inline: 0 auto; } }
+@media (max-height: 600px) and (orientation: portrait) { .coach-top.at-ticket ~ div .ticket-top > header { display: none; } }

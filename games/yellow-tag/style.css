@@ -356,3 +356,8 @@ body.reading nav{display:none}
 @keyframes march{to{stroke-dashoffset:-28}}
 @media (max-height:480px){#briefSteps{display:flex;gap:26px;width:min(100%,780px)}#briefSteps li{flex:1;margin:0;grid-template-columns:40px 1fr;padding:8px}#briefSteps i{font-size:1.4rem}#briefSteps b{font-size:.9rem}#briefSteps span{font-size:.8rem}#briefSteps li.on + li.on::after{content:'▶';left:-22px;right:auto;bottom:auto;top:30%}#briefIcon:not(.demo){display:none}}
 @media (prefers-reduced-motion:reduce){#linkLine{animation:none}#briefSteps li.on{transition:none}}
+/* การ์ดก่อนคืนต้องจบในจอเดียว: รูปแมวย่อตามความสูงจอ */
+#briefIcon.demo canvas{width:min(340px,92vw,32vh)}
+@media (min-width:700px) and (min-height:700px){#briefIcon.demo canvas{width:min(420px,30vh)}}
+@media (max-height:480px){#briefIcon.demo canvas{width:min(190px,40vh)}}
+@media (max-aspect-ratio:1/1) and (max-height:640px){#brief{gap:6px;padding:10px 20px}#briefIcon{font-size:3rem}#briefName{font-size:1.45rem}#briefSteps li{margin-bottom:16px;padding:6px 10px;grid-template-columns:44px 1fr}#briefSteps li.on + li.on::after{line-height:16px}#briefSteps i{font-size:1.4rem}#briefSteps b{font-size:.92rem}#briefSteps span{font-size:.82rem}#briefGo{font-size:1.35rem;margin-top:2px}}

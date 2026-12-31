@@ -96,7 +96,7 @@ function makeCatDemo() {
   return { el: r.domElement, draw(t) {
     const k = calm ? 0 : 1;
     naps.forEach((cat, i) => { cat.head.rotation.z = Math.sin(t * 1.8 + i * 2) * 0.18 * k; cat.head.rotation.y = Math.sin(t * 0.9 + i) * 0.35 * k; cat.tail.rotation.x = 1.57 + Math.sin(t * 4 + i) * 0.35 * k; cat.scale.y = 0.92 + Math.sin(t * 2.6 + i) * 0.04 * k; });
-    const a = t * 0.9 * k, right = Math.cos(a) > 0; walker.position.set(Math.sin(a) * 2.3, 0.3 + Math.abs(Math.sin(t * 9)) * 0.05 * k, 2); walker.rotation.y = right ? Math.PI : 0;
+    const a = t * 0.9 * k, right = Math.cos(a) > 0; walker.position.set(Math.sin(a) * 1.75, 0.3 + Math.abs(Math.sin(t * 9)) * 0.05 * k, 2); walker.rotation.y = right ? Math.PI : 0;
     walker.legs.forEach((l, i) => { l.rotation.z = Math.sin(t * 9 + (i === 1 || i === 2 ? Math.PI : 0)) * 0.6 * k; }); walker.tail.rotation.x = 1.57 + Math.sin(t * 5) * 0.2 * k;
     r.render(s, c);
   } };

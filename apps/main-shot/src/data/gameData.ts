@@ -5,10 +5,10 @@ export const PAUSE_NOTE = 'เมนยืนยิ้มค้างรออ�
 export const PLAY_LABEL = 'เข้างาน!';
 /** หน้ากติกา: ไอคอน หัวข้อ คำอธิบาย */
 export const RULES: [icon: string, head: string, text: string][] = [
-  ['🏃', 'วิ่งเข้าเฟรม', 'มีเมนคนเดียวให้ยืนข้างๆ มีคู่หรือทั้งวงให้แทรกตรงกลาง'],
-  ['👊', 'เบียดป้า', 'ป้าบังกล้องก็ผลักเลย ผลักครบ 6 ครั้งได้กังฟูเตะเพิ่ม'],
+  ['🏃', 'วิ่งเข้าเฟรม', 'มีเมนคนเดียวให้ยืนข้างๆ มีคู่หรือทั้งวงให้แทรกตรงกลาง รอบทั้งวงต้องยืนในวงไฟด้วย'],
+  ['👊', 'เบียดป้า', 'ป้าบังกล้องก็ผลักเลย ผลักครบ 6 ครั้งได้ท่าไม้ตายเพิ่ม'],
   ['✌️', 'เมนสั่งท่า', 'กดโพสวนจนได้ท่าที่เมนขอ ทันชัตเตอร์ได้ +1'],
-  ['🥋', 'กังฟูเตะกับพลังติ่ง', 'ไม้ตายเคลียร์คนบังทั้งหมด มีไม่กี่ครั้ง เก็บไว้ตอนจวนตัว'],
+  ['🥋', 'ท่าไม้ตายกับพลังติ่ง', 'ไม้ตายกระโดดเตะเคลียร์คนบังทั้งหมด มีไม่กี่ครั้ง เก็บไว้ตอนจวนตัว'],
   ['📸', 'ผ่านรอบ', 'รูปละ 2 แต้มถึงผ่าน หัวใจหมดจบเกม ถ่ายทั้งหมด 8 รูป'],
   ['🎫', 'ผ่านงาน', 'แต้มรวมถึงเกณฑ์ ปลดงานถัดไป ยิ่งดาวเยอะยิ่งโหด'],
 ];
@@ -18,7 +18,7 @@ export const LESSON: Record<Exclude<LessonStep, 'done'>, [head: string, sub: str
   walk: ['🏃 เดินไปยืนในกรอบ', 'ลากนิ้วบนจอ หรือกด WASD ไปยืนข้างเมนตรงวงแดง'],
   push: ['👊 เบียดป้า', 'ป้ามาบังแล้ว กดปุ่ม "เบียด!"'],
   pose: ['✌️ โพสท่าที่เมนขอ', 'กดปุ่มโพสวนจนตรงกับท่าบนจอ'],
-  ult: ['🥋 กังฟูเตะ', 'ป้ากลับมาอีก กดปุ่มกังฟูกระโดดเตะทีเดียวปลิว'],
+  ult: ['🥋 ท่าไม้ตาย', 'ป้ากลับมาอีก กดปุ่มท่าไม้ตาย กระโดดเตะทีเดียวปลิว'],
 };
 
 /** ท่าไม้ตาย วนตามลำดับที่กด กวาดทุกคนที่บังออกจากเฟรม */
@@ -28,12 +28,12 @@ export const THANKS = ['ขอบคุณนะคะพี่ staff 🙏', '�
 export const THANK_REPLY = ['เอ้า…แชะได้เลยน้อง', 'ปากหวาน พี่ให้ผ่าน', 'น่ารักแบบนี้พี่ไม่ไล่'];
 /** ผ่านรอบต้องได้กี่แต้ม และพลาดได้กี่รูปก่อนจบเกม (ฟิลเดียวกับป้ายเหลือง ครบ 3 ครั้งจบ) */
 export const PASS_MIN = 2;
-/** 4 งาน เรียงตามความยาก (จำนวนดาว = ลำดับ) ผ่านได้เมื่อหัวใจไม่หมดและแต้มถึงขั้นต่ำ ผ่านแล้วปลดงานถัดไป; gang 0 ไม่มีแก๊งป้า, 1 ตามรอบ, 2 มาเร็ว */
-export const LEVELS: { name: string; short: string; min: number; hearts: number; speed: number; gang: 0 | 1 | 2; /** วินาทีเพิ่มต่อรูป */ extra: number; /** รอบที่มีคนเป็นลม */ faint: number[]; /** แก๊งป้าเอาเก้าอี้มายืน */ chair: boolean; /** มีป้าตัวแม่ */ boss: boolean; /** ตำแหน่งเมนเทียบกลางเฟรม */ stars: Record<Mode, number[]>; note: string }[] = [
-  { name: 'มินิอีเวนต์หน้าห้าง', short: 'มินิอีเวนต์', min: 8, hearts: 5, speed: 0.75, gang: 0, extra: 5, faint: [], chair: false, boss: false, stars: { duo: [-1.2], group: [-1.2] }, note: 'เมน 1 คน ป้าเดินช้า' },
-  { name: 'แฟนมีต', short: 'แฟนมีต', min: 17, hearts: 4, speed: 1, gang: 1, extra: 6, faint: [2, 5], chair: true, boss: false, stars: { duo: [-1.35, 1.35], group: [-1.35, 1.35] }, note: 'คู่เมน มีคนเป็นลม ป้ามีเก้าอี้' },
-  { name: 'คอนเสิร์ตใหญ่', short: 'คอนเสิร์ต', min: 22, hearts: 3, speed: 1.05, gang: 2, extra: 7, faint: [1, 4, 6], chair: true, boss: false, stars: { duo: [-2.45, -1.35, 1.35, 2.45], group: [-3.2, -1.35, 1.35, 3.2] }, note: 'เมนทั้งวง แก๊งป้ามาไว' },
-  { name: 'เวิลด์ทัวร์รอบสุดท้าย', short: 'เวิลด์ทัวร์', min: 23, hearts: 3, speed: 1.1, gang: 2, extra: 7, faint: [1, 4, 6], chair: true, boss: true, stars: { duo: [-2.45, -1.35, 1.35, 2.45], group: [-3.2, -1.35, 1.35, 3.2] }, note: 'ป้าตัวแม่มาเอง เบียดทีเดียวไม่ขยับ' },
+/** 4 งาน เรียงตามความยาก (จำนวนดาว = ลำดับ) ผ่านได้เมื่อหัวใจไม่หมดและแต้มถึงขั้นต่ำ ผ่านแล้วปลดงานถัดไป */
+export const LEVELS: { name: string; short: string; min: number; hearts: number; speed: number; /** วินาทีเพิ่มต่อรูป */ extra: number; /** รอบที่มีคนเป็นลม */ faint: number[]; /** แก๊งป้าเอาเก้าอี้มายืน */ chair: boolean; /** มีป้าตัวแม่ */ boss: boolean; /** ตำแหน่งเมนเทียบกลางเฟรม */ stars: Record<Mode, number[]>; note: string }[] = [
+  { name: 'มินิอีเวนต์หน้าห้าง', short: 'มินิอีเวนต์', min: 8, hearts: 5, speed: 0.75, extra: 5, faint: [], chair: false, boss: false, stars: { duo: [-1.2], group: [-1.2] }, note: 'เมน 1 คน ป้าแย่ง 3 คน' },
+  { name: 'แฟนมีต', short: 'แฟนมีต', min: 17, hearts: 4, speed: 1, extra: 6, faint: [2, 5], chair: true, boss: false, stars: { duo: [-1.35, 1.35], group: [-1.35, 1.35] }, note: 'คู่เมน มีคนเป็นลม ป้ามีเก้าอี้' },
+  { name: 'คอนเสิร์ตใหญ่', short: 'คอนเสิร์ต', min: 22, hearts: 3, speed: 1.05, extra: 7, faint: [1, 4, 6], chair: true, boss: false, stars: { duo: [-2.45, -1.35, 1.35, 2.45], group: [-3.2, -1.35, 1.35, 3.2] }, note: 'เมนทั้งวง ป้าไวขึ้น' },
+  { name: 'เวิลด์ทัวร์รอบสุดท้าย', short: 'เวิลด์ทัวร์', min: 23, hearts: 3, speed: 1.1, extra: 7, faint: [1, 4, 6], chair: true, boss: true, stars: { duo: [-2.45, -1.35, 1.35, 2.45], group: [-3.2, -1.35, 1.35, 3.2] }, note: 'ป้าตัวแม่มาเอง เบียดทีเดียวไม่ขยับ' },
 ];
 /** ป้าตัวแม่: บ่นตอนโดนเบียดทีแรก */
 export const BOSS_LINES = ['แรงแค่นี้เหรอลูก? อีกทีสิ', 'ป้าไม่ขยับ! ต้องสองที', 'ป้าแค่เซ เบียดมาอีก'], BOSS_SIGN = 'ป้า\nตัวแม่';
@@ -70,11 +70,11 @@ export const SPECIALS = ['อะจ๊ากกก! กังฟูติ่ง!
 
 // ---------- จังหวะและความยาก ----------
 export type Mode = 'duo' | 'group';
-/** 8 รอบ: c = จุดกลางเฟรมที่สุ่มได้ (ซ้าย กลาง ขวา), move = คู่ดาราย้ายฝั่งกลางรอบ, rivals = มากี่คน (ป้า, เลนส์ซูม, โฟโต้บอมบ์) */
-export const ROUNDS: { mode: Mode; time: number; move?: boolean; rivals: 1 | 2 | 3; hazard?: boolean; /** ป้าเพิ่มอีกกี่คน */ gang?: 1 | 2; staff?: boolean }[] = [
+/** 8 รอบ: c = จุดกลางเฟรมที่สุ่มได้ (ซ้าย กลาง ขวา), move = คู่ดาราย้ายฝั่งกลางรอบ, rivals = มากี่คน (ป้า, เลนส์ซูม, โฟโต้บอมบ์) ส่วนป้าอีก 2 คนมาทุกรูป */
+export const ROUNDS: { mode: Mode; time: number; move?: boolean; rivals: 1 | 2 | 3; hazard?: boolean; staff?: boolean }[] = [
   { mode: 'duo', time: 5, rivals: 1 }, { mode: 'duo', time: 5, rivals: 2 }, { mode: 'duo', time: 5, rivals: 3, move: true }, { mode: 'group', time: 5, rivals: 3 },
-  { mode: 'duo', time: 4.8, rivals: 3, hazard: true }, { mode: 'duo', time: 4.8, rivals: 3, move: true, hazard: true, gang: 1 }, { mode: 'duo', time: 4.8, rivals: 3, hazard: true, staff: true },
-  { mode: 'group', time: 4.5, rivals: 3, hazard: true, gang: 2, staff: true },
+  { mode: 'duo', time: 4.8, rivals: 3, hazard: true }, { mode: 'duo', time: 4.8, rivals: 3, move: true, hazard: true }, { mode: 'duo', time: 4.8, rivals: 3, hazard: true, staff: true },
+  { mode: 'group', time: 4.5, rivals: 3, hazard: true, staff: true },
 ];
 export const SPRINT_TIME = 5, SPRINT_TAPS = 26, SNAP_TIME = 1.7;
 /** บัฟวิ่งเต็มเกจในรอบแรก */

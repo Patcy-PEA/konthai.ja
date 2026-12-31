@@ -179,7 +179,7 @@ export function createGame(rng: () => number = Math.random, boost = 0, hearts?: 
   function begin() {
     const r = cfg(); g.phase = 'count'; g.left = r.time + lv.extra; g.palsOn = false; moved = dashed = false; beeped = 9; g.me.posing = 0; g.thanked = false; presses = 0; braced = false; deal(); g.rivals.forEach(v => { if (v.id === 'staff' || v.stun > 3) v.stun = 0; if (v.chair) { v.chair = false; v.half -= CHAIR; } }); g.swapped = rng() < 0.5;
     g.to = r.mode === 'group' ? 0 : pick(g.round === 0 ? SIDES : SIDES.filter(s => s !== g.to)); if (g.round === 0) g.c = g.to;
-    beamTo = pick([-2.4, -1.9, 0, 1.9, 2.4]); g.rivals.forEach((v, i) => { v.on = v.id === 'auntie2' ? (lv.gang === 2 ? g.round >= 2 : lv.gang === 1 && !!r.gang) : v.id === 'auntie3' ? (lv.gang === 2 ? g.round >= 4 : lv.gang === 1 && r.gang === 2) : v.id === 'staff' ? !!r.staff : i < r.rivals; });
+    beamTo = pick([-2.4, -1.9, 0, 1.9, 2.4]); g.rivals.forEach((v, i) => { v.on = isAunt(v.id) || (v.id === 'staff' ? !!r.staff : i < r.rivals); });
     g.hazard = null; if (r.hazard) { hazardSeed = !hazardSeed; const dir = rng() < 0.5 ? -1 : 1; g.hazard = hazardSeed ? { kind: 'sign', side: dir, on: false } : { kind: 'guard', dir, x: -dir * 7.2, z: 1.7, on: false }; }
     if (lv.chair) for (const v of g.rivals) if (v.on && (v.id === 'auntie2' || v.id === 'auntie3')) { v.chair = true; v.half += CHAIR; }
     const side = g.to > 0 ? -1 : 1; g.faint = lv.faint.includes(g.round) ? { x: g.to + side * 2.2, z: 3.5, side, down: false, helped: false } : null;

@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { bestShot, createGame, duoWins, groupWins, judge, STAR_AT } from '../apps/main-shot/src/game/engine.ts';
+import { bestShot, createGame, duoWins, groupWins, judge, STAR_AT, isAunt } from '../apps/main-shot/src/game/engine.ts';
 import { DUO_ROASTS, LEVELS, POSE_NAMES, BONUS, BACKDROP, MAX_SCORE, ROUNDS, SCORE_ROASTS, SHEETS, SNAP_TIME, SPRINT_TIME, TITLES, titleFor } from '../apps/main-shot/src/data/gameData.ts';
 
 const seeded = (s = 1) => () => ((s = Math.imul(s ^ (s >>> 15), 1 | s) + 0x6D2B79F5 | 0) >>> 0) / 2 ** 32;
@@ -76,9 +76,8 @@ test('พลาดครบ 3 รูปจบเกม', () => {
   assert.deepEqual([g.phase, g.hearts, g.shots.length], ['done', 0, 3]);
 });
 
-test('3 ด่าน: ง่ายไม่มีแก๊งป้า ยากมาตั้งแต่รอบ 3 และแลกชุดตามแต้ม', async () => {
-  const gang = level => { const g = createGame(() => 0.5, 0, Infinity, level), seen = []; while (g.round < 7) { g.tick(0.05, still); if (g.rivals.find(r => r.id === 'auntie2').on) seen.push(g.round); } return seen[0]; };
-  assert.deepEqual([gang(0), gang(1), gang(2), gang(3)], [undefined, 5, 2, 2]);
+test('ทุกงานมีป้า 3 คนตั้งแต่รูปแรก และแลกชุดตามแต้ม', async () => {
+  for (let level = 0; level < 4; level++) assert.deepEqual(createGame(() => 0.5, 0, undefined, level).rivals.filter(r => isAunt(r.id) && r.on).map(r => r.id), ['auntie', 'auntie2', 'auntie3'], `งาน ${level}`);
   const { pickOutfit } = await import('../apps/main-shot/src/utils/save.ts'), s = { points: 40, owned: [0], wear: 0, cleared: 0, level: 0 };
   assert.deepEqual(pickOutfit(s, 1), { ...s, points: 10, owned: [0, 1], wear: 1 }); assert.equal(pickOutfit(s, 2), s);
 });

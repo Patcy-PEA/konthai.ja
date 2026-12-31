@@ -206,3 +206,12 @@ header .want { max-width: calc(100% - 124px); margin-top: 12px; white-space: now
 
 /* แท็บเล็ตแนวนอน: ป้ายท่าที่เมนขอย้ายไปมุมซ้าย ไม่ทับป้ายชื่อเมนกลางเวที */
 @media (min-width: 900px) and (min-height: 700px) and (orientation: landscape) { header .want { margin-left: 0; margin-right: auto; } }
+
+/* มือถือแนวตั้ง: ยกกล่องม่วงสูงขึ้น ปุ่มพ้นขอบล่างจอ ปุ่มไม้ตายขยับตาม */
+@media (min-height: 621px) and (max-width: 699px) {
+  .shot-deck { padding-top: 44px; padding-bottom: max(56px, env(safe-area-inset-bottom)); }
+  .ult-btn { bottom: calc(max(56px, env(safe-area-inset-bottom)) + 180px); }
+  .xl-warn { bottom: calc(max(56px, env(safe-area-inset-bottom)) + 330px); }
+}
+@media (min-height: 621px) and (max-width: 420px) { .ult-btn { bottom: calc(max(56px, env(safe-area-inset-bottom)) + 166px); } }
+@media (min-height: 621px) and (max-width: 360px) { .ult-btn { bottom: calc(max(56px, env(safe-area-inset-bottom)) + 154px); } }

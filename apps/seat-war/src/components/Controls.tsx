@@ -1,9 +1,16 @@
-import type { PointerEvent } from 'react';
+import { useEffect, useState, type PointerEvent } from 'react';
 import { HELPS, type HelpKind } from '../data/gameData.ts';
 import { ExitIcon, SeatIcon, SignGlyph } from './SignIcon.tsx';
 
 /** กดแล้วทำทันทีตอนนิ้วแตะ และยังกดด้วยคีย์บอร์ด/โปรแกรมอ่านจอได้ */
 const act = (fn: () => void) => ({ onPointerDown: (e: PointerEvent) => { e.preventDefault(); fn(); }, onClick: (e: { detail: number }) => { if (e.detail === 0) fn(); } });
+
+/** เต้นเรียกเฉพาะครั้งแรกที่เครื่องนี้เจอปุ่มนั้น ครั้งต่อไปขึ้นเงียบๆ */
+function useFirstTime(on: boolean, key: string) {
+  const [first, setFirst] = useState(false);
+  useEffect(() => { if (!on) return; setFirst(!localStorage.getItem(key)); return () => localStorage.setItem(key, '1'); }, [on, key]);
+  return first;
+}
 
 interface Props {
   seated: boolean; asleep: boolean; offer: boolean; visitor: boolean; doors: boolean; prank: boolean; help: HelpKind | null; helpLeft: number; goHelp: () => void;
@@ -12,17 +19,18 @@ interface Props {
 
 /** แผงปุ่ม: ปุ่มที่ใช้ได้ตอนนี้นูนมีสี ปุ่มที่ยังใช้ไม่ได้ยุบสีเทา ถึงจังหวะจะมีวงทองกะพริบ */
 export function Controls({ seated, asleep, offer, visitor, doors, prank, help, helpLeft, goHelp, warn, dash, yieldSeat, getOff, sleepDown, sleepUp, sleepToggle }: Props) {
+  const newWarn = useFirstTime(prank, 'seatwar:seen-warn'), newHelp = useFirstTime(!!help, 'seatwar:seen-help');
   return (
     <div className="deck">
       <button type="button" hidden={!doors} {...act(getOff)} aria-label="ลงรถที่นี่" className="key key-exit key-off">
         <ExitIcon />
         <kbd>F</kbd>
       </button>
-      <button type="button" hidden={!prank} {...act(warn)} aria-label={seated ? 'ลุกไปเตือนตัวป่วน' : 'เตือนตัวป่วน'} className="key key-exit key-warn key-help" data-hot="true">
+      <button type="button" hidden={!prank} {...act(warn)} aria-label={seated ? 'ลุกไปเตือนตัวป่วน' : 'เตือนตัวป่วน'} className="key key-exit key-warn key-help" data-hot={newWarn}>
         <b><span aria-hidden="true">⚠️</span> กดเตือน!</b><kbd>F</kbd>
       </button>
       {/* เหตุช่วงหลังคนมองข้ามง่าย: ปุ่มใหญ่กลางจอ มีคำว่าเกิดอะไร ให้กด และเหลือกี่วิ */}
-      <button type="button" hidden={!help} {...act(goHelp)} aria-label={help ? HELPS[help].act : ''} className="key key-exit key-warn key-help" data-hot="true">
+      <button type="button" hidden={!help} {...act(goHelp)} aria-label={help ? HELPS[help].act : ''} className="key key-exit key-warn key-help" data-hot={newHelp}>
         {help && <><b><span aria-hidden="true">{help === 'tea' ? '🧽' : '📞'}</span> {HELPS[help].act}</b><small aria-hidden="true">{helpLeft} วิ</small></>}<kbd>F</kbd>
       </button>
       <div className="keys">

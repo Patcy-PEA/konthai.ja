@@ -1,6 +1,6 @@
 // การ์ดก่อนเข้าด่านกับหน้ากติกา หน้าตาการเปิดทีละขั้นแบบเกมป้ายเหลือง
 import { useEffect, useRef, useState } from 'react';
-import { BRIEFS, GOAL, RULES, STAGES } from '../data/gameData.ts';
+import { BRIEFS, RULES, STAGES } from '../data/gameData.ts';
 import { sfx } from '../utils/sound.ts';
 
 /** กล่องเต็มจอ ใช้ dialog ให้ล็อกโฟกัสเอง Esc = ปิด */
@@ -19,7 +19,7 @@ export function Brief({ stage, done = false, onGo, onBack }: { stage: number; do
       {done && <p className="brief-done">🎉 สอนจบแล้ว! พร้อมเปิดร้านจริง</p>}
       <h2>ด่าน {stage + 1}: {lv.name}</h2>
       <ol aria-live="polite">{steps.map(([icon, what, then], i) => <li key={what} data-on={i < step}><i aria-hidden="true">{icon}</i><b>{what}</b><span>{then}</span></li>)}</ol>
-      {stage === 0 && <p className="brief-goal">5 ด่านรวด ขายให้ถึง {GOAL} บาท</p>}
+      {stage === 0 && <p className="brief-goal">5 ด่าน ต้องขายถึงเป้าของด่านถึงได้ไปต่อ</p>}
       <button type="button" autoFocus className="chunk-btn brief-go" onClick={next}>{step < steps.length ? `ต่อไป ${step}/${steps.length}` : stage ? 'ลองกดดู!' : 'ลุย!'}</button>
       <button type="button" className="brief-back" onClick={onBack}>ออกจากร้าน</button>
     </Sheet>

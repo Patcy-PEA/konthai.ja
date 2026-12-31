@@ -44,8 +44,8 @@ test('แตะถาดหรือช่องว่าง = วางหม�
   for (let i = 0; i < 8; i++) g.place('lean'); assert.ok(g.slots.every(Boolean)); assert.equal(last(g.drain(), 'deny').why, 'full');
 });
 
-test('แตะไม้สุก = เข้าออเดอร์ที่เลือก ไม่ต้องการชนิดนั้นหรือเต็มแล้วพักถาด', () => {
-  const g = open(1); order(g, { lean: 1, rice: 1 });
+test('แตะไม้สุก = เข้าออเดอร์ที่ต้องการ ไม่มีใครต้องการหรือเต็มแล้วพักถาด', () => {
+  const g = open(1); order(g, { lean: 1, rice: 1 }); g.cards.slice(1).forEach(c => { c.need = { lean: 0, fat: 0 }; });
   g.slots[0] = stick('lean'); g.slots[1] = stick('lean'); g.slots[2] = stick('fat');
   g.tap(0); assert.equal(g.cards[g.sel].got.length, 1); assert.equal(g.slots[0], null);
   g.tap(1); g.tap(2); assert.equal(g.tray.length, 2);
@@ -83,11 +83,11 @@ test('ปิดชิปก่อนด่านปลดล็อกกดไ�
   const g = open(0); order(g, { lean: 1 }); g.chip('jaew'); g.chip('sauce'); assert.deepEqual(g.cards[g.sel].bag, { rice: 0, jaew: false, sauce: false });
 });
 
-test('หมดเวลาด่าน คั่นแบนเนอร์ 2 วิ ไม้บนเตาหยุดสุก ครบ 5 ด่านจบ', () => {
+test('หมดเวลาด่าน สรุปผลแล้วกดไปต่อ คั่นแบนเนอร์ 2 วิ เตาเริ่มใหม่ ครบ 5 ด่านจบ', () => {
   assert.equal(BANNER, 2);
-  const g = open(0); g.left = 0.01; g.place(); g.tick(0.02); assert.deepEqual([g.stage, g.phase, g.slots.length], [1, 'banner', 6]);
-  const t = g.slots[0].t; run(g, 1); assert.equal(g.slots[0].t, t); run(g, 1.1); assert.equal(g.phase, 'play');
-  const z = open(4); z.left = 0.01; z.tick(0.02); assert.equal(z.phase, 'done'); assert.ok(last(z.drain(), 'end')); assert.equal(z.final().stage, 5);
+  const g = open(0); g.stats.score = GOAL; g.left = 0.01; g.place(); g.tick(0.02); assert.equal(g.phase, 'clear'); g.next(); assert.deepEqual([g.stage, g.phase, g.slots.length], [1, 'banner', 6]);
+  assert.ok(g.slots.every(s => !s) && !g.tray.length, "ด่านใหม่เริ่มเตาเปล่า"); run(g, 2.1); assert.equal(g.phase, "play");
+  const z = open(4); z.stats.score = GOAL; z.left = 0.01; z.tick(0.02); assert.equal(z.phase, 'done'); assert.ok(last(z.drain(), 'end')); assert.equal(z.final().stage, 5);
 });
 
 test('ป้าแซงมีคูลดาวน์ และไม่โผล่ตอนไม้สั่นเกิน 2 ไม้', () => {
@@ -142,8 +142,8 @@ test('ตาใหม่ไม่มีของเก่าค้าง', () =>
 /** คนเล่น: ทำทีละอย่างทุก think วินาที */
 const player = (seed, think) => {
   const g = createGame(seeded(seed)); let wait = 0, n = 0;
-  while (g.phase !== 'done' && n++ < 60 * 200) {
-    g.tick(1 / 60); g.drain(); wait -= 1 / 60; if (wait > 0 || g.phase !== 'play') continue; wait = think;
+  while (g.phase !== 'done' && g.phase !== 'fail' && n++ < 60 * 200) {
+    g.tick(1 / 60); if (g.phase === 'clear') g.next(); g.drain(); wait -= 1 / 60; if (wait > 0 || g.phase !== 'play') continue; wait = think;
     if (g.cutter && g.shooCd <= 0) { g.shoo(); continue; }
     const need = (c, k) => c.need[k] - c.got.filter(s => s.kind === k).length;
     const urgent = g.cards.map((c, i) => ({ c, i })).filter(x => x.c.walk <= 0).sort((a, b) => a.c.wait - b.c.wait);
@@ -162,7 +162,7 @@ const player = (seed, think) => {
 test('ความยาก: คนเล่นรู้เรื่องผ่านได้ คนยืนเฉยไม่ผ่าน', t => {
   const rate = think => { const gs = seeds.map(s => player(s, think)); return { pass: gs.filter(g => g.passed()).length / gs.length, score: Math.round(gs.reduce((n, g) => n + g.stats.score, 0) / gs.length) }; };
   const quick = rate(0.35), mid = rate(0.55), slow = rate(0.8); t.diagnostic(`เป้า ${GOAL} มือไว ${JSON.stringify(quick)} กลางๆ ${JSON.stringify(mid)} มือช้า ${JSON.stringify(slow)}`);
-  const idle = createGame(seeded(1)); run(idle, 200); assert.ok(idle.phase === 'done' && !idle.passed());
+  const idle = createGame(seeded(1)); run(idle, 200); assert.ok((idle.phase === 'done' || idle.phase === 'fail') && !idle.passed());
   assert.ok(quick.pass >= 0.9, `มือไว ${quick.pass}`); assert.ok(mid.pass >= 0.75, `กลางๆ ${mid.pass}`); assert.ok(slow.score < quick.score);
 });
 
@@ -232,3 +232,61 @@ test('ด่าน 5 ป้าปลอมตัวเป็นไรเดอ�
   for (const i of [0, 1, 2, 3]) { const e = open(i); e.nextCut = 0; e.tick(1 / 60); assert.equal(e.cutter.disguised, false); }
 });
 test('ด่าน 5 รอบลอง: ส่งออเดอร์ไรเดอร์แล้วลองจับป้าปลอมตัว', () => { const g = lessonAt(4); fillCard(g); assert.deepEqual([g.lesson, g.cutter.disguised, g.cutter.hits], [true, true, 2]); g.shoo(); g.shooCd = 0; g.shoo(); afterLesson(g, 4); });
+
+test('คลิปเปิดร้าน: ย่าง ส่งถุง ป้าบุก แล้วประจันหน้าผลัดกันพูด', async () => {
+  const { INTRO, introBeat } = await import('../apps/moo-ping/src/data/gameData.ts');
+  assert.deepEqual([0, 2, 3.8, 5.2].map(t => introBeat(t)), [0, 1, 2, 3]);
+  const who = INTRO.duel.map(l => l.aunt); assert.ok(who.length >= 4); who.forEach((a, i) => i && assert.notEqual(a, who[i - 1], 'ผลัดกันพูด'));
+  INTRO.duel.forEach((l, i) => { assert.ok(l.at >= INTRO.at[3] && l.at < INTRO.auto); if (i) assert.ok(l.at - INTRO.duel[i - 1].at >= 1, 'อ่านทัน'); });
+  assert.ok(INTRO.auto <= 11, 'ไม่ยาวเกิน กดข้ามได้อยู่แล้ว');
+});
+
+test('คลิปประจันหน้า: โคลสอัพคนพูดทีละคน แล้วถอยกว้าง และคนต่อคิวโวยตอนป้าแซง', async () => {
+  const { INTRO, introBeat, introShot } = await import('../apps/moo-ping/src/data/gameData.ts');
+  assert.equal(introShot(INTRO.at[3] - 0.1), null);
+  INTRO.duel.forEach(l => assert.equal(introShot(l.at + 0.3), l.aunt ? 'aunt' : 'me'));
+  assert.equal(introShot(INTRO.wide), 'wide'); assert.ok(INTRO.wide >= INTRO.duel.at(-1).at + 0.8 && INTRO.auto - INTRO.wide >= 1.5, 'ช็อตคู่ค้างนานพอให้เห็น');
+  assert.equal(introBeat(INTRO.crowd.at), 2, 'โวยระหว่างป้าบุก'); assert.ok(INTRO.at[3] - INTRO.crowd.at >= 0.8, 'อ่านทัน');
+});
+
+// ---------- ไม่ถึงเป้าไม่ผ่าน, ไม่ต้องแตะการ์ด ----------
+test('หมดเวลาแล้วยังไม่ถึงเป้าของด่าน ไม่ได้ไปต่อ เล่นด่านเดิมใหม่ได้', () => {
+  assert.equal(STAGES.reduce((n, s) => n + s.goal, 0), GOAL);
+  const g = open(1); g.stats.score = 100; g.startStage(); g.left = 0.01; g.stats.score += STAGES[1].goal - 1; run(g, 0.05);
+  assert.equal(g.phase, 'fail'); assert.equal(g.stage, 1); assert.equal(last(g.drain(), 'fail').short, 1);
+  g.fuse = 60; g.retry(); assert.equal(g.phase, 'banner'); assert.equal(g.stage, 1); assert.equal(g.stats.score, 100); assert.equal(g.fuse, 0); assert.equal(g.earned(), 0);
+  run(g, BANNER + 0.02); g.stats.score += STAGES[1].goal; g.left = 0.01; run(g, 0.05); assert.equal(g.phase, 'clear');
+});
+test('ไม่ต้องแตะการ์ด: ไม้สุกเข้าออเดอร์ที่ต้องการเอง ออเดอร์ที่เริ่มแล้วกับคนที่รอใกล้หมดใจได้ก่อน', () => {
+  const g = open(2); const set = (i, need, wait = 20) => Object.assign(g.cards[i], { need, got: [], want: { rice: 0, jaew: false, sauce: false }, bag: { rice: 0, jaew: false, sauce: false }, wait, max: 20 });
+  set(0, { lean: 2, fat: 0 }); set(1, { lean: 0, fat: 2 }); set(2, { lean: 2, fat: 0 }, 9); g.sel = 0;
+  g.slots[0] = stick('fat'); g.tap(0); assert.equal(g.cards[1].got.length, 1, 'ไม้มันไปหาคนสั่งมัน');
+  g.slots[0] = stick('lean'); g.tap(0); assert.equal(g.cards[2].got.length, 1, 'คนใกล้หมดความอดทน');
+  g.cards[2].wait = 20; g.cards[0].wait = 10; g.slots[0] = stick('lean'); g.drain(); g.tap(0); assert.equal(last(g.drain(), 'serve').card, 2, 'ถุงที่เริ่มแล้วเติมให้เต็มก่อน');
+});
+test('ปุ่มของเคียงอยู่ข้างล่าง กดแล้วเข้าออเดอร์ที่สั่งเอง ไม่มีใครสั่งก็ไม่ใส่', () => {
+  const g = open(3); g.cards.forEach(c => Object.assign(c, { want: { rice: 0, jaew: false, sauce: false }, bag: { rice: 0, jaew: false, sauce: false } }));
+  g.cards[1].want = { rice: 2, jaew: true, sauce: false };
+  g.add('jaew'); assert.equal(g.cards[1].bag.jaew, true); g.add('rice'); g.add('rice'); assert.equal(g.cards[1].bag.rice, 2);
+  g.drain(); g.add('jaew'); g.add('sauce'); assert.equal(g.drain().filter(e => e.type === 'deny' && e.why === 'noorder').length, 2); assert.equal(g.cards[0].bag.jaew, false);
+});
+test('หมูครบแต่ลืมของเคียง: ลูกค้าใกล้หมดใจก็คว้าถุงไปเอง พร้อมคำแซวลืม', () => {
+  const g = open(1); const c = order(g, { lean: 1, jaew: true }); g.slots[0] = stick('lean'); g.tap(0); g.drain();
+  run(g, 0.2); assert.ok(!last(g.drain(), 'serve')); c.wait = c.max * 0.34; run(g, 0.05); assert.deepEqual(last(g.drain(), 'serve').faults, ['noJaew']);
+});
+
+test('จบทีละด่าน: ยอดของด่านเริ่มนับ 0 ผ่านเป้าแล้วหยุดสรุปผล กดไปต่อถึงเริ่มด่านถัดไป', () => {
+  const g = open(0); assert.equal(g.earned(), 0); g.stats.score += STAGES[0].goal + 5; assert.equal(g.earned(), STAGES[0].goal + 5);
+  g.left = 0.01; run(g, 0.05); assert.equal(g.phase, 'clear'); assert.equal(g.stage, 0); assert.ok(last(g.drain(), 'clear'));
+  run(g, 3); assert.equal(g.phase, 'clear', 'ไม่เลื่อนเอง');
+  g.next(); assert.equal(g.stage, 1); assert.equal(g.phase, 'banner'); assert.equal(g.earned(), 0); assert.equal(g.stats.score, STAGES[0].goal + 5, 'ยอดรวมยังสะสมไว้สรุปตอนจบ');
+});
+
+test('ป้ายออเดอร์ไม่บังกัน: ดันออกข้างกัน อยู่ในจอ และใกล้หัวเจ้าของที่สุด', async () => {
+  const { spread } = await import('../apps/moo-ping/src/utils/spread.ts');
+  const ok = (xs, ws, lo, hi) => { const order = xs.map((x, i) => i).sort((a, b) => xs[a] - xs[b]); order.forEach((i, n) => { assert.ok(xs[i] - ws[i] / 2 >= lo - 0.01 && xs[i] + ws[i] / 2 <= hi + 0.01, `อยู่ในจอ ${xs}`); if (n) { const p = order[n - 1]; assert.ok(xs[i] - ws[i] / 2 >= xs[p] + ws[p] / 2 + 3 - 0.01, `ไม่ซ้อน ${xs}`); } }); return order; };
+  assert.deepEqual(spread([80, 250], [100, 100], 2, 410, 3), [80, 250], 'ไม่ชนกันก็อยู่ตรงหัวเดิม');
+  const a = spread([200, 210, 220], [110, 90, 90], 2, 410, 3); assert.deepEqual(ok(a, [110, 90, 90], 2, 410), [0, 1, 2], 'ลำดับซ้ายขวาเหมือนเดิม');
+  ok(spread([390, 405, 400], [100, 100, 100], 2, 318, 3), [100, 100, 100], 2, 318);
+  ok(spread([-200, 20, 600], [100, 100, 100], 2, 318, 3), [100, 100, 100], 2, 318);
+});

@@ -36,6 +36,7 @@ const SKIN = '#f4cfb4', DRESS: Record<OutfitId, { sleeve: string; torso: string;
   leather: { sleeve: '#1b1a20', torso: '#1b1a20', legs: '#1b1a20' },
   princess: { sleeve: '#ffb3d6', torso: '#ff8fc4', legs: '#fffaf0', skirt: { color: '#ffb3d6', len: 1.75, flare: 1.35 } },
   bride: { sleeve: '#fffdf8', torso: '#fffdf8', legs: '#fffdf8', skirt: { color: '#fffdf8', len: 1.75, flare: 1.3 } },
+  doll: { sleeve: SKIN, torso: '#1b1a20', legs: SKIN, skirt: { color: '#e0242c', len: 0.72, flare: 0.9 } },
 };
 let worn: OutfitId = 'crop';
 /** เลือกชุดให้ตุ๊กตาตัวเอกตัวถัดไปที่สร้าง */
@@ -62,6 +63,13 @@ Object.assign(LOOK, {
     if (worn === 'skirt') { skirt(b, d.skirt!.color, d.skirt!.len, d.skirt!.flare, '#fffaf0'); part(b, cyl, '#d94a92', [0, -0.26, 0], [0.5, 0.13, 0.43]); bow(h, '#ff6fb5', 0.3, 0.6, 0.12, 1.5); bow(b, '#ff6fb5', 0, 1.18, 0.5, 1.1); }
     if (worn === 'cami') { part(b, cyl, SKIN, [0, 1.22, 0], [0.51, 0.36, 0.42]); sides.forEach(s => part(b, cube, '#ffd84d', [s * 0.24, 1.22, 0.41], [0.07, 0.44, 0.05], [-0.15, 0, 0])); part(b, cyl, '#3f6aa0', [0, -0.42, 0], [0.5, 0.34, 0.43]); part(b, cube, '#ffd873', [0, -0.36, 0.44], [0.12, 0.1, 0.03]); part(h, cube, '#17161c', [0, 0.45, 0.42], [0.76, 0.05, 0.05]); sides.forEach(s => part(h, ball, '#26232b', [s * 0.2, 0.45, 0.42], [0.18, 0.13, 0.06])); bag(); }
     if (worn === 'dress') { skirt(b, d.skirt!.color, d.skirt!.len, d.skirt!.flare, '#fffaf0'); part(b, cyl, '#fffaf0', [0, -0.18, 0], [0.505, 0.12, 0.435]); for (let i = 0; i < 9; i++) { const t = (i % 5 - 2) * 0.42 + (i > 4 ? 0.2 : 0); part(b, ball, '#fffaf0', [Math.sin(t) * 0.53, i > 4 ? 0.85 : 0.35, Math.cos(t) * 0.44], [0.07, 0.07, 0.03]); part(b, ball, '#fffaf0', [Math.sin(t) * 0.8, i > 4 ? -1.05 : -0.7, Math.cos(t) * (i > 4 ? 0.79 : 0.65)], [0.08, 0.08, 0.04]); } for (let i = 0; i < 5; i++) part(h, ball, '#fff', [0.42 + Math.cos(i * 1.257) * 0.11, 0.48 + Math.sin(i * 1.257) * 0.11, 0.3], [0.08, 0.08, 0.04]); part(h, ball, '#ffc929', [0.42, 0.48, 0.33], 0.06); }
+    // แขนตุ๊กตาพองที่ไหล่ กระโปรงสั้นแดง เบเร่ต์เอียง
+    if (worn === 'doll') { skirt(b, d.skirt!.color, d.skirt!.len, d.skirt!.flare); part(b, cyl, '#a8141c', [0, -0.26, 0], [0.5, 0.14, 0.43]); sides.forEach(s => { part(b, ball, d.torso, [s * 0.55, 1.16, 0], [0.33, 0.3, 0.31]); part(b, ball, '#e0242c', [s * 0.66, 0.96, 0.05], 0.07);
+        for (const [x, y, z] of [[0, 0.1, 0.3], [0.2, -0.08, 0.22], [-0.18, -0.06, 0.24], [0.28, 0.12, 0.08], [0.05, 0.27, 0.1]] as const) part(b, ball, '#fff', [s * (0.55 + x), 1.16 + y, z], 0.045); });
+      // จุดโพลก้าสี่แถวรอบตัว เยื้องกันแถวเว้นแถว
+      for (let row = 0; row < 4; row++) for (let i = 0; i < 10; i++) { const t = (i + (row % 2) / 2) * Math.PI / 5; part(b, ball, '#fff', [Math.sin(t) * 0.53, 0.1 + row * 0.3, Math.cos(t) * 0.45], [0.06, 0.06, 0.035], [0, t, 0]); }
+      bow(b, '#e0242c', 0, 1.18, 0.5, 1.1);
+      part(h, ball, '#c2161f', [0.1, 0.68, -0.08], [0.66, 0.2, 0.6], [0, 0, -0.2]); part(h, cyl, '#8f0f16', [0.02, 0.6, -0.04], [0.45, 0.07, 0.43], [0, 0, -0.2]); part(h, ball, '#8f0f16', [0.15, 0.9, -0.08], 0.07); }
     if (worn === 'leather') { part(b, cube, '#d4141c', [0, 0.6, 0.42], [0.34, 1.3, 0.12]); sides.forEach(s => { part(b, cube, silver, [s * 0.2, 0.5, 0.49], [0.035, 1.35, 0.04]); part(b, cube, '#2b2933', [s * 0.31, 1.12, 0.44], [0.24, 0.42, 0.07], [-0.2, 0, s * 0.45]); for (let i = 0; i < 3; i++) part(b, cone, silver, [s * (0.36 + i * 0.1), 1.45 - i * 0.05, 0.02], [0.05, 0.16, 0.05]); }); part(b, cyl, '#2b2933', [0, -0.42, 0], [0.51, 0.14, 0.44]); part(b, cube, silver, [0, -0.42, 0.45], [0.2, 0.15, 0.04]); part(h, ball, '#1b1a20', [0, 0.36, -0.04], [0.61, 0.36, 0.56]); part(h, cube, '#1b1a20', [0, 0.36, 0.56], [0.6, 0.05, 0.3]); cross(); }
     if (worn === 'princess') { skirt(b, '#ff8fc4', d.skirt!.len, d.skirt!.flare, '#ffcf3f'); skirt(b, d.skirt!.color, 1, 1.12, '#fffaf0'); sides.forEach(s => part(b, ball, d.sleeve, [s * 0.52, 1.18, 0], [0.3, 0.27, 0.29])); part(b, cyl, gold, [0, -0.2, 0], [0.51, 0.09, 0.44]); part(b, ball, '#8fe0ff', [0, 1.02, 0.5], [0.1, 0.12, 0.05]); crown(7, 0.26); }
     if (worn === 'bride') { skirt(b, d.skirt!.color, d.skirt!.len, d.skirt!.flare, '#f3e3c4'); skirt(b, '#fff6e6', 0.55, 0.85); part(b, cyl, '#f3e3c4', [0, -0.2, 0], [0.51, 0.1, 0.44]); for (let i = 0; i < 7; i++) { const t = (i - 3) * 0.3; part(b, ball, '#fff', [Math.sin(t) * 0.4, 1.3 - Math.cos(t) * 0.14, 0.34 + Math.cos(t) * 0.1], 0.055); }
@@ -78,6 +86,8 @@ export class Actor {
   root: THREE.Group; fig: Figure;
   private card?: { mesh: THREE.Mesh; tex: THREE.Texture; body: THREE.Object3D[] };
   private id: ActorId;
+  /** ขยายจากขนาดปกติ (ป้าตัวแม่) ตุ๊กตาเขียนขนาดทับทุกเฟรม จึงคูณหลังอัปเดต */
+  grow = 1;
   constructor(id: ActorId, seed: number) {
     this.id = id; this.fig = new Figure(DOLL[id], seed); this.root = this.fig.root; const s = SHEETS[id];
     if (s.src) new THREE.TextureLoader().load(s.src, tex => {
@@ -87,7 +97,7 @@ export class Actor {
     });
   }
   update(dt: number, t: number, pose: Pose, cell: Cell) {
-    this.fig.update(dt, t, pose); const c = this.card; if (!c) return;
+    this.fig.update(dt, t, pose); this.root.scale.multiplyScalar(this.grow); const c = this.card; if (!c) return;
     // มีรูปแล้ว ซ่อนตุ๊กตา ให้รูปหันหน้าหากล้องเสมอ
     const s = SHEETS[this.id], i = Math.max(0, (s.cells as readonly string[]).indexOf(cell)); for (const o of c.body) o.visible = false;
     c.tex.offset.set((i % s.cols) / s.cols, 1 - (Math.floor(i / s.cols) + 1) / s.rows); c.mesh.rotation.y = -this.root.rotation.y;

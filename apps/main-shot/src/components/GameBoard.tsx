@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useRef, useState, type PointerEvent } from 'react';
 import { MuteButton } from '@seat/components/Corner.tsx';
 import { PauseDialog } from '@seat/components/PauseDialog.tsx';
-import { AUNTIE_GRUMBLES, AUNTIE_IDLE, BAND_NAME, DUO_NAMES, LEVELS, FRIEND_USES, PASS_MIN, PAUSE_NOTE, POSE_TEASE, MY_POSE, BUMPED, HELP_LINES, FRIEND_LINES, THANKS, THANK_REPLY, PUSH_LINES, RIVAL_LINES, ROUNDS, SPECIALS, WHIFF, XL_SIGN } from '../data/gameData.ts';
+import { AUNTIE_GRUMBLES, AUNTIE_IDLE, BAND_NAME, BOSS_LINES, LESSON, POSE_NAMES, DUO_NAMES, LEVELS, FRIEND_USES, PASS_MIN, PAUSE_NOTE, POSE_TEASE, MY_POSE, BUMPED, HELP_LINES, FRIEND_LINES, THANKS, THANK_REPLY, PUSH_LINES, RIVAL_LINES, ROUNDS, SPECIALS, WHIFF, XL_SIGN } from '../data/gameData.ts';
+import type { LessonStep } from '../data/gameData.ts';
 import { createGame, isAunt, PUSH_CD, SPECIAL_USES, type GameEvent, type Shot } from '../game/engine.ts';
 import { roastFor } from '../game/roast.ts';
 import type { StageScene } from '../scene/stage.ts';
@@ -11,15 +12,15 @@ import { PoseIcon, PushIcon } from './icons.tsx';
 
 export interface Snap { shot: Shot; photo: HTMLCanvasElement; line: string }
 export interface Result { score: number; snaps: Snap[] }
-interface Hud { round: number; score: number; left: number; hot: boolean; sign: -1 | 0 | 1; warn: -1 | 0 | 1; thank: 0 | 1 | 2; hearts: number; medic: boolean; pals: number; cool: boolean; posing: boolean; ult: number; snap: Snap | null }
+interface Hud { round: number; score: number; left: number; hot: boolean; sign: -1 | 0 | 1; warn: -1 | 0 | 1; want: number; now: number; next: number; lesson: LessonStep | null; thank: 0 | 1 | 2; hearts: number; medic: boolean; pals: number; cool: boolean; posing: boolean; ult: number; snap: Snap | null }
 const pick = <T,>(a: readonly T[]) => a[Math.floor(Math.random() * a.length)];
 const LABEL = { 3: 'เป๊ะ!', 2: 'ติดเฟรม', 1: 'โดนบัง', 0: 'ไม่ติด' } as const, HITSTOP = 0.07;
 type Who = 'me' | 'auntie' | 'auntie2' | 'auntie3' | 'staff' | 'lens' | 'bomb' | 'guard';
 
-export function GameBoard({ scene, boost, level, onEnd, onRestart, onQuit }: { scene: StageScene; boost: number; level: number; onEnd: (r: Result) => void; onRestart: () => void; onQuit: () => void }) {
-  const [game] = useState(() => createGame(Math.random, boost, undefined, level)), [names] = useState(() => pick(DUO_NAMES)), done = useRef(onEnd);
+export function GameBoard({ scene, boost, level, practice = false, onEnd, onPlay, onRestart, onQuit }: { scene: StageScene; boost: number; level: number; practice?: boolean; onEnd: (r: Result) => void; onPlay: () => void; onRestart: () => void; onQuit: () => void }) {
+  const [game] = useState(() => createGame(Math.random, boost, undefined, level, practice)), [names] = useState(() => pick(DUO_NAMES)), done = useRef(onEnd);
   const thanks = useRef<HTMLButtonElement>(null), ults = useRef<HTMLButtonElement>(null), medic = useRef<HTMLButtonElement>(null);
-  const [hud, setHud] = useState<Hud>({ round: 0, score: 0, left: 5, hot: false, sign: 0, warn: 0, thank: 0, hearts: LEVELS[level]!.hearts, medic: false, pals: FRIEND_USES, cool: false, posing: false, ult: SPECIAL_USES, snap: null }), [ult, setUlt] = useState(''), [talk, setTalk] = useState({ id: 0, text: '' }), [flash, setFlash] = useState(0);
+  const [hud, setHud] = useState<Hud>({ want: game.want, now: game.poseNow(), next: game.poseNext(), lesson: game.lesson, round: 0, score: 0, left: 5, hot: false, sign: 0, warn: 0, thank: 0, hearts: LEVELS[level]!.hearts, medic: false, pals: FRIEND_USES, cool: false, posing: false, ult: SPECIAL_USES, snap: null }), [ult, setUlt] = useState(''), [talk, setTalk] = useState({ id: 0, text: '' }), [flash, setFlash] = useState(0);
   const stage = useRef<HTMLDivElement>(null), finder = useRef<HTMLDivElement>(null), bubble = useRef<HTMLDivElement>(null), knob = useRef<HTMLElement>(null);
   const keys = useRef(new Set<string>()), stick = useRef({ id: -1, ox: 0, oy: 0, x: 0, z: 0 });
   useEffect(() => { done.current = onEnd; });
@@ -36,10 +37,12 @@ export function GameBoard({ scene, boost, level, onEnd, onRestart, onQuit }: { s
     const call = (text: string) => { setUlt(text); setTimeout(() => setUlt(u => (u === text ? '' : u)), 1100); };
     const handle = (e: GameEvent) => {
       if (e.type === 'round') { last = null; if (e.mode === 'group') sfx.encore(); else sfx.round(); }
+      else if (e.type === 'tough') { sfx.bong(); shake(0.5); say('auntie', pick(BOSS_LINES)); }
+      else if (e.type === 'lesson') { sfx.ting(); }
       else if (e.type === 'push') {
         const near = e.hit[0]; scene.shove(near ? Math.sign(game.rivals.find(r => r.id === near)!.x - game.me.x) || 1 : game.me.dx || 1); if (!near) { sfx.whiff(); say('me', pick(WHIFF)); return; }
         sfx.push(); shake(1); stop = HITSTOP; const hit = e.hit.find(isAunt) ?? near; if (isAunt(hit) && Math.random() < 0.55) say(hit, pick(AUNTIE_GRUMBLES)); else say('me', pick(PUSH_LINES[hit === 'lens' || hit === 'bomb' || hit === 'staff' ? hit : 'auntie']));
-      } else if (e.type === 'pose') { sfx.pose(); const r = Math.random(); if (r < 0.5) say('auntie', pick(POSE_TEASE)); else if (r < 0.8) say('me', pick(MY_POSE)); } else if (e.type === 'special') { sfx.encore(); sfx.push(); shake(1); duck(1.2); setUlt(SPECIALS[e.n % SPECIALS.length]!); setTimeout(() => setUlt(''), 1100); } else if (e.type === 'unlock') { sfx.encore(); setUlt('ไล่ป้าเก่ง! ได้ไม้ตายเพิ่ม'); setTimeout(() => setUlt(''), 1100); } else if (e.type === 'thank') { sfx.ting(); say('me', pick(THANKS)); setTimeout(() => say('staff', pick(THANK_REPLY)), 700); } else if (e.type === 'faint') { sfx.alert(); call('มีคนเป็นลม!'); } else if (e.type === 'help') { sfx.ting(); say('me', pick(HELP_LINES)); call(e.got === 'heart' ? 'คนดี ได้หัวใจคืน!' : e.got === 'ult' ? 'คนดี ได้ไม้ตายเพิ่ม!' : 'คนดี ได้บุญ!'); } else if (e.type === 'friends') { sfx.encore(); sfx.push(); shake(1); duck(1.2); call(pick(FRIEND_LINES)); } else if (e.type === 'move') sfx.move(); else if (e.type === 'dash') say('lens', pick(RIVAL_LINES.lens)); else if (e.type === 'beep') sfx.beep(e.n);
+      } else if (e.type === 'pose') { sfx.pose(); const r = Math.random(); if (r < 0.5) say('auntie', pick(POSE_TEASE)); else if (r < 0.8) say('me', pick(MY_POSE)); } else if (e.type === 'special') { sfx.encore(); sfx.push(); shake(1); duck(1.2); setUlt(SPECIALS[e.n % SPECIALS.length]!); setTimeout(() => setUlt(''), 1100); } else if (e.type === 'unlock') { sfx.encore(); setUlt('ไล่ป้าเก่ง! ได้กังฟูเพิ่ม'); setTimeout(() => setUlt(''), 1100); } else if (e.type === 'thank') { sfx.ting(); say('me', pick(THANKS)); setTimeout(() => say('staff', pick(THANK_REPLY)), 700); } else if (e.type === 'faint') { sfx.alert(); call('มีคนเป็นลม!'); } else if (e.type === 'help') { sfx.ting(); say('me', pick(HELP_LINES)); call(e.got === 'heart' ? 'คนดี ได้หัวใจคืน!' : 'คนดี ได้แต้มบุญ +1!'); } else if (e.type === 'friends') { sfx.encore(); sfx.push(); shake(1); duck(1.2); call(pick(FRIEND_LINES)); } else if (e.type === 'move') sfx.move(); else if (e.type === 'dash') say('lens', pick(RIVAL_LINES.lens)); else if (e.type === 'beep') sfx.beep(e.n);
       else if (e.type === 'hazard') { sfx.alert(); if (e.kind === 'guard') say('guard', pick(RIVAL_LINES.guard)); } else if (e.type === 'bump') { sfx.bong(); shake(0.7); if (e.by === 'staff' && Math.random() < 0.5) say('staff', pick(RIVAL_LINES.staff)); else say('me', pick(BUMPED)); }
       else if (e.type === 'shutter') {
         // รูปจริงจากฉาก ณ วินาทีที่ลั่น
@@ -52,12 +55,12 @@ export function GameBoard({ scene, boost, level, onEnd, onRestart, onQuit }: { s
       const k = keys.current, s = stick.current, on = (...c: string[]) => c.some(x => k.has(x)) ? 1 : 0, x = on('KeyD', 'ArrowRight') - on('KeyA', 'ArrowLeft'), z = on('KeyS', 'ArrowDown') - on('KeyW', 'ArrowUp');
       game.tick(dt, x || z ? { x, z } : { x: s.x, z: s.z }); game.drain().forEach(handle); if (game.phase === 'done') return;
       age += dt; idle += dt; if (age > 1.6 && age - dt <= 1.6) setTalk({ id: ++id, text: '' });
-      if (idle > 6 && age > 2 && game.phase === 'count' && game.rivals[0].stun <= 0) { idle = 0; if (Math.random() < 0.5 && game.rivals[2].on) say('bomb', pick(RIVAL_LINES.bomb)); else say('auntie', pick(AUNTIE_IDLE)); }
+      if (!game.lesson && idle > 6 && age > 2 && game.phase === 'count' && game.rivals[0].stun <= 0) { idle = 0; if (Math.random() < 0.5 && game.rivals[2].on) say('bomb', pick(RIVAL_LINES.bomb)); else say('auntie', pick(AUNTIE_IDLE)); }
       const f = finder.current, r = scene.finder(game.c, game.mode()); if (f) { f.style.transform = `translate(${r.x}px, ${r.y}px)`; f.style.width = r.w + 'px'; f.style.height = r.h + 'px'; }
       const at = scene.mouth(who), b = bubble.current; if (at && b) { const half = (b.firstElementChild?.clientWidth ?? 0) / 2 + 8; b.style.transform = `translate(${Math.max(half, Math.min(innerWidth - half, at.x))}px, ${Math.max(150, at.y)}px)`; }
       const floor = (ults.current?.offsetTop ?? innerHeight - 226) - 14; for (const [tb, id] of [[thanks.current, 'staff'], [medic.current, 'faint']] as const) { const head = tb && (id === 'faint' ? scene.fallen(game.faint?.side ?? 1) : scene.mouth(id)); if (!tb || !head) continue; const half = tb.offsetWidth / 2 + 8; tb.style.transform = `translate(${Math.max(half, Math.min(innerWidth - half, head.x))}px, ${Math.min(floor, Math.max(190, head.y - 8))}px) translate(-50%, -100%)`; }
-      const h = game.hazard, next: Hud = { round: game.round, score: game.score(), left: Math.max(0, Math.ceil(game.left)), hot: game.phase === 'count' && game.left < 1.2, sign: h?.kind === 'sign' && h.on ? h.side : 0, warn: h?.kind === 'sign' && game.phase === 'count' && game.left >= 3.5 && game.left < 4.5 ? h.side : 0, cool: game.me.cool > 0, posing: game.me.posing > 0, ult: game.me.ult, hearts: game.hearts, medic: game.canHelp(), pals: game.pals, thank: game.phase === 'count' && !game.thanked && game.rivals.some(r => r.id === 'staff' && r.on) ? (game.canThank() ? 2 : 1) : 0, snap: game.phase === 'snap' ? last : null };
-      const key = JSON.stringify([next.round, next.score, next.left, next.hot, next.sign, next.warn, next.cool, next.posing, next.ult, next.thank, next.hearts, next.medic, next.pals, !!next.snap]); if (key !== shown) { shown = key; setHud(next); }
+      const h = game.hazard, next: Hud = { round: game.round, score: game.score(), left: Math.max(0, Math.ceil(game.left)), hot: game.phase === 'count' && game.left < 1.2, sign: h?.kind === 'sign' && h.on ? h.side : 0, warn: h?.kind === 'sign' && game.phase === 'count' && game.left >= 3.5 && game.left < 4.5 ? h.side : 0, want: game.want, now: game.poseNow(), next: game.poseNext(), lesson: game.lesson, cool: game.me.cool > 0, posing: game.me.posing > 0, ult: game.me.ult, hearts: game.hearts, medic: game.canHelp(), pals: game.pals, thank: game.phase === 'count' && !game.thanked && game.rivals.some(r => r.id === 'staff' && r.on) ? (game.canThank() ? 2 : 1) : 0, snap: game.phase === 'snap' ? last : null };
+      const key = JSON.stringify([next.round, next.score, next.left, next.hot, next.sign, next.warn, next.cool, next.posing, next.ult, next.thank, next.hearts, next.medic, next.pals, !!next.snap, next.want, next.now, next.next, next.lesson]); if (key !== shown) { shown = key; setHud(next); }
     };
     if (new URLSearchParams(location.search).has('dev')) Object.assign(window, { shotGame: game, shotScene: scene });
     return () => { scene.onFrame = undefined; hush(); };
@@ -74,39 +77,46 @@ export function GameBoard({ scene, boost, level, onEnd, onRestart, onQuit }: { s
   const grab = (e: PointerEvent) => { const s = stick.current; if (s.id !== -1) return; e.currentTarget.setPointerCapture(e.pointerId); Object.assign(s, { id: e.pointerId, ox: e.clientX, oy: e.clientY, x: 0, z: 0 }); };
   const drop = (e: PointerEvent) => { const s = stick.current; if (e.pointerId !== s.id) return; Object.assign(s, { id: -1, x: 0, z: 0 }); if (knob.current) knob.current.style.transform = ''; };
   const act = (fn: () => void) => ({ onPointerDown: (e: PointerEvent) => { e.preventDefault(); fn(); }, onClick: (e: { detail: number }) => { if (e.detail === 0) fn(); } });
-  const mode = ROUNDS[hud.round].mode, group = mode === 'group', stars = LEVELS[level]!.stars[mode].length, snap = hud.snap;
+  const lesson = hud.lesson, posed = hud.posing && hud.now === hud.want, mode = ROUNDS[hud.round].mode, group = mode === 'group', stars = LEVELS[level]!.stars[mode].length, snap = hud.snap;
 
   return (
     <>
       <div className="absolute inset-0 z-10 touch-none" onPointerDown={grab} onPointerMove={move} onPointerUp={drop} onPointerCancel={drop} />
       <div ref={stage} className="pointer-events-none absolute inset-0 z-10 overflow-hidden">
-        <div ref={finder} className="finder" data-hot={hud.hot} hidden={!!snap}><i /><i /><i /><i /><small><b />REC</small><strong key={hud.left} className="chunky">{hud.left}</strong></div>
+        <div ref={finder} className="finder" data-hot={hud.hot} data-lesson={practice} hidden={!!snap}><i /><i /><i /><i /><small><b />REC</small><strong key={hud.left} className="chunky">{hud.left}</strong></div>
         <div className="xl-sign" data-on={hud.sign !== 0} data-side={hud.sign || undefined} aria-hidden="true"><div><img src={face} alt="" /><span>{XL_SIGN}</span></div><i /></div>
         {hud.warn !== 0 && <p className="xl-warn" data-side={hud.warn} role="status">ป้ากำลังยกป้าย!</p>}
         <div ref={bubble} hidden={!talk.text || !!snap} className="absolute top-0 left-0" role="status"><p key={talk.id} className="talk talk-up animate-quip">{talk.text}</p></div>
         {ult && !snap && <p className="ult-call chunky">{ult}</p>}
-        {!snap && <p key={`r${hud.round}`} className="round-call chunky">{group ? 'ตามไฟไป!' : hud.round === 0 ? (stars === 1 ? 'ไปยืนข้างเมน!' : 'แทรกกลางให้ทัน!') : `รูปที่ ${hud.round + 1}`}</p>}
+        {!snap && !practice && <p key={`r${hud.round}`} className="round-call chunky">{group ? 'ตามไฟไป!' : hud.round === 0 ? (stars === 1 ? 'ไปยืนข้างเมน!' : 'แทรกกลางให้ทัน!') : `รูปที่ ${hud.round + 1}`}</p>}
       </div>
       {flash > 0 && <div key={flash} className="flash" aria-hidden="true" />}
       {snap && <Polaroid key={hud.round} snap={snap} />}
-      <header data-inset="top" className="pointer-events-none absolute inset-x-0 top-0 z-20 mx-auto max-w-[760px] px-2.5 pt-[max(10px,env(safe-area-inset-top))]">
+      {lesson && lesson !== 'done' && <header data-inset="top" className="coach">
+        <small>สอนเล่น {Object.keys(LESSON).indexOf(lesson) + 1}/{Object.keys(LESSON).length} · ไม่จับเวลา</small><b role="status">{LESSON[lesson][0]}</b><span>{LESSON[lesson][1]}</span>
+        {lesson === 'pose' && <p className="want" data-ok={posed}>เมนขอ: <em>{POSE_NAMES[hud.want]}</em></p>}
+        <button type="button" onClick={onQuit}>ข้ามการสอน</button>
+      </header>}
+      {!practice && <header data-inset="top" className="pointer-events-none absolute inset-x-0 top-0 z-20 mx-auto max-w-[760px] px-2.5 pt-[max(10px,env(safe-area-inset-top))]">
         <div className="flex items-stretch gap-2">
           <div className="hud-box bg-gold"><b>{hud.round + 1}/{ROUNDS.length}</b><small>รอบ</small><small className="hearts" aria-label={`พลาดได้อีก ${hud.hearts} รูป`}>{'♥'.repeat(Math.max(0, hud.hearts))}<i>{'♥'.repeat(LEVELS[level]!.hearts - Math.max(0, hud.hearts))}</i></small></div>
           <div className="hud-box mode flex-1" data-group={group}><b>{stars > 2 ? BAND_NAME : stars === 1 ? names[0] : `${names[0]} × ${names[1]}`}</b><small>{group ? 'ยืนในลำแสง' : stars === 1 ? 'ยืนข้างเมน' : 'แทรกตรงกลาง'}</small></div>
           <div className="hud-box bg-paper"><b>{hud.score}</b><small>ผ่านที่ {LEVELS[level]!.min}</small></div>
           <MuteButton className="pointer-events-auto grid w-12 place-content-center rounded-xl border-4 border-ink bg-paper" />
         </div>
-      </header>
-      <button type="button" aria-label="พักเกม หรือออกจากเกม" onClick={pause} className="shot-pause"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 4h4.500v16H6zM13.500 4H18v16h-4.500z" /></svg></button>
-      <button type="button" {...act(() => game.special())} disabled={hud.ult === 0} aria-label={`ไม้ตายบังป้า เหลือ ${hud.ult} ครั้ง`} className="ult-btn" ref={ults}><span key={hud.ult}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 1.500l3 6.800 7.400.700-5.600 4.900 1.700 7.300L12 17.400l-6.500 3.800 1.700-7.300L1.600 9l7.400-.700z" /></svg><b>ไม้ตาย</b><i>{'★'.repeat(hud.ult) || 'หมด'}</i></span><kbd>Q</kbd></button>
-      <button type="button" {...act(() => game.friends())} disabled={hud.pals === 0} aria-label="พลังติ่ง เรียกเพื่อนมาโพสหมู่บังป้า" className="ult-btn pal-btn"><span key={hud.pals}><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="7" r="3.500" /><circle cx="5" cy="10" r="2.700" /><circle cx="19" cy="10" r="2.700" /><path d="M6.500 21c0-5 2-8 5.500-8s5.500 3 5.500 8zM1 20c0-4 1.500-6 4-6M23 20c0-4-1.500-6-4-6" /></svg><b>พลังติ่ง</b><i>{hud.pals ? 'เรียกเพื่อน' : 'หมด'}</i></span><kbd>R</kbd></button>
+        {!snap && <p key={hud.round} className="want" data-ok={posed}>เมนขอ: <em>{POSE_NAMES[hud.want]}</em>{posed && ' ✓'}</p>}
+      </header>}
+      <button type="button" aria-label="พักเกม หรือออกจากเกม" onClick={pause} hidden={practice} className="shot-pause"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 4h4.500v16H6zM13.500 4H18v16h-4.500z" /></svg></button>
+      <button type="button" {...act(() => game.special())} hidden={practice && lesson !== 'ult'} disabled={hud.ult === 0} aria-label={`ไม้ตายกังฟูกระโดดเตะ เหลือ ${hud.ult} ครั้ง`} className="ult-btn" ref={ults}><span key={hud.ult}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M13 2a2.300 2.300 0 1 1 0 4.600A2.300 2.300 0 0 1 13 2zM8.500 7.500l5 1 3-2.500 1.600 1.700-3.700 3.600-.4 2.700 8 2.500-.8 2.600-10-2-2 4.400-5-.5.300-2.500 3.200-.2.8-5.800-3 .8-1.800 3L1.500 15l2.300-4.600z" /></svg><b>กังฟูเตะ</b><i>{'★'.repeat(hud.ult) || 'หมด'}</i></span><kbd>Q</kbd></button>
+      <button type="button" {...act(() => game.friends())} hidden={practice} disabled={hud.pals === 0} aria-label="พลังติ่ง เรียกเพื่อนมาโพสหมู่บังป้า" className="ult-btn pal-btn"><span key={hud.pals}><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="7" r="3.500" /><circle cx="5" cy="10" r="2.700" /><circle cx="19" cy="10" r="2.700" /><path d="M6.500 21c0-5 2-8 5.500-8s5.500 3 5.500 8zM1 20c0-4 1.500-6 4-6M23 20c0-4-1.500-6-4-6" /></svg><b>พลังติ่ง</b><i>{hud.pals ? 'เรียกเพื่อน' : 'หมด'}</i></span><kbd>R</kbd></button>
       {hud.medic && !snap && <button ref={medic} type="button" {...act(() => game.help())} className="thank-btn medic-btn"><b>เรียก staff ช่วย!</b><kbd>G</kbd></button>}
       {hud.thank !== 0 && !hud.medic && !snap && <button ref={thanks} type="button" {...act(() => game.thank())} aria-disabled={hud.thank === 1} className="thank-btn"><b>{hud.thank === 2 ? '🙏 กดขอบคุณ +1' : 'เข้าใกล้พี่ staff'}</b><kbd>F</kbd></button>}
       <footer data-inset="bottom" className="shot-deck">
         <div className="joy" aria-hidden="true"><i ref={knob} /><small>ลากเดิน</small><kbd>WASD</kbd></div>
-        <button type="button" {...act(() => game.pose())} data-hot={hud.hot && !hud.posing && !snap} className="key key-round key-pose"><PoseIcon /><b>โพสท่า!</b><kbd>E</kbd></button>
+        <button type="button" {...act(() => game.pose())} data-hot={hud.hot && !hud.posing && !snap} className="key key-round key-pose"><PoseIcon /><b>โพสท่า!</b><small>{POSE_NAMES[hud.next]}</small><kbd>E</kbd></button>
         <button type="button" {...act(() => game.push())} aria-disabled={hud.cool} style={{ '--cd': `${PUSH_CD}s` } as React.CSSProperties} className="key key-round key-push"><PushIcon /><b>เบียด!</b><kbd>Space</kbd></button>
       </footer>
+      {lesson === 'done' && <div className="lesson-done" role="dialog" aria-label="สอนจบแล้ว"><div><p>🎉 สอนจบแล้ว! พร้อมเข้างานจริง</p><button type="button" autoFocus className="go-btn" onClick={onPlay}>ลุย!</button><button type="button" onClick={onQuit}>กลับหน้าหลัก</button></div></div>}
       {paused && <PauseDialog note={PAUSE_NOTE} facts={[`รูปที่ ${hud.round + 1}/${ROUNDS.length}`, `${hud.score} แต้ม`]} onResume={resume} onRestart={onRestart} onQuit={onQuit} />}
     </>
   );
@@ -120,7 +130,7 @@ function Polaroid({ snap: { shot, photo, line } }: { snap: Snap }) {
       <span className="mark" data-score={shot.total === 0 ? 0 : shot.base}>+{shot.total}<small>{shot.total === 0 && shot.base > 0 ? 'โดนหัก' : LABEL[shot.base]}</small></span>
       <figcaption>{line}</figcaption>
       <p><b className={shot.total >= PASS_MIN ? 'up' : 'down'}>{shot.total >= PASS_MIN ? 'ผ่าน! ไปต่อ' : 'ไม่ผ่าน เสียหัวใจ 1 ดวง'}</b></p>
-      {(shot.bonus || shot.penalty || shot.fault === 'dark') && <p>{shot.bonus && <b className="up">แทรกกลาง +1</b>}{shot.penalty && <b className="down">บังเมนคนอื่น −1</b>}{shot.fault === 'dark' && <b className="down">นอกลำแสง −1</b>}</p>}
+      {(shot.bonus || shot.penalty || shot.fault === 'dark' || shot.called) && <p>{shot.bonus && <b className="up">แทรกกลาง +1</b>}{shot.penalty && <b className="down">บังเมนคนอื่น −1</b>}{shot.fault === 'dark' && <b className="down">นอกลำแสง −1</b>}{shot.called && <b className="up">ท่าถูกใจเมน +1</b>}</p>}
     </figure></div>
   );
 }

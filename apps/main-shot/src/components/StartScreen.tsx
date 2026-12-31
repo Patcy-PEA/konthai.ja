@@ -1,31 +1,44 @@
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import { unlockSound } from '@seat/utils/sound.ts';
 import { HubLink, MuteButton } from '@seat/components/Corner.tsx';
-import { PlayButton } from '@seat/components/PlayButton.tsx';
-import { BRAND, HOW_NOTE, HOW_TO, MAX_SCORE } from '../data/gameData.ts';
+import { BRAND, LEVELS, MAX_SCORE, PLAY_LABEL } from '../data/gameData.ts';
 import type { StageScene } from '../scene/stage.ts';
 import { CALM, pickSong, playMusic } from '../utils/music.ts';
-import { PoseIcon, PushIcon, RunIcon, SnapIcon } from './icons.tsx';
+import type { Save } from '../utils/save.ts';
+import { Rules, Wardrobe } from './Sheets.tsx';
 
-const ICONS = { run: <RunIcon />, push: <PushIcon />, pose: <PoseIcon />, snap: <SnapIcon /> };
-
-export function StartScreen({ scene, high, onPlay }: { scene: StageScene; high: number; onPlay: () => void }) {
+/** หน้าแรกเรียงแบบเกมป้ายเหลือง: เลือกงาน เป้าหมาย ปุ่มเริ่ม แล้วแถวปุ่มเล็ก */
+export function StartScreen({ scene, high, save, onPick, onOutfit, onPlay, onPractice }: { scene: StageScene; high: number; save: Save; onPick: (i: number) => void; onOutfit: (i: number) => void; onPlay: () => void; onPractice: () => void }) {
+  const [sheet, setSheet] = useState<'' | 'rules' | 'closet'>('');
+  const unlocked = Math.min(save.cleared, LEVELS.length - 1), at = Math.min(save.level, unlocked), level = LEVELS[at]!;
+  // จอแนวนอนเตี้ย เมนูอยู่ข้างซ้าย ฉากจึงไม่ต้องหลบ
+  const side = matchMedia('(orientation: landscape) and (max-height: 560px)').matches;
   useEffect(() => { scene.setView({ name: 'start' }); }, [scene]);
   // เบราว์เซอร์ให้มีเสียงได้หลังแตะครั้งแรก แตะตรงไหนก็ได้ ยกเว้นปุ่มที่พาออกจากหน้านี้
-  useEffect(() => { const song = pickSong(CALM); void playMusic(song, 1.5); const first = (e: MouseEvent) => { if ((e.target as Element).closest('a, .chunk-btn')) return; unlockSound(); void playMusic(song, 1.5); }; addEventListener('click', first); return () => removeEventListener('click', first); }, []);
+  useEffect(() => { const song = pickSong(CALM); void playMusic(song, 1.5); const first = (e: MouseEvent) => { if ((e.target as Element).closest('a, .go-btn')) return; unlockSound(); void playMusic(song, 1.5); }; addEventListener('click', first); return () => removeEventListener('click', first); }, []);
   return (
     <>
       <header data-inset="top" className="absolute inset-x-0 top-0 z-10 px-4 pt-[max(18px,env(safe-area-inset-top))] text-center">
         <h1 className="chunky title mt-3 -rotate-2"><span>{BRAND.title[0]}</span><span className="big">{BRAND.title[1]}<em>{BRAND.title[2]}</em></span></h1>
         {high > 0 && <p className="high">สูงสุด {high}/{MAX_SCORE}</p>}
       </header>
-      <section data-inset="bottom" className="how absolute" aria-label="วิธีเล่น">
-        <ol>{HOW_TO.map(({ icon, what, why }) => <li key={what}><i className={`how-${icon}`}>{ICONS[icon]}</i><b>{what}</b><small>{why}</small></li>)}</ol>
-        <p className="text-balance">{HOW_NOTE}</p>
-      </section>
+      <div data-inset={side ? undefined : 'bottom'} className="home-menu">
+        <div className="stages" role="group" aria-label="เลือกงาน">{LEVELS.map((l, i) => { const lock = i > unlocked; return (
+          <button key={l.name} type="button" disabled={lock} aria-pressed={i === at} aria-label={`${l.name} ความยาก ${i + 1} ดาว${lock ? ' ยังล็อกอยู่' : ''}`} data-done={i < save.cleared} onClick={() => onPick(i)}>
+            <b>{lock ? '🔒' : l.short}</b><i>{'★'.repeat(i + 1)}</i>{i < save.cleared && <em aria-hidden="true">✓</em>}
+          </button>); })}</div>
+        <p className="goal" aria-live="polite"><strong>{level.name}</strong>{level.note}<br />ได้ <b>{level.min} แต้ม</b> ผ่านงาน · หัวใจ {level.hearts} ดวง{unlocked < LEVELS.length - 1 && <small>ผ่านงานนี้ไปทีละขั้น ถึงจะปลดงานถัดไป</small>}</p>
+        <button type="button" autoFocus className="go-btn" onClick={onPlay}>{PLAY_LABEL}</button>
+        <div className="home-row">
+          <button type="button" onClick={onPractice}>ฝึกเล่น</button>
+          <button type="button" onClick={() => setSheet('rules')}>กติกา</button>
+          <button type="button" onClick={() => setSheet('closet')}>แต่งตัว</button>
+        </div>
+      </div>
       <HubLink compact />
       <MuteButton className="float-mute right" />
-      <PlayButton onClick={onPlay}>เริ่มวิ่งเลย</PlayButton>
+      {sheet === 'rules' && <Rules onClose={() => setSheet('')} onPlay={onPlay} />}
+      {sheet === 'closet' && <Wardrobe scene={scene} save={save} onOutfit={onOutfit} onClose={() => setSheet('')} />}
     </>
   );
 }

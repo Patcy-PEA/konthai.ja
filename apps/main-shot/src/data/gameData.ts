@@ -63,7 +63,7 @@ export const isAlive = (level: number, totals: number[]) => totals.filter(t => t
 /** ชุดแลกด้วยแต้มสะสม (แต้มทุกตาบวกเข้ากระเป๋า) */
 export const OUTFITS = [
   { id: 'crop', name: 'ครอปฟ้าใส', price: 0 }, { id: 'skirt', name: 'กระโปรงพลีต', price: 30 }, { id: 'cami', name: 'สายเดี่ยวยีนส์', price: 50 },
-  { id: 'dress', name: 'เดรสลายจุด', price: 80 }, { id: 'leather', name: 'ชุดหนัง', price: 110 }, { id: 'princess', name: 'เจ้าหญิง', price: 160 }, { id: 'bride', name: 'เจ้าสาว', price: 220 }, { id: 'doll', name: 'ตุ๊กตาเกาหลี', price: 250 },
+  { id: 'dress', name: 'เดรสลายจุด', price: 80 }, { id: 'leather', name: 'ชุดหนัง', price: 110 }, { id: 'princess', name: 'เจ้าหญิง', price: 160 }, { id: 'bride', name: 'เจ้าสาว', price: 220 }, { id: 'doll', name: 'ตุ๊กตาเกาหลี', price: 100 },
 ] as const;
 export type OutfitId = (typeof OUTFITS)[number]['id'];
 export const SPECIALS = ['ย่อชูสองนิ้ว สะท้านด้อม!', 'ชี้ฟ้าท้าป้า!', 'ปลาดาวบังป้า!'];

@@ -41,7 +41,7 @@ export function GameBoard({ scene, high, level, story, onEnd, onRestart, onQuit 
   const [quip, setQuip] = useState({ id: 0, text: '', bad: false });
   const [pops, setPops] = useState<{ id: number; text: string; bad: boolean; x: number; y: number }[]>([]);
   const [karmaPop, setKarmaPop] = useState({ id: 0, by: 0 });
-  const [ending, setEnding] = useState(''), [notice, setNotice] = useState('');
+  const [ending, setEnding] = useState('');
   // ticket = อ่านตั๋วบนชานชาลา, board = ต่อแถวกั้นคนแซงแล้วขึ้นรถ, play = ในโบกี้
   const [phase, setPhase] = useState<'ticket' | 'board' | 'play'>('ticket'), started = phase === 'play', begun = useRef(false), [queue] = useState(() => createQueue({ from: seenClip ? BOARD.short : BOARD.clip, crew: crewFor(dealt.champ), first: QUEUE_FIRST, hurry: hurryFor(level) })), [row, setLine] = useState({ clip: 1, rank: QUEUE_FIRST, left: QUEUE_TIME, hot: 0 as Side | 0, locked: false, done: false }), block = useRef((_: Side) => {}), boardingRef = useRef(false);
   const stage = useRef<HTMLDivElement>(null), bubble = useRef<HTMLDivElement>(null), ring = useRef<HTMLDivElement>(null), talk = useRef<HTMLDivElement>(null);
@@ -133,8 +133,8 @@ export function GameBoard({ scene, high, level, story, onEnd, onRestart, onQuit 
       trainSound(scene.speed, dt);
       const before = game.time; game.tick(dt);
       const passed = (at: number) => !game.over && before % STATION_TIME < at && game.time % STATION_TIME >= at;
-      if (passed(ANNOUNCE_AT)) { if (!notices.length) notices = [...ANNOUNCE].sort(() => Math.random() - 0.5); const text = notices.pop()!; setNotice(text); announce(text); }
-      if (passed(NEXT_AT)) { setNotice(''); sfx.chime(); announce(`สถานีต่อไป ${STATIONS[game.station + 1].name}`); }
+      if (passed(ANNOUNCE_AT)) { if (!notices.length) notices = [...ANNOUNCE].sort(() => Math.random() - 0.5); announce(notices.pop()!); }
+      if (passed(NEXT_AT)) { sfx.chime(); announce(`สถานีต่อไป ${STATIONS[game.station + 1].name}`); }
       if (PASSING_AT.some(s => before < s && game.time >= s)) { scene.passBy(); sfx.whoosh(); if (quipAge > 1) say('nearMiss'); } game.drain().forEach(handle); quipAge += dt; faceFor -= dt;
       moanGap += dt;
       if (game.prank) { if (!moaned && !game.prank.done && game.prank.t > 2.4) moaned = moan('scold'); }
@@ -198,7 +198,7 @@ export function GameBoard({ scene, high, level, story, onEnd, onRestart, onQuit 
       </div>
 
       <header hidden={!started} data-inset="top" className="absolute inset-x-0 top-0 z-20 mx-auto max-w-[760px] px-2.5 pt-[max(10px,env(safe-area-inset-top))] [@media(max-height:520px)]:flex [@media(max-height:520px)]:gap-2">
-        <RouteSign station={hud.station} into={hud.into} asleep={hud.asleep} />
+        <RouteSign station={hud.station} into={hud.into} asleep={hud.asleep} dest={level === 1 ? game.dest : undefined} doors={hud.doors} />
         <div className="mt-2 flex items-stretch gap-2 [@media(max-height:520px)]:mt-0 [@media(max-height:520px)]:flex-1">
           <div className="flex min-w-0 flex-1 flex-col justify-center rounded-xl border-4 border-ink bg-paper px-2.5 py-1 leading-tight">
             <span className="flex items-center justify-between gap-1"><b className="text-2xl font-extrabold tabular-nums">{hud.score.toLocaleString()}</b><span className="flex flex-col items-end leading-tight"><small className={`rounded px-1.5 text-[13px] whitespace-nowrap ${hud.score >= target ? 'bg-violet text-white' : ''}`}>{hud.score >= target ? 'ถึงเป้าแล้ว' : `เป้า ${target.toLocaleString()}`}</small><small className="px-1.5 text-[13px] whitespace-nowrap">สูงสุด {Math.max(high, hud.score).toLocaleString()}</small></span></span>
@@ -209,12 +209,11 @@ export function GameBoard({ scene, high, level, story, onEnd, onRestart, onQuit 
           <div className={`grid w-[78px] place-content-center rounded-xl border-4 border-ink text-center leading-none bg-gold`}><b className="text-2xl font-extrabold tabular-nums">{clockAt(told.clock, hud.time)}</b><small className="text-[13px]">เวลา</small></div>
           <MuteButton className="grid w-12 place-content-center rounded-xl border-4 border-ink bg-paper" />
         </div>
-        <div className="relative mt-2 flex min-h-11 justify-end [@media(max-height:520px)]:absolute [@media(max-height:520px)]:top-[106px] [@media(max-height:520px)]:left-2 [@media(max-height:520px)]:mt-0">
+        <div className={`relative mt-2 flex min-h-11 justify-end [@media(max-height:520px)]:absolute ${level === 1 ? '[@media(max-height:520px)]:top-[130px]' : '[@media(max-height:520px)]:top-[106px]'} [@media(max-height:520px)]:left-2 [@media(max-height:520px)]:mt-0`}>
           <button type="button" aria-label={peek === 'new' ? 'ดูตั๋ว ได้ครั้งเดียว' : 'ดูตั๋วไปแล้ว'} disabled={peek !== 'new'} onClick={lookTicket} className="grid h-11 w-12 place-content-center rounded-xl border-4 border-ink bg-gold disabled:bg-[#cbc4d8] disabled:text-[#6b6480]">
             <TicketIcon />
           </button>
         </div>
-        {notice && !ending && <p key={notice} className="notice animate-quip"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9v6h4l9 5V4L8 9z" /></svg>{notice}</p>}
       </header>
 
       <footer hidden={!started} data-inset="bottom" className="absolute inset-x-0 bottom-0 z-20 text-center">

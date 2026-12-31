@@ -9,11 +9,11 @@ export const parts = (kind: Kind): Part[] => [0, 1, 2, 3, 4].map(i => (kind === 
 
 /** [สว่าง, เนื้อ, เงา, รอยจีบ] */
 const TONE: Record<Part, Record<Heat, readonly [string, string, string, string]>> = {
-  meat: { raw: ['#f59a92', '#d4525a', '#9c2b3c', '#7d1f30'], good: ['#f7a64e', '#c9621f', '#7c2c0b', '#5e1f07'], warn: ['#c06a2a', '#84380f', '#3f1806', '#2a0f04'], burnt: ['#5b463d', '#2e201b', '#120b09', '#070404'] },
-  fat: { raw: ['#ffffff', '#fdeedd', '#e9c0a4', '#e0ab93'], good: ['#fff0b8', '#f6bd5a', '#b9691a', '#c67a24'], warn: ['#efbd66', '#b87328', '#5f310c', '#6e3a10'], burnt: ['#6f594e', '#41302a', '#1a110e', '#0d0807'] },
+  meat: { raw: ['#e0987a', '#b0603f', '#733020', '#582214'], good: ['#dd8c3c', '#a24d16', '#5a2107', '#431703'], warn: ['#a05a20', '#6a2d0b', '#311204', '#210b02'], burnt: ['#5b463d', '#2e201b', '#120b09', '#070404'] },
+  fat: { raw: ['#fff6e4', '#f4dcba', '#d3a074', '#c4895f'], good: ['#ffe096', '#df9c3a', '#97500e', '#a35a15'], warn: ['#dfa24c', '#a0601f', '#4f2809', '#5d300b'], burnt: ['#6f594e', '#41302a', '#1a110e', '#0d0807'] },
 };
 /** ขนาดไม้หนึ่งอัน ก้อนหมูอยู่ช่วงบน ด้ามอยู่ล่าง */
-export const STICK = { w: 48, h: 132, mid: 50 } as const;
+export const STICK = { w: 48, h: 108, mid: 43 } as const;
 const TAU = Math.PI * 2, hash = (n: number) => { const v = Math.sin(n * 127.1 + 3.7) * 43758.5; return v - Math.floor(v); };
 
 /** ขอบก้อนหมูหยักๆ ต่อเนื่อง ไม่ใช่วงกลม */
@@ -24,7 +24,7 @@ function blob(c: C, x: number, y: number, a: number, b: number, seed: number, ro
 const spot = (c: C, x: number, y: number, r: number, color: string, alpha: number) => { const g = c.createRadialGradient(x, y, 0, x, y, r); g.addColorStop(0, color); g.addColorStop(1, color + '00'); c.globalAlpha = alpha; c.fillStyle = g; c.fillRect(x - r, y - r, r * 2, r * 2); c.globalAlpha = 1; };
 
 function chunk(c: C, part: Part, heat: Heat, y: number, i: number, seed: number) {
-  const [light, base, dark, fold] = TONE[part][heat], fat = part === 'fat', s = seed * 7 + i, x = 24 + (hash(s) - 0.5) * 3.5, a = (fat ? 13.5 : 16) - (i === 0 ? 2 : 0) + hash(s + 2) * 1.5, b = fat ? 8.6 : 10.4, cooked = heat === 'good' || heat === 'warn';
+  const [light, base, dark, fold] = TONE[part][heat], fat = part === 'fat', s = seed * 7 + i, x = 24 + (hash(s) - 0.5) * 3.5, a = (fat ? 16.5 : 19.5) - (i === 0 ? 2 : 0) + hash(s + 2) * 1.5, b = fat ? 8.2 : 10.2, cooked = heat === 'good' || heat === 'warn';
   blob(c, x, y, a, b, s, fat ? 0.14 : 0.3); const g = c.createRadialGradient(x - a * 0.35, y - b * 0.5, 1, x, y, a * 1.15); g.addColorStop(0, light); g.addColorStop(0.45, base); g.addColorStop(1, dark); c.fillStyle = g; c.fill(); c.lineWidth = 1.7; c.strokeStyle = heat === 'burnt' ? '#050303' : heat === 'raw' ? '#6e2030' : '#451505'; c.stroke();
   c.save(); c.clip(); c.lineCap = 'round';
   if (fat) { // เนื้อมันใสๆ มีเยื่อบางกับฟองน้ำมัน
@@ -41,9 +41,9 @@ function chunk(c: C, part: Part, heat: Heat, y: number, i: number, seed: number)
 
 /** วาดลงกรอบ STICK มุมบนซ้ายอยู่ที่ 0,0 */
 export function drawStick(c: C, kind: Kind, heat: Heat, seed = 0) {
-  c.lineCap = 'round'; for (const [color, w] of [['#6b4218', 5], ['#e9c078', 3.2], ['#fbe6b4', 1]] as const) { c.strokeStyle = color; c.lineWidth = w; c.beginPath(); c.moveTo(24 - (w === 1 ? 0.7 : 0), 4); c.lineTo(24 - (w === 1 ? 0.7 : 0), 128); c.stroke(); }
-  if (heat !== 'raw') spot(c, 24, 101, 5, '#3a1804', 0.7);
-  const list = parts(kind); for (let i = list.length - 1; i >= 0; i--) chunk(c, list[i]!, heat, 15 + i * 17.6, i, seed);
+  c.lineCap = 'round'; for (const [color, w] of [['#6b4218', 5], ['#e9c078', 3.2], ['#fbe6b4', 1]] as const) { c.strokeStyle = color; c.lineWidth = w; c.beginPath(); c.moveTo(24 - (w === 1 ? 0.7 : 0), 4); c.lineTo(24 - (w === 1 ? 0.7 : 0), STICK.h - 4); c.stroke(); }
+  if (heat !== 'raw') spot(c, 24, 85, 5, '#3a1804', 0.7);
+  const list = parts(kind); for (let i = list.length - 1; i >= 0; i--) chunk(c, list[i]!, heat, 14 + i * 14.8, i, seed);
 }
 
 const made = new Map<string, HTMLCanvasElement>(), urls = new Map<string, string>();

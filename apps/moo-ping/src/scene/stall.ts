@@ -43,8 +43,8 @@ function lump(seed: number, half: 0 | 1) {
   for (let i = 0; i < p.count; i++) { const x = p.getX(i), y = p.getY(i), z = p.getZ(i), n = 1 + Math.sin(x * 4.1 + seed * 2.3) * 0.13 + Math.sin(z * 5.3 + seed * 1.7 + x * 2) * 0.12 + Math.sin(y * 6 + x * 5 + seed) * 0.07; p.setXYZ(i, x * n, y * n, z * n); } g.computeVertexNormals(); return g;
 }
 const LUMPS = [0, 1, 2, 3].map(s => [lump(s, 0), lump(s, 1)] as const);
-// [ดิบ, สุกทอง, เตือนก่อนไหม้, ไหม้] หมูไม่มันแดงเข้ม หมูมันชมพูกับแถบมันขาว
-const TONE = { meat: ['#e06a68', '#c46a22', '#7a3612', '#1a1210'], fat: ['#fff0e4', '#ffd98a', '#b9822f', '#2a1d17'] }, INKS = Object.fromEntries(Object.entries(TONE).map(([k, v]) => [k, v.map(c => new THREE.Color(c))])) as Record<'meat' | 'fat', THREE.Color[]>;
+// [ดิบ, สุกทอง, เตือนก่อนไหม้, ไหม้] หมูหมักซอสออกน้ำตาล ดิบอมแดง สุกน้ำตาลทอง
+const TONE = { meat: ['#b96a4c', '#9c4a16', '#5c280d', '#1a1210'], fat: ['#f8e4c6', '#ecb052', '#9a6420', '#2a1d17'] }, INKS = Object.fromEntries(Object.entries(TONE).map(([k, v]) => [k, v.map(c => new THREE.Color(c))])) as Record<'meat' | 'fat', THREE.Color[]>;
 const GLOW = new THREE.Color('#ff9a1a'), OFF = new THREE.Color('#000000');
 /** ความสุก 0 = ดิบสด, 1 = เริ่มทอง, 2 = เริ่มไหม้, 3 = ดำเกรียม */
 const ripe = (s: Stick) => (s.t < s.raw ? (s.t / s.raw) ** 1.6 : s.t < s.raw + s.gold ? 1 : s.t < s.raw + s.gold + WARN ? 1 + (s.t - s.raw - s.gold) / WARN : 3);
@@ -58,13 +58,13 @@ class Skewer {
   root = new THREE.Group(); drop = 0; id = -1;
   private spin = new THREE.Group(); private mats = ([0, 1] as const).map(() => ({ meat: new THREE.MeshStandardMaterial(), fat: new THREE.MeshStandardMaterial() })); private chars: THREE.MeshStandardMaterial[]; private fatty: THREE.Group; private plain: THREE.Group; private plate?: THREE.Mesh<THREE.PlaneGeometry, THREE.MeshBasicMaterial>;
   constructor(seed: number) {
-    this.root.add(this.spin); part(this.spin, cyl, '#e6c98f', [0, 0, 0.55], [0.035, 2.5, 0.035], [Math.PI / 2, 0, 0]); this.chars = [0, 1].map(() => new THREE.MeshStandardMaterial({ color: '#2a130a', transparent: true, opacity: 0, roughness: 0.8 }));
+    this.root.add(this.spin); part(this.spin, cyl, '#e6c98f', [0, 0, 0.36], [0.04, 2.05, 0.04], [Math.PI / 2, 0, 0]); this.chars = [0, 1].map(() => new THREE.MeshStandardMaterial({ color: '#2a130a', transparent: true, opacity: 0, roughness: 0.8 }));
     const build = (fat: boolean) => { const g = new THREE.Group(); for (let i = 0; i < 5; i++) for (const half of [0, 1] as const) {
-      const z = -0.55 + i * 0.29, x = (i % 2 ? 1 : -1) * 0.035, wide = 0.33 + ((i + seed) % 3) * 0.025, fatty = fat && i % 2 === 1;
-      part(g, LUMPS[(i + seed) % 4]![half], this.mats[half ? 0 : 1]![fatty ? 'fat' : 'meat'], [x, 0, z], [fatty ? wide * 0.9 : wide, fatty ? 0.15 : 0.18, fatty ? 0.135 : fat ? 0.175 : 0.2], [0, ((i + seed) % 3 - 1) * 0.2, 0]);
+      const z = -0.46 + i * 0.235, x = (i % 2 ? 1 : -1) * 0.035, wide = 0.4 + ((i + seed) % 3) * 0.025, fatty = fat && i % 2 === 1;
+      part(g, LUMPS[(i + seed) % 4]![half], this.mats[half ? 0 : 1]![fatty ? 'fat' : 'meat'], [x, 0, z], [fatty ? wide * 0.9 : wide, fatty ? 0.18 : 0.215, fatty ? 0.125 : fat ? 0.165 : 0.185], [0, ((i + seed) % 3 - 1) * 0.2, 0]);
     } this.spin.add(g); return g; }; this.plain = build(false); this.fatty = build(true);
     // รอยเกรียมตามตะแกรง โผล่เมื่อเริ่มสุก
-    for (const half of [0, 1] as const) for (let i = 0; i < 4; i++) { const m = part(this.spin, ball, this.chars[half ? 0 : 1]!, [(i % 2 ? 0.12 : -0.13), half ? -0.145 : 0.145, -0.44 + i * 0.29], [0.13, 0.035, 0.045], [0, 0.5, 0]); m.castShadow = false; }
+    for (const half of [0, 1] as const) for (let i = 0; i < 4; i++) { const m = part(this.spin, ball, this.chars[half ? 0 : 1]!, [(i % 2 ? 0.12 : -0.13), half ? -0.175 : 0.175, -0.36 + i * 0.235], [0.16, 0.035, 0.045], [0, 0.5, 0]); m.castShadow = false; }
     if (ASSETS.porkRaw || ASSETS.porkGood || ASSETS.porkBurnt) { this.plate = new THREE.Mesh(new THREE.PlaneGeometry(0.95, 2.5), new THREE.MeshBasicMaterial({ transparent: true, alphaTest: 0.05 })); this.plate.rotation.x = -Math.PI / 2; this.plate.position.set(0, 0.2, 0.5); this.root.add(this.plate); }
   }
   show(s: Stick, dt: number, x: number, t: number) {

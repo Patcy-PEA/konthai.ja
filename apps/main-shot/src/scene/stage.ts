@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 import { mat } from '@dolls';
 import { Figure, part, type Pose } from '@seat/scene/figure.ts';
-import { BACKDROP, FAN_SIGNS, SPRINT_TIME, type ActorId, type Cell, type Mode as ShotMode, type OutfitId } from '../data/gameData.ts';
+import { BACKDROP, BOSS_SIGN, LEVELS, FAN_SIGNS, SPRINT_TIME, type ActorId, type Cell, type Mode as ShotMode, type OutfitId } from '../data/gameData.ts';
 import { HALF, LENS, type Game, type Rival } from '../game/engine.ts';
 import { Bonus } from './bonus.ts';
 import { room } from './room.ts';
@@ -21,6 +21,8 @@ const POSES: { cell: Cell; pose: Partial<Pose>; heart?: boolean }[] = [
   { cell: 'smile', pose: { wave: true, open: 1 } }, { cell: 'deadpan', pose: { hands: [0, 2.35, 0.8], lean: -0.1, mood: 0.9 } }, { cell: 'heart', pose: { hands: [0, 5.1, 0.2], open: 0.7 }, heart: true },
   { cell: 'peace', pose: { squat: 0.3, stance: 0.38, hands: [0.6, 3.3, 0.8], spread: 0.9, roll: 0.14, open: 0.7 } }, { cell: 'point', pose: { hands: [1.2, 4.3, 0.5], spread: 0.35, lean: -0.12, roll: -0.12, open: 0.8 } },
   { cell: 'smile', pose: { hands: [0, 2.8, 0.95], spread: 0.55, roll: -0.18, open: 0.9 }, heart: true }, { cell: 'spot', pose: { y: 0.28, stance: 0.4, hands: [0, 4.1, 0.5], spread: 1.6, open: 1 } },
+  { cell: 'point', pose: { one: [1, 0.55, 4.55, 0.65], roll: 0.04, open: 0.3, mood: 0.6 } }, { cell: 'smile', pose: { hands: [0, 3.85, 0.95], spread: 0.95, roll: 0.16, open: 0.6 } },
+  { cell: 'spot', pose: { hands: [0, 3.5, 0.45], spread: 2.3, lean: -0.08, open: 1 } },
 ];
 
 export class StageScene {
@@ -31,7 +33,7 @@ export class StageScene {
   private view: View = { name: 'start' }; private actors = new Map<ActorId, Actor>(); private guard: Figure; private crowd: { f: Figure; stick: THREE.Group; at: number }[] = []; private side: { f: Figure; x: number; z: number }[] = [];
   private host: HTMLElement; private ro: ResizeObserver; private raf = 0; private last = 0; private t = 0; private w = 1; private h = 1; private top = 0; private bottom = 0; private sun: THREE.DirectionalLight;
   private guide = new THREE.Group(); private zone: THREE.Mesh; private edge: THREE.Mesh; private spot: THREE.Mesh; private cone: THREE.Mesh; private pool: THREE.Mesh; private arrow: THREE.Mesh; private heart = new THREE.Group(); private name: THREE.Group; private tripod = new THREE.Group(); private ground: THREE.Mesh; private tiles: THREE.Mesh[] = []; private signs: { auntie: THREE.Group; auntie2: THREE.Group; auntie3: THREE.Group; phone: THREE.Group; zoom: THREE.Group }; private stars: THREE.Mesh[] = []; private beams: THREE.Group[] = []; private chairs: THREE.Group[] = []; private palT = 0; private pals = false; private decor: THREE.Group[] = []; private titles: THREE.Group[] = []; private confetti: THREE.Mesh[] = []; private tier = 2;
-  private run = 0; private eye = 0; private push = 0; private pushAt = 0;
+  private auntSign!: THREE.Group; private bossSign!: THREE.Group; private run = 0; private eye = 0; private push = 0; private pushAt = 0;
 
   constructor(host: HTMLElement) {
     this.host = host; const r = this.r = new THREE.WebGLRenderer({ antialias: true }); r.setPixelRatio(Math.min(devicePixelRatio, 2)); r.shadowMap.enabled = true; r.toneMapping = THREE.ACESFilmicToneMapping; r.toneMappingExposure = 1.1; host.append(r.domElement); r.domElement.style.display = 'block';
@@ -71,8 +73,8 @@ export class StageScene {
     });
     // เก้าอี้พลาสติกแดงของแก๊งป้า
     this.chairs = [0, 1].map(() => { const c = new THREE.Group(); part(c, cube, '#e2342f', [0, 0.86, 0], [1, 0.1, 0.85]); [-1, 1].forEach(x => [-1, 1].forEach(z => part(c, cube, '#c2202f', [x * 0.4, 0.42, z * 0.32], [0.1, 0.84, 0.1]))); c.visible = false; S.add(c); return c; });
-    const ink = [['#fffdf6', '#d23b2f', '#3aa0d8', '#3aa0d8', '#fffdf6'], ['#0f2444', '#eaf6ff', '#c9d3de', '#c9d3de', '#12294d'], ['#14090d', '#ffd873', '#d9a93a', '#d9a93a', '#2a0d12']] as const; this.name = new THREE.Group(); S.add(this.name);
-    this.titles = BACKDROP.map((b, i) => { const [bg, fg, edge, bg2, fg2] = ink[i]!, g = new THREE.Group(), name = board(b.title, i === 2 ? 8.2 : 7, 1.7, bg, fg, edge), sub = board(b.sub, 5.6, 0.7, bg2, fg2, fg2); name.position.set(0, 5.95, i === 0 ? -2.25 : -2.05); sub.position.set(0, 4.6, i === 0 ? -2.25 : -2.05); g.add(name, sub); this.name.add(g); return g; });
+    const ink = [['#fffdf6', '#d23b2f', '#3aa0d8', '#3aa0d8', '#fffdf6'], ['#0f2444', '#eaf6ff', '#c9d3de', '#c9d3de', '#12294d'], ['#14090d', '#ffd873', '#d9a93a', '#d9a93a', '#2a0d12'], ['#120a2e', '#8ff0ff', '#c58bff', '#c58bff', '#1d1145']] as const; this.name = new THREE.Group(); S.add(this.name);
+    this.titles = BACKDROP.map((b, i) => { const [bg, fg, edge, bg2, fg2] = ink[i]!, g = new THREE.Group(), name = board(b.title, i >= 2 ? 8.2 : 7, 1.7, bg, fg, edge), sub = board(b.sub, 5.6, 0.7, bg2, fg2, fg2); name.position.set(0, 5.95, i === 0 ? -2.25 : -2.05); sub.position.set(0, 4.6, i === 0 ? -2.25 : -2.05); g.add(name, sub); this.name.add(g); return g; });
     for (let i = 0; i < 13; i++) { const m = part(S, ball, new THREE.MeshBasicMaterial({ color: ['#ffd873', '#fff6dc'][i % 2] }), [-7.6 + i * 1.27, 0.2, -1.95], 0.11); m.castShadow = false; this.stars.push(m); }
     [-1, 1].forEach(s => { for (let i = 0; i < 5; i++) part(S, ball, ['#ff9ccc', '#ffc929', '#b98be0'][i % 3], [s * (6.6 + (i % 2) * 0.7), 0.6 + i * 1.05, -1.7], 0.62); part(S, cube, '#8d8896', [s * 7.6, 0.95, 3], [0.1, 0.12, 9]); for (let i = 0; i < 4; i++) part(S, cyl, '#8d8896', [s * 7.6, 0.48, -0.6 + i * 2.4], [0.06, 0.95, 0.06]); });
     // กรอบกล้องบนพื้น แคบลงเมื่อเข้าใกล้เลนส์
@@ -85,7 +87,7 @@ export class StageScene {
     // กล้องของงาน
     part(this.tripod, cube, '#2a2d33', [0, 1.5, 0], [0.7, 0.5, 0.45]); part(this.tripod, cyl, '#6f7783', [0, 1.5, -0.32], [0.18, 0.3, 0.18], [Math.PI / 2, 0, 0]); [-0.35, 0, 0.35].forEach(x => part(this.tripod, cyl, '#17191c', [x, 0.7, Math.abs(x) - 0.1], [0.04, 1.5, 0.04], [0, 0, x * 0.7])); S.add(this.tripod);
     // ของในมือ
-    const sg = fanBoard(FAN_SIGNS[0], this.portrait(), 2.3, 1.45); const phone = new THREE.Group(), zoom = new THREE.Group(); part(phone, cube, '#17191c', [0, 0, 0], [0.62, 1.05, 0.08]); part(phone, ball, '#6fc3f5', [-0.17, 0.36, 0.05], 0.08); part(zoom, cube, '#2a2d33', [0, 0, 0], [0.62, 0.42, 0.3]); part(zoom, cyl, '#f2f0ea', [0, 0, 0.6], [0.2, 0.95, 0.2], [Math.PI / 2, 0, 0]); part(zoom, cyl, '#17191c', [0, 0, 1.08], [0.24, 0.12, 0.24], [Math.PI / 2, 0, 0]); this.signs = { auntie: sg, auntie2: fanBoard('ป้าจอง\nคนนี้', this.portrait('duoB'), 2.1, 1.32), auntie3: fanBoard('แก๊งป้า\nมาแล้ว', this.portrait('band1'), 2.1, 1.32), phone, zoom };
+    const sg = fanBoard(FAN_SIGNS[0], this.portrait(), 2.3, 1.45); const phone = new THREE.Group(), zoom = new THREE.Group(); part(phone, cube, '#17191c', [0, 0, 0], [0.62, 1.05, 0.08]); part(phone, ball, '#6fc3f5', [-0.17, 0.36, 0.05], 0.08); part(zoom, cube, '#2a2d33', [0, 0, 0], [0.62, 0.42, 0.3]); part(zoom, cyl, '#f2f0ea', [0, 0, 0.6], [0.2, 0.95, 0.2], [Math.PI / 2, 0, 0]); part(zoom, cyl, '#17191c', [0, 0, 1.08], [0.24, 0.12, 0.24], [Math.PI / 2, 0, 0]); this.auntSign = sg; this.bossSign = fanBoard(BOSS_SIGN, this.portrait('band2'), 2.9, 1.5); this.signs = { auntie: sg, auntie2: fanBoard('ป้าจอง\nคนนี้', this.portrait('duoB'), 2.1, 1.32), auntie3: fanBoard('แก๊งป้า\nมาแล้ว', this.portrait('band1'), 2.1, 1.32), phone, zoom };
     (['me', 'auntie', 'auntie2', 'auntie3', 'staff', 'lens', 'bomb', 'pal1', 'pal2', 'pal3', 'faint', ...DUO, ...BAND] as ActorId[]).forEach((id, i) => { const a = new Actor(id, i * 1.7 + 0.4); this.actors.set(id, a); S.add(a.root); a.root.visible = false; }); (['auntie', 'auntie2', 'auntie3'] as const).forEach(id => this.actors.get(id)!.root.add(this.signs[id])); this.actors.get('bomb')!.root.add(phone); this.actors.get('lens')!.root.add(zoom);
     // บัตรห้อยคอพี่ staff
     { const tag = new THREE.Group(), card = board('STAFF', 0.86, 0.5, '#fff7d6', '#c4222c', '#fff7d6'); card.position.set(0, 2.05, 0.82); tag.add(card); [-1, 1].forEach(s => part(tag, cube, '#1f5fd1', [s * 0.19, 2.58, 0.72], [0.07, 0.74, 0.04], [0, 0, s * 0.52])); this.actors.get('staff')!.root.add(tag); }
@@ -104,8 +106,8 @@ export class StageScene {
     else { part(g, cyl, '#fffaf0', [0.95, 4.9, 0.4], [0.06, 0.5, 0.06]); part(g, cyl, new THREE.MeshBasicMaterial({ color: ['#ff5fa8', '#b06cff', '#ffd447'][i % 3] }), [0.95, 5.5, 0.4], [0.13, 0.85, 0.13]); } f.root.add(g); return g;
   }
 
-  /** แต่งเวทีตามด่าน 0 ธรรมดา 1 ดูดี 2 แกรนด์ */
-  private dress(tier: number) { this.tier = tier; this.decor.forEach((g, i) => { g.visible = i === tier; }); this.titles.forEach((g, i) => { g.visible = i === tier; }); this.beams.forEach((g, i) => { g.visible = tier === 2 || (tier === 1 && (i === 1 || i === 2)); }); }
+  /** แต่งเวทีตามด่าน 0 ธรรมดา 1 ดูดี 2 ขึ้นไปแกรนด์ ป้ายชื่อกับป้าตัวแม่แยกตามด่าน */
+  private dress(level: number) { const tier = this.tier = Math.min(level, 2); this.decor.forEach((g, i) => { g.visible = i === tier; }); this.titles.forEach((g, i) => { g.visible = i === level; }); const boss = !!LEVELS[level]!.boss; this.actors.get('auntie')!.grow = boss ? 1.22 : 1; this.signs.auntie = boss ? this.bossSign : this.auntSign; this.actors.get('auntie')!.root.add(this.signs.auntie); (boss ? this.auntSign : this.bossSign).removeFromParent(); this.beams.forEach((g, i) => { g.visible = tier === 2 || (tier === 1 && (i === 1 || i === 2)); }); }
   setView(v: View) { this.view = v; if (v.name === 'start') this.dress(2); if (v.name === 'play') this.dress(v.game.level); if (v.name === 'sprint') { this.run = TRACK; const m = this.actors.get('me')!; m.root.position.set(TRACK, 0, 1); m.fig.fresh = true; } if (v.name === 'play') this.actors.forEach(a => { a.fig.fresh = true; }); requestAnimationFrame(() => this.measure()); this.measure(); }
   /** แขนเราพุ่งออกไปตอนผลัก */
   shove(dir: number) { this.push = 0.28; this.pushAt = dir; }
@@ -123,7 +125,7 @@ export class StageScene {
   project(p: THREE.Vector3) { const q = p.clone().project(this.cam); return { x: (q.x + 1) / 2 * this.w, y: (1 - q.y) / 2 * this.h }; }
   /** กรอบช่องมองภาพบนจอ */
   finder(c: number, mode: ShotMode) { const a = this.project(V(c - HALF[mode], 4.7, 0)), b = this.project(V(c + HALF[mode], 0, 0)); return { x: a.x, y: a.y, w: b.x - a.x, h: b.y - a.y }; }
-  mouth(id: ActorId | 'guard') { const f = id === 'guard' ? this.guard : this.actors.get(id)!.fig; if (!f.root.visible) return null; const p = f.root.position; return this.project(V(p.x, p.y + f.headY() + 0.7, p.z)); }
+  mouth(id: ActorId | 'guard') { const f = id === 'guard' ? this.guard : this.actors.get(id)!.fig; if (!f.root.visible) return null; const p = f.root.position; return this.project(V(p.x, p.y + f.headY() * f.root.scale.y + 0.7, p.z)); }
 
   /** จุดเหนือกลางตัวคนที่ล้มนอนอยู่ ใช้ลอยปุ่มเรียก staff */
   fallen(side: number) { const { root } = this.actors.get('faint')!.fig; return root.visible ? this.project(V(root.position.x + side * 1.4, 1.5, root.position.z)) : null; }
@@ -142,7 +144,7 @@ export class StageScene {
     this.guide.visible = !!game && game.phase === 'count'; this.arrow.visible = !!game; this.tripod.visible = !!game; this.cone.visible = this.pool.visible = !!game && game.mode() === 'group'; this.guard.root.visible = false; this.heart.visible = false; for (const c of this.chairs) c.visible = false; this.signs.auntie.visible = !sprint; this.name.visible = !!game;
     this.side.forEach(({ f, x, z }, i) => { f.root.visible = !sprint; if (!sprint) f.update(dt, t, { x, z, y: Math.abs(Math.sin(t * 5 + i)) * 0.2, turn: x < 0 ? 0.7 : -0.7, wave: i % 3 !== 0, open: 0.8, look: V(0, 3, 0) }); }); this.crowd.forEach(c => { c.f.root.visible = sprint; }); this.tiles.forEach(m => { m.visible = sprint; });
     this.beams.forEach((g, i) => { g.rotation.z = Math.sin(t * 0.8 + i * 1.9) * 0.34; g.rotation.x = -0.12 + Math.sin(t * 0.6 + i) * 0.1; });
-    const look = sprint ? ['#2b2026', '#1c1018'] : [['#b9966b', '#9fd0ea'], ['#39434f', '#101a2b'], ['#2b2026', '#1c1018']][this.tier]!; (this.ground.material as THREE.MeshStandardMaterial).color.set(look[0]!); (this.s.background as THREE.Color).set(look[1]!);
+    const look = sprint ? ['#2b2026', '#1c1018'] : [['#b9966b', '#9fd0ea'], ['#39434f', '#101a2b'], ['#2b2026', '#1c1018'], ['#1d1533', '#0a0620']][game?.level ?? this.tier]!; (this.ground.material as THREE.MeshStandardMaterial).color.set(look[0]!); (this.s.background as THREE.Color).set(look[1]!);
     if (this.tier === 2) this.confetti.forEach((m, i) => { m.position.y = 7.4 - ((t * (0.7 + (i % 5) * 0.12) + i * 0.77) % 7.4); m.rotation.set(t * 2 + i, i, t * 1.4 + i); });
     this.stars.forEach((m, i) => { m.scale.setScalar(0.09 + 0.05 * Math.max(0, Math.sin(t * 5 + i * 1.3))); }); this.ground.position.x = this.sun.target.position.x = sprint ? this.run : 0; this.sun.position.x = (sprint ? this.run : 0) - 4;
     if (sprint) this.drawSprint(dt, v.sprint); else if (game) this.drawGame(dt, game, lensAt); else if (v.name === 'result') this.drawResult(dt, v.mood);
@@ -170,7 +172,7 @@ export class StageScene {
       const c: Cell = moving ? (g.to < g.c ? (mode === 'duo' ? 'left' : 'leanL') : mode === 'duo' ? 'right' : 'leanR') : shocked && mode === 'duo' ? 'shock' : ready ? (mode === 'duo' && g.round === 5 ? 'encore' : mode === 'group' && g.round === 6 ? 'end' : cell) : mode === 'duo' ? 'idle' : g.left > 3 ? 'line' : 'dance';
       this.put(ids[i], dt, { x, z: 0, y: mode === 'group' && !ready ? Math.abs(Math.sin(t * 6 + i)) * 0.16 : 0, speed: 14, turn: moving ? Math.sign(g.to - g.c) * 0.8 : 0, look: ready ? lens : V(g.c + Math.sin(t + i) * 4, 3.2, 9), roll: mode === 'group' && !ready ? Math.sin(t * 6) * 0.1 : 0, ...(shocked ? { open: 1, mood: -0.8, hands: [0, 3.3, 0.7] as [number, number, number] } : ready ? pose : { wave: mode === 'duo' && i === 0 && g.left > 3.5 }) }, c); });
     // เรา
-    const p = POSES[(me.pose + 4) % POSES.length], posing = me.posing > 0, run = Math.abs(me.dx) > 0.1; let pose: Partial<Pose> = { turn: me.dx * 1.1, lean: run ? 0.18 : 0, look: posing || !run ? lens : V(me.x + me.dx * 6, 3, me.z), mood: 0.2 }, cell: Cell = run ? (Math.sin(t * 16) > 0 ? 'run1' : 'run2') : 'pant';
+    const p = POSES[g.poseNow()]!, posing = me.posing > 0, run = Math.abs(me.dx) > 0.1; let pose: Partial<Pose> = { turn: me.dx * 1.1, lean: run ? 0.18 : 0, look: posing || !run ? lens : V(me.x + me.dx * 6, 3, me.z), mood: 0.2 }, cell: Cell = run ? (Math.sin(t * 16) > 0 ? 'run1' : 'run2') : 'pant';
     const big: [Cell, Partial<Pose>][] = [['peace', { squat: 0.5, stance: 0.42, hands: [0, 3.2, 0.8], spread: 1.15, open: 0.8 }], ['point', { squat: 0.3, stance: 0.55, hands: [1.5, 4.5, 0.5], spread: 0.45, roll: -0.2, open: 0.9 }], ['spot', { stance: 0.6, y: 0.3, hands: [0, 4.4, 0.5], spread: 1.9, open: 1 }]];
     if (posing && me.big) { const [c, b] = big[Math.max(0, me.used - 1) % big.length]!; pose = { ...b, look: lens, mood: 1, speed: 40 }; cell = c; } else if (posing) { pose = { ...p.pose, look: lens }; cell = p.cell; } else if (shot) { const sad = shot.total === 0; pose = sad ? { hands: [0, 3.4, 0.6], mood: -1, open: 1, look: lens } : { look: lens, open: 0.6 }; cell = sad ? 'blocked' : shot.total >= 3 ? 'smile' : 'pant'; }
     if (this.push > 0) { pose = { hands: [this.pushAt * 1.3, 2.3, 0.8], roll: -this.pushAt * 0.28, turn: this.pushAt * 0.9, look: V(me.x + this.pushAt * 5, 3, me.z), mood: 1 }; cell = 'push'; } if (me.stun > 0) { pose = { roll: 0.4, dizzy: 1, open: 1 }; cell = 'knocked'; }

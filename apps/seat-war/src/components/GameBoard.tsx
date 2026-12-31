@@ -223,24 +223,25 @@ export function GameBoard({ scene, high, level, story, onEnd, onRestart, onQuit,
               {karmaPop.by !== 0 && <b key={karmaPop.id} className={`animate-delta rounded px-1 text-sm leading-none font-extrabold ${karmaPop.by > 0 ? 'bg-[#2f8a1d] text-white' : 'bg-red text-white'}`}>{signed(karmaPop.by)}</b>}<b className={`w-6 text-right font-extrabold tabular-nums ${low ? 'text-red' : ''}`}>{hud.karma}</b></span>
           </div>
           <div className={`grid w-[78px] place-content-center rounded-xl border-4 border-ink text-center leading-none bg-gold`}><b className="text-2xl font-extrabold tabular-nums">{clockAt(told.clock, hud.time)}</b><small className="text-[13px]">เวลา</small></div>
-          <MuteButton className="grid w-12 place-content-center rounded-xl border-4 border-ink bg-paper" />
+          <MuteButton className="say say-sound grid w-12 place-content-center justify-items-center rounded-xl border-4 border-ink bg-paper" />
         </div>
         <div hidden={lesson} className={`relative mt-2 flex min-h-11 justify-end [@media(max-height:520px)]:absolute ${level === 1 ? '[@media(max-height:520px)]:top-[130px]' : '[@media(max-height:520px)]:top-[106px]'} [@media(max-height:520px)]:left-2 [@media(max-height:520px)]:mt-0`}>
-          <button type="button" aria-label={peek === 'new' ? 'ดูตั๋ว ได้ครั้งเดียว' : 'ดูตั๋วไปแล้ว'} disabled={peek !== 'new'} onClick={lookTicket} className="grid h-11 w-12 place-content-center rounded-xl border-4 border-ink bg-gold disabled:bg-[#cbc4d8] disabled:text-[#6b6480]">
+          <button type="button" aria-label={peek === 'new' ? 'ดูตั๋ว ได้ครั้งเดียว' : 'ดูตั๋วไปแล้ว'} disabled={peek !== 'new'} onClick={lookTicket} className="flex h-11 items-center gap-1.5 rounded-xl border-4 border-ink bg-gold px-2 font-extrabold disabled:bg-[#cbc4d8] disabled:text-[#6b6480]">
             <TicketIcon />
+            <span>{peek === 'new' ? 'ดูตั๋ว' : 'ดูแล้ว'}</span>
           </button>
         </div>
       </header>
 
       <footer hidden={!started} data-inset="bottom" className="absolute inset-x-0 bottom-0 z-20 text-center">
-        <button type="button" aria-label="พักเกม หรือออกจากเกม" onClick={pause} className="absolute bottom-[max(8px,env(safe-area-inset-bottom))] left-2 z-10 grid size-11 place-content-center rounded-xl border-3 border-ink bg-paper"><svg viewBox="0 0 24 24" className="size-4 fill-current" aria-hidden="true"><path d="M6 4h4.500v16H6zM13.500 4H18v16h-4.500z" /></svg></button>
+        <button type="button" aria-label="พักเกม หรือออกจากเกม" onClick={pause} className="absolute bottom-[max(8px,env(safe-area-inset-bottom))] left-2 z-10 flex h-11 items-center gap-1 rounded-xl border-3 border-ink bg-paper px-2.5 font-extrabold"><svg viewBox="0 0 24 24" className="size-4 fill-current" aria-hidden="true"><path d="M6 4h4.500v16H6zM13.500 4H18v16h-4.500z" /></svg>พัก</button>
         <Controls seated={hud.seated} asleep={hud.asleep} offer={hud.offer} visitor={!!hud.bubble} doors={hud.doors} prank={hud.prank} help={hud.help} helpLeft={hud.helpLeft} goHelp={() => game.goHelp()} warn={() => game.warn()} dash={() => game.dash()} yieldSeat={() => game.yieldSeat()} getOff={() => game.getOff()} sleepDown={sleepDown} sleepUp={sleepUp} sleepToggle={sleepToggle} />
       </footer>
       {hud.helping && game.help && <HelpGame drink={drink} kind={game.help.kind} onDone={ok => game.helped(ok)} />}
       {peek === 'open' && <PeekTicket level={level} story={told} car={dealt.car} from={STATIONS[0].name} dest={STATIONS[game.dest].name} arrive={clockAt(told.clock, game.dest * STATION_TIME / 5)} target={target} onClose={closeTicket} />}
       {paused && <PauseDialog facts={[`${clockAt(told.clock, hud.time)} น.`, `${hud.score.toLocaleString()} แต้ม`]} onResume={resume} onRestart={onRestart} onQuit={onQuit} />}
       {lesson && !started && <div className={`coach-top at-${phase}`}><Coach at={phase === 'ticket' ? 'ticket' : 'queue'} onSkip={onLessonDone} /></div>}
-      {!lesson && !started && <MuteButton className={`float-mute ${phase === 'board' ? 'under-goal' : 'on-ticket'}`} />}
+      {!lesson && !started && <MuteButton className={`float-mute say say-sound ${phase === 'board' ? 'under-goal' : 'on-ticket'}`} />}
       {phase === 'board' && (row.clip ? (
         <button type="button" aria-label="ข้ามคลิป" onPointerDown={e => { e.preventDefault(); block.current(1); }} onClick={e => { if (e.detail === 0) block.current(1); }} className="absolute inset-0 z-30 touch-none text-center">
           <i className="absolute inset-x-0 top-0 h-[9%] bg-[#15101c]" /><span className="absolute inset-x-0 bottom-0 flex h-[15%] min-h-[74px] items-center justify-center bg-[#15101c] px-4"><b key={row.clip} className="animate-quip text-xl leading-snug font-extrabold text-balance text-gold">{CLIP[row.clip - 1][1] || dealt.line}</b></span><span className="absolute top-[calc(9%+12px)] right-3 rounded-full border-3 border-ink bg-paper px-4 py-2 font-extrabold">ข้าม</span>

@@ -10,12 +10,12 @@ import { StageScene } from './scene/stage.ts';
 import { LEVELS, OUTFITS, isAlive } from './data/gameData.ts';
 import { load, pickOutfit, store, type Save } from './utils/save.ts';
 
-const HIGH_KEY = 'mainshot:high', INTRO_KEY = 'mainshot:intro';
-type Screen = { name: 'start' } | { name: 'intro'; auto?: boolean } | { name: 'lesson'; round: number } | { name: 'sprint' | 'play'; round: number; boost: number } | { name: 'bonus' | 'result'; round: number; result: Result; record: boolean; framed?: HTMLCanvasElement[] };
+const HIGH_KEY = 'mainshot:high';
+type Screen = { name: 'start' } | { name: 'intro'; play?: boolean } | { name: 'lesson'; round: number } | { name: 'sprint' | 'play'; round: number; boost: number } | { name: 'bonus' | 'result'; round: number; result: Result; record: boolean; framed?: HTMLCanvasElement[] };
 
 export function App() {
   const host = useRef<HTMLDivElement>(null), [scene, setScene] = useState<StageScene | null>(null), [failed, setFailed] = useState(false);
-  const [screen, setScreen] = useState<Screen>(() => ({ name: localStorage.getItem(INTRO_KEY) ? 'start' : 'intro' })), [high, setHigh] = useState(() => Number(localStorage.getItem(HIGH_KEY)) || 0);
+  const [screen, setScreen] = useState<Screen>({ name: 'start' }), [high, setHigh] = useState(() => Number(localStorage.getItem(HIGH_KEY)) || 0);
   // เปิดเกมมาชี้ด่านที่ต้องผ่านต่อ ผ่านครบแล้วค่อยจำด่านที่เลือกไว้
   const [save, setSave] = useState(() => { const s = load(); return s.cleared < LEVELS.length ? { ...s, level: s.cleared } : s; }), keep = (s: Save) => setSave(store(s));
   useEffect(() => { scene?.wear(OUTFITS[save.wear]!.id); }, [scene, save.wear]);
@@ -23,8 +23,8 @@ export function App() {
 
   // key={round} สร้างหน้าจอเล่นใหม่ทั้งก้อนทุกตา ไม่มีสถานะตาเก่าค้าง
   const start = () => { unlockSound(); setScreen(s => ({ name: 'sprint', round: !('round' in s) ? 1 : s.round + 1, boost: 0 })); };
-  // ดูคลิปเปิดจบหรือกดข้ามแล้ว ครั้งหน้าเข้าหน้าแรกเลย
-  const seen = () => { localStorage.setItem(INTRO_KEY, '1'); setScreen({ name: 'start' }); };
+  // กดเข้างานจากหน้าแรก: คลิปเปิดก่อน จบหรือกดข้ามแล้วต่อเข้าฉากวิ่งทันที ส่วนปุ่ม ▶ คลิป ดูจบแล้วกลับหน้าแรก
+  const clip = (play: boolean) => { unlockSound(); setScreen({ name: 'intro', play }); };
   const home = () => setScreen({ name: 'start' }), practise = () => { unlockSound(); setScreen(s => ({ name: 'lesson', round: !('round' in s) ? 1 : s.round + 1 })); };
   const end = (result: Result) => { const passed = isAlive(save.level, result.snaps.map(s => s.shot.total)) && result.score >= LEVELS[save.level]!.min; keep({ ...save, points: save.points + result.score, cleared: passed ? Math.max(save.cleared, save.level + 1) : save.cleared }); const record = result.score > high; if (record) { localStorage.setItem(HIGH_KEY, String(result.score)); setHigh(result.score); } setScreen(s => ({ name: passed ? 'bonus' : 'result', round: !('round' in s) ? 1 : s.round, result, record })); };
 
@@ -32,8 +32,8 @@ export function App() {
     <main className="fixed inset-0 overflow-hidden text-ink">
       <div ref={host} className="absolute inset-0" aria-hidden="true" />
       {failed && <p className="absolute inset-x-6 top-1/2 text-center font-extrabold">เครื่องนี้เปิดภาพ 3D ไม่ได้ ลองเปิดด้วยเบราว์เซอร์อื่นหรืออัปเดตเบราว์เซอร์ก่อน</p>}
-      {scene && screen.name === 'intro' && <IntroClip scene={scene} auto={!!screen.auto} onDone={seen} />}
-      {scene && screen.name === 'start' && <StartScreen onIntro={() => { unlockSound(); setScreen({ name: 'intro', auto: true }); }} scene={scene} high={high} save={save} onPick={i => keep({ ...save, level: i })} onOutfit={i => keep(pickOutfit(save, i))} onPlay={start} onPractice={practise} />}
+      {scene && screen.name === 'intro' && <IntroClip scene={scene} onDone={screen.play ? start : home} />}
+      {scene && screen.name === 'start' && <StartScreen onIntro={() => clip(false)} scene={scene} high={high} save={save} onPick={i => keep({ ...save, level: i })} onOutfit={i => keep(pickOutfit(save, i))} onPlay={() => clip(true)} onPractice={practise} />}
       {scene && screen.name === 'lesson' && <GameBoard key={screen.round} scene={scene} boost={0} level={0} practice onEnd={end} onPlay={start} onRestart={practise} onQuit={home} />}
       {scene && screen.name === 'sprint' && <IntroSprint key={screen.round} scene={scene} onRestart={start} onQuit={home} onDone={boost => setScreen(s => (s.name === 'sprint' ? { name: 'play', round: s.round, boost } : s))} />}
       {scene && screen.name === 'play' && <GameBoard key={screen.round} scene={scene} boost={screen.boost} level={save.level} onEnd={end} onPlay={start} onRestart={start} onQuit={home} />}

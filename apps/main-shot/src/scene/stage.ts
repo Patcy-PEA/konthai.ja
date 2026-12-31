@@ -194,6 +194,11 @@ export class StageScene {
       for (const h of this.loveEyes) { h.visible = true; h.scale.setScalar(1 + Math.max(0, Math.sin(this.t * 10)) * 0.25); }
       this.aim(V(0, 3.5, 2.4), V(0, 4.3, 15), 4.2, 3.4); return;
     }
+    // นางเอกพุ่งออกตัววิ่งเข้าไปในงาน ต่อกับฉากวิ่งของเกม
+    if (k >= 17) {
+      const go = ease(17, 19); this.put('me', dt, { x: 0, z: 3.2 - 6 * go, speed: 60, turn: Math.PI, lean: 0.3, mood: 1, open: 0.8 }, Math.sin(this.t * 16) > 0 ? 'run1' : 'run2');
+      this.aim(V(0, 2.6, 3.2 - 6 * go), V(0, 3.6, 13 - 4 * go), 2.6, 2.6); return;
+    }
     // จบที่หน้านางเอกโมโห ไฟลุก ไม่มีป้ายมาบัง
     if (k >= 14) {
       const punch = ease(14, 14.5); this.put('me', dt, { x: 0, z: 3.2, speed: 60, look: V(0, 3.3, 20), lean: 0.14, mood: 1, open: 0.6 + Math.abs(Math.sin(this.t * 16)) * 0.4, shake: 1, one: [1, 1.15, 3.5 + Math.sin(this.t * 14) * 0.15, 0.8] }, 'push');

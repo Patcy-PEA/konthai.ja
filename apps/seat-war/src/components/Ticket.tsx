@@ -17,11 +17,19 @@ export function Ticket({ story, from, dest, arrive, target, car, level }: { leve
           <p className="flex justify-between leading-snug"><b className="font-extrabold">ด่าน {level}</b><span>ตู้ {car}</span><span>ที่นั่ง <b className="font-extrabold">แย่งเอาเอง</b></span></p>
           <dl className="mt-2 grid grid-cols-[auto_1fr] items-baseline gap-x-3 leading-tight">
             <dt>จาก</dt><dd className="m-0 text-lg font-extrabold">{from}</dd>
-            <dt>ลงที่</dt><dd className="m-0 my-0.5 justify-self-start rounded-lg bg-gold px-2.5 pt-1 text-[clamp(1.6rem,7.500vw,1.95rem)] leading-snug font-extrabold whitespace-nowrap text-ink">{dest}</dd>
+            <dt>ลงที่</dt><dd data-circle={level === 1} className="dest m-0 my-0.5 justify-self-start rounded-lg bg-gold px-2.5 pt-1 text-[clamp(1.6rem,7.500vw,1.95rem)] leading-snug font-extrabold whitespace-nowrap text-ink">{dest}</dd>
           </dl>
-          <div className="mt-2 grid grid-cols-3 divide-x-3 divide-dashed divide-ink/25 text-center leading-tight">
-            {[['ออก', story.clock], ['ถึงราว', arrive], ['รถจอดแค่', `${EXIT_WINDOW} วิ`]].map(([k, v]) => <p key={k}><small className="block text-sm">{k}</small><b className="text-xl font-extrabold tabular-nums">{v}</b></p>)}
-          </div>
+          {level === 1 ? (
+            // ด่านแรก: คนอ่านตั๋วแล้วลืมว่าลงไหน เลยวงชื่อสถานีแล้วโยงลูกศรมาบอกตรงนั้นเลย
+            <div className="remember">
+              <svg viewBox="0 0 48 40" aria-hidden="true"><path d="M44 36C24 36 12 26 12 6M4 14l8-10 9 9" /></svg>
+              <p><b>จำชื่อนี้ไว้!</b>ต้องลงสถานีนี้</p>
+            </div>
+          ) : (
+            <div className="mt-2 grid grid-cols-3 divide-x-3 divide-dashed divide-ink/25 text-center leading-tight">
+              {[['ออก', story.clock], ['ถึงราว', arrive], ['รถจอดแค่', `${EXIT_WINDOW} วิ`]].map(([k, v]) => <p key={k}><small className="block text-sm">{k}</small><b className="text-xl font-extrabold tabular-nums">{v}</b></p>)}
+            </div>
+          )}
         </div>
       </div>
       <div className="ticket-stub max-h-[33dvh] overflow-y-auto bg-paper">

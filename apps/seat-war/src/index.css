@@ -218,8 +218,98 @@ html, body, #root { height: 100%; overflow: hidden; overscroll-behavior: none; u
 @media (max-height: 520px) { .lesson-coach { flex: 1; min-width: 0; margin-top: 0; } .lesson-coach b { font-size: 1.05rem; } .lesson-coach button { min-height: 44px; margin-block: -6px; } .coach-top { left: auto; width: 330px; } }
 /* จอเล็ก: กรอบสอนเตี้ยลง ไม่ให้ทับวงกลมเบาะว่าง */
 @media (max-height: 600px) { .lesson-coach { margin-top: 4px; padding-bottom: 4px; } .lesson-coach p { font-size: 0.75rem; } .lesson-coach button { min-height: 44px; margin-block: -8px; } .lesson-coach b { font-size: 1.05rem; } .lesson-coach span { font-size: 0.8rem; line-height: 1.2; } }
-/* จอเตี้ยตอนสอน: ซ่อนหัวตั๋ว (ชื่อเรื่อง) ให้กรอบสอนไม่ทับ / จอแนวนอน: ตั๋วถูกย่อ ปุ่มพลิกต้องสูงพอให้กด */
-@media (max-height: 600px) and (orientation: portrait) { .coach-top ~ div .ticket-top > header { display: none; } }
+/* จอแนวนอน: ตั๋วถูกย่อ ปุ่มพลิกต้องสูงพอให้กด */
 @media (max-height: 520px) { .ticket-stub > button { min-height: 54px; } }
 /* จอแนวนอนหน้าตั๋ว: กรอบสอนลงไปมุมซ้ายล่างที่ว่างอยู่ ข้างปุ่มขึ้นรถ */
 @media (max-height: 520px) { .coach-top.at-ticket { inset: auto auto max(6px, env(safe-area-inset-bottom)) 10px; width: min(400px, calc(100% - 340px)); } }
+/* วงชื่อสถานีปลายทาง + ลูกศรบอกให้จำ */
+.dest[data-circle="true"] { position: relative; margin-block: 6px; margin-left: 6px; }
+.dest[data-circle="true"]::after { content: ""; position: absolute; inset: -7px -13px; border: 5px solid var(--color-red); border-radius: 50%; rotate: -3deg; animation: circle 0.6s ease-in-out infinite alternate; pointer-events: none; }
+.remember { display: flex; align-items: flex-end; justify-content: center; gap: 6px; margin-top: 2px; color: var(--color-red); }
+.remember svg { width: 46px; flex: none; align-self: flex-start; fill: none; stroke: currentColor; stroke-width: 5; stroke-linecap: round; stroke-linejoin: round; }
+.remember p { padding-top: 8px; font-size: 1.05rem; font-weight: 800; line-height: 1.25; }
+.remember b { display: block; font-size: 1.6rem; font-weight: 800; }
+@keyframes circle { to { scale: 1.06; } }
+@media (prefers-reduced-motion: reduce) { .dest[data-circle="true"]::after { animation: none; } }
+.lesson-coach.slim { width: max-content; margin-inline: auto 0; padding-inline: 14px; }
+.lesson-coach.slim p { gap: 16px; }
+@media (max-height: 520px) { .coach-top.at-ticket .lesson-coach.slim { margin-inline: 0 auto; } }
+@media (max-height: 600px) and (orientation: portrait) { .coach-top.at-ticket ~ div .ticket-top > header { display: none; } }
+/* คำกำกับใต้ไอคอน: ใส่ด้วย CSS เพราะปุ่มเสียง/ตั๋วเก่าใช้ร่วมกับเกมอื่น (ปุ่มมี aria-label อยู่แล้ว) */
+.say::after { font-size: 0.75rem; font-weight: 800; line-height: 1.1; white-space: nowrap; }
+.say svg { width: 22px; height: 22px; }
+.say-sound::after { content: "เสียง"; }
+.say-album::after { content: "ตั๋วเก่า"; }
+.float-mute.say { justify-items: center; width: 56px; height: 56px; }
+.float-mute.right.album-icon.say { right: 74px; }
+@media (max-width: 479px) { .float-mute.right.album-icon.say { right: 10px; top: calc(max(10px, env(safe-area-inset-top)) + 64px); } }
+.how:has(.how-more) ~ .hub-compact { flex-direction: column; justify-content: center; gap: 1px; width: 56px; height: 56px; border-radius: 16px; }
+.how:has(.how-more) ~ .hub-compact::after { content: "เกมอื่น"; font-size: 0.75rem; line-height: 1.1; white-space: nowrap; }
+.key.key-off.key-say { flex-direction: row; gap: 6px; width: auto; height: 60px; padding: 2px 18px 8px 14px; border-radius: 30px; }
+.key.key-off.key-say b { font-size: 1.15rem; font-weight: 800; white-space: nowrap; }
+.key.key-off.key-say svg { width: 30px; height: 30px; }
+.key.key-off.key-say[data-hot="true"]::after { border-radius: 30px; }
+/* จอแนวนอน: ปุ่มพักอยู่ชิดแผงปุ่ม วางคำไว้ใต้รูปจะได้ไม่กว้างจนทับปุ่มพุ่งนั่ง */
+@media (max-height: 520px) and (orientation: landscape) { footer:has(.deck) > button[aria-label^="พักเกม"] { flex-direction: column; justify-content: center; gap: 0; width: 44px; padding: 0; font-size: 0.7rem; line-height: 1; } }
+/* มือถือ: ย่อปุ่มเสริมให้พอดีจอ (ยังสูงเกิน 44px กดง่าย) */
+@media (max-width: 479px), (max-height: 520px) {
+  .key.key-off.key-say { height: 50px; gap: 4px; padding: 0 14px 4px 10px; border-radius: 25px; }
+  .key.key-off.key-say b { font-size: 1rem; }
+  .key.key-off.key-say svg { width: 24px; height: 24px; }
+  .key.key-off.key-say[data-hot="true"]::after { border-radius: 25px; }
+  .float-mute.say { width: 50px; height: 50px; }
+  .say::after { font-size: 0.7rem; }
+  .say svg { width: 20px; height: 20px; }
+  .float-mute.right.album-icon.say { right: 68px; }
+  .how:has(.how-more) ~ .hub-compact { width: 50px; height: 50px; }
+}
+@media (max-width: 479px) { .float-mute.right.album-icon.say { right: 10px; top: calc(max(10px, env(safe-area-inset-top)) + 58px); } }
+/* มือถือแนวตั้ง: คำบนปุ่มหลัก (เนียนหลับ) ไม่ให้ชนขอบ */
+@media (max-width: 479px) and (orientation: portrait) { .deck .key:not(.key-exit) b { font-size: min(1.25rem, 5.2vw); white-space: nowrap; } .deck .key:not(.key-exit) small { font-size: min(0.85rem, 3.5vw); } }
+/* ตัวหนังสือเล็กสุด 12px ปุ่มเตี้ยสุด 44px */
+.say::after { font-size: 0.75rem; }
+footer:has(.deck) > button[aria-label^="พักเกม"] { font-size: max(1em, 0.75rem); }
+.peek > button { min-height: 44px; }
+@media (max-height: 520px) and (orientation: landscape) {
+  footer:has(.deck) > button[aria-label^="พักเกม"] { font-size: 0.75rem; }
+  .ticket header p:first-child { font-size: 0.9rem; }
+  .ticket ol b { font-size: 0.9rem; }
+}
+/* มือถือแนวตั้ง: ย่อแผงปุ่มและปุ่มลอยลง ให้เห็นคนในรถมากขึ้น */
+@media (max-width: 479px) and (orientation: portrait) {
+  .deck { padding: 16px 10px max(54px, calc(env(safe-area-inset-bottom) + 50px)); }
+  .deck .key:not(.key-exit) { min-height: 88px; padding: 4px 3px 10px; gap: 0; }
+  .deck .key:not(.key-exit) b { font-size: min(1.1rem, 4.8vw); }
+  .deck .key:not(.key-exit) small { font-size: 0.75rem; }
+  .key.key-off.key-say { height: 46px; padding: 0 12px 4px 8px; }
+  .key.key-off.key-say b { font-size: 0.95rem; }
+  .key.key-off.key-say svg { width: 22px; height: 22px; }
+  .float-mute.say { width: 46px; height: 46px; }
+  .float-mute.right.album-icon.say { top: calc(max(10px, env(safe-area-inset-top)) + 54px); }
+  .how:has(.how-more) ~ .hub-compact { width: 46px; height: 46px; }
+}
+/* มือถือแนวตั้ง: เตี้ยลงอีก ต้องเล็กกว่าบนแท็บเล็ตชัดเจน */
+@media (max-width: 479px) and (orientation: portrait) {
+  .deck .key:not(.key-exit) { min-height: 76px; border-width: 3px; }
+  .deck .key:not(.key-exit) .glyph { zoom: 0.66; }
+  .deck .key:not(.key-exit) b { font-size: min(1.05rem, 4.6vw); }
+}
+/* แท็บเล็ต (iPad): จอใหญ่ นิ้วอยู่ห่าง ปุ่มใหญ่ตามจอ */
+@media (min-width: 640px) and (min-height: 600px) and (pointer: coarse) {
+  .deck { max-width: 900px; padding-inline: 20px; }
+  .deck .key:not(.key-exit) { min-height: 116px; }
+  .deck .key:not(.key-exit) .glyph { zoom: 1.25; }
+  footer:has(.deck) > button[aria-label^="พักเกม"] { height: 60px; width: auto; padding-inline: 18px; font-size: 1.25rem; }
+  button[aria-label^="ดูตั๋ว"] { min-height: 56px; font-size: 1.2rem; }
+  .deck .key:not(.key-exit) b { font-size: 1.8rem; }
+  .deck .key:not(.key-exit) small { font-size: 1.1rem; }
+  .key.key-off.key-say { height: 72px; padding: 2px 26px 8px 20px; border-radius: 36px; }
+  .key.key-off.key-say b { font-size: 1.5rem; }
+  .key.key-off.key-say svg { width: 38px; height: 38px; }
+  .float-mute.say { width: 68px; height: 68px; }
+  .say::after { font-size: 0.9rem; }
+  .float-mute.right.album-icon.say { right: 88px; }
+}
+@media (max-width: 479px) and (orientation: portrait) { .deck .key:not(.key-exit) { min-height: 68px; padding: 2px 3px 6px; line-height: 1.2; } .deck .key:not(.key-exit) .glyph { zoom: 0.52; } }
+/* แท็บเล็ต: เว้นที่ใต้แผงให้ปุ่มพักที่ใหญ่ขึ้น */
+@media (min-width: 640px) and (min-height: 600px) and (pointer: coarse) { .deck { padding-bottom: max(80px, calc(env(safe-area-inset-bottom) + 72px)); } }

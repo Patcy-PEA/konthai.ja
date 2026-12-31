@@ -27,7 +27,7 @@ export function BonusClip({ scene, level, score, onDone }: { scene: StageScene; 
   if (photos) return <FrameWall scene={scene} photos={photos} level={level} score={score} action="ดูใบประกาศ" onClose={() => onDone(photos)} />;
   return (
     <>
-      <header data-inset="top" className="bonus-top"><p className="verdict chunky" role="status">ผ่านด่าน{LEVELS[level]!.name}!</p></header>
+      <header data-inset="top" className="bonus-top"><p className="verdict chunky" role="status">ผ่าน{LEVELS[level]!.name}!</p></header>
       <MuteButton className="float-mute right" />
       {count > 0 && <p key={`${step}-${count}`} className="chunky bonus-count" aria-hidden="true">{count}</p>}
       {flash > 0 && <div key={flash} className="flash" aria-hidden="true" />}
@@ -53,7 +53,7 @@ export function FrameWall({ scene, photos, level, score, action, onClose }: { sc
     const paint = () => { const cv = wall.current, w = innerWidth, h = innerHeight; if (!cv || was === `${w}x${h}`) return; was = `${w}x${h}`; const r = Math.min(devicePixelRatio, 2); cv.width = w * r; cv.height = h * r; cv.getContext('2d')!.drawImage(scene.home(cv.width, cv.height), 0, 0); };
     const later = () => { clearTimeout(timer); timer = window.setTimeout(paint, 120); }; paint(); addEventListener('resize', later); return () => { clearTimeout(timer); removeEventListener('resize', later); };
   }, [scene]);
-  useEffect(() => { let on = true; void drawFrame(photo, `ผ่านด่าน${LEVELS[level]!.name}`, `เบียดมาได้ ${score} แต้ม`).then(f => { if (on) setFrame(f); }); return () => { on = false; }; }, [photo, level, score]);
+  useEffect(() => { let on = true; void drawFrame(photo, `ผ่าน${LEVELS[level]!.short}`, `เบียดมาได้ ${score} แต้ม`).then(f => { if (on) setFrame(f); }); return () => { on = false; }; }, [photo, level, score]);
   // เตรียมไฟล์ไว้ก่อน กดแชร์แล้วไปได้ทันที พิมพ์อยู่ค่อยวาดใหม่ตอนหยุด
   useEffect(() => { if (!frame) return; let on = true; setReady(false); const timer = setTimeout(() => void drawHome(room, frame, text).then(b => { if (on) { blob.current = b; setReady(true); } }), 250); return () => { on = false; clearTimeout(timer); }; }, [frame, room, text]);
   return (

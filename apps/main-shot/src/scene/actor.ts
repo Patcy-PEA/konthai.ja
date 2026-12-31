@@ -78,6 +78,8 @@ export class Actor {
   root: THREE.Group; fig: Figure;
   private card?: { mesh: THREE.Mesh; tex: THREE.Texture; body: THREE.Object3D[] };
   private id: ActorId;
+  /** ขยายจากขนาดปกติ (ป้าตัวแม่) ตุ๊กตาเขียนขนาดทับทุกเฟรม จึงคูณหลังอัปเดต */
+  grow = 1;
   constructor(id: ActorId, seed: number) {
     this.id = id; this.fig = new Figure(DOLL[id], seed); this.root = this.fig.root; const s = SHEETS[id];
     if (s.src) new THREE.TextureLoader().load(s.src, tex => {
@@ -87,7 +89,7 @@ export class Actor {
     });
   }
   update(dt: number, t: number, pose: Pose, cell: Cell) {
-    this.fig.update(dt, t, pose); const c = this.card; if (!c) return;
+    this.fig.update(dt, t, pose); this.root.scale.multiplyScalar(this.grow); const c = this.card; if (!c) return;
     // มีรูปแล้ว ซ่อนตุ๊กตา ให้รูปหันหน้าหากล้องเสมอ
     const s = SHEETS[this.id], i = Math.max(0, (s.cells as readonly string[]).indexOf(cell)); for (const o of c.body) o.visible = false;
     c.tex.offset.set((i % s.cols) / s.cols, 1 - (Math.floor(i / s.cols) + 1) / s.rows); c.mesh.rotation.y = -this.root.rotation.y;

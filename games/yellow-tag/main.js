@@ -229,7 +229,7 @@ function tutorDraw() {
 /* ---------- คลิปเปิดเกม ---------- */
 const hook = (p, i) => Object.assign(p, { phase: 'hooked', target: i });
 // ตัวจับเวลาในฉาก: ข้ามฉากแล้วของเก่าต้องไม่เด้งตามมา
-const later = (ms, fn) => { const n = clip.i; setTimeout(() => clip?.i === n && fn(), ms); };
+const later = (ms, fn) => { const c = clip, n = c.i; setTimeout(() => clip === c && c.i === n && fn(), ms); };
 const crowd = how => { clip.crowd = how; clip.t = 0; };
 // มุมกล้อง: [วินาที, จุดที่มอง, ระยะ (1 = ปกติ), หันซ้ายขวา, ก้มเงย, เอียง, ตัดฉับ]
 const shot = (t, f, z = 1, az = 0, el = 0.6, roll = 0, cut = false) => ({ t, f, z, az, el, roll, cut });
@@ -555,7 +555,7 @@ function frame(ms) {
   const slow = freeze > 0 ? dt * 0.15 : dt; drawPeople(slow, clock); drawThug(slow, clock); drawCop(slow, clock); drawHand(dt, clock);
   catPool.forEach(cat => { const w = cat.walk; if (!w) return; w.t += dt; const k = Math.min(1, w.t / 1.1); cat.position.x = w.from + (w.to - w.from) * k; cat.position.y = 0.43 + Math.abs(Math.sin(w.t * 11)) * 0.06; cat.legs.forEach((l, i) => { l.rotation.z = Math.sin(w.t * 11 + (i === 1 || i === 2 ? Math.PI : 0)) * 0.6; }); if (k === 1) w.done(); });
   cats.forEach((cat, n) => { if (cat.visible) { cat.head.rotation.z = Math.sin(clock * 1.6 + n) * 0.1; cat.tail.rotation.x = 1.57 + Math.sin(clock * 3 + n) * 0.15; } });
-  stroll(clock);
+  stroll(calm ? 0 : clock);
   if (playing && !paused && !night.practice && stroller.visible && (woofIn -= dt) <= 0) { woofIn = 9 + Math.random() * 8; pop('say', 'โฮ่ง ♥', () => v.copy(stroller.position).add(new THREE.Vector3(0, 1.3, 0)).clone(), { life: 1.2, rise: 6 }); }
   if (!$('brief').hidden) catDemo?.draw(clock);
   shake *= Math.exp(-7 * dt); lurch *= Math.exp(-2.2 * dt); const j = calm ? 0 : shake, l = calm ? 0 : lurch * Math.min(1, (1 - lurch) * 8);

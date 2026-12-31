@@ -333,3 +333,4 @@ body.reading nav{display:none}
 @media (min-width:700px) and (min-height:700px){.count.full{font-size:3rem}#briefIcon.demo canvas{width:420px}}
 @media (max-height:480px){#briefIcon.demo canvas{width:190px}}
 @media (prefers-reduced-motion:reduce){.count.full{animation:none}}
+#briefTip,#briefName{text-wrap:balance}

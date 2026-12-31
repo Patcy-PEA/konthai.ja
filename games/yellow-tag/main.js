@@ -49,6 +49,38 @@ function walk(cat, from, to, z, done) { cat.walk = { t: 0, from, to, done }; cat
 const sit = cat => { cat.walk = null; cat.rotation.set(0, 0, 0); cat.legs.forEach(l => { l.visible = false; }); };
 let quipAt = -9; const quip = kind => { if (clock - quipAt < 15) return; quipAt = clock; A.say(pick(L.VOICE[kind]), 1.2, 1.3); }; // เว้นช่วง ไม่พูดตัดกันเอง
 const DOGAT = new THREE.Vector3(), dogs = [0, 1, 2].map(n => { const d = makeDog(n); d.visible = false; d.k = 0; scene.add(d); return d; }); let pointing = 0;
+// หมาเดินเล่นไปมาหน้าโต๊ะ (ประดับอย่างเดียว ไม่บังตะกร้า ไม่รับนิ้ว)
+const stroller = makeDog(2); stroller.traverse(o => { o.castShadow = false; }); scene.add(stroller);
+const walkRay = new THREE.Raycaster(), at2 = new THREE.Vector2();
+function stroll(t) {
+  stroller.visible = !night.practice && !clip; if (!stroller.visible) return;
+  // ไป-กลับ 9 วิ หยุดดมที่ปลายทางแป๊บนึง x/y เป็นตำแหน่งบนจอ จึงอยู่ในเฟรมทุกขนาดเครื่อง
+  const c = (t % 9) / 9, leg = c < 0.5 ? c * 2 : (1 - c) * 2, k = THREE.MathUtils.clamp((leg - 0.08) / 0.84, 0, 1), moving = k > 0 && k < 1, dir = c < 0.5 ? 1 : -1;
+  // แนวนอนมีพื้นว่างฝั่งซ้าย แนวตั้งเดินริมล่างจอ
+  const wide = W > H, x = wide ? -0.9 + 0.36 * k : -0.55 + 0.9 * k, tall = Math.min(110, Math.min(W, H) * 0.12), dist = 6;
+  walkRay.setFromCamera(at2.set(x, -1 + 2 * ((wide ? H * 0.17 : Math.max(24, H * 0.04)) / H)), cam);
+  const size = tall / H * 2 * dist * Math.tan(cam.fov * Math.PI / 360) / 1.7; stroller.scale.set(dir, 1, 1).multiplyScalar(size); walkRay.ray.at(dist, stroller.position); if (moving) stroller.position.y += Math.abs(Math.sin(t * 9)) * 0.08 * size;
+  stroller.legs.forEach((l, i) => { l.rotation.z = moving ? Math.sin(t * 9 + (i === 1 || i === 2 ? Math.PI : 0)) * 0.5 : 0; });
+  stroller.head.rotation.z = moving ? Math.sin(t * 3) * 0.1 : -0.35 + Math.sin(t * 12) * 0.08; stroller.tail.rotation.x = Math.sin(t * 16) * 0.6; stroller.tongue.scale.y = 0.13 + Math.sin(t * 12) * 0.03;
+}
+// การ์ด "ห้ามแปะแมว": โชว์แมวจริงในตะกร้า ขยับหัว หาง และหายใจ
+let catDemo = null;
+function makeCatDemo() {
+  const r = new THREE.WebGLRenderer({ alpha: true, antialias: true }); r.setPixelRatio(Math.min(devicePixelRatio, 2)); r.setSize(340, 220, false); r.toneMapping = THREE.ACESFilmicToneMapping; r.toneMappingExposure = 1.15;
+  const s = new THREE.Scene(), c = new THREE.PerspectiveCamera(30, 34 / 22, 0.1, 40); c.position.set(0, 5.2, 7.2); c.lookAt(0, 0.1, 0.5);
+  const light = new THREE.DirectionalLight('#fff6e0', 2.4); light.position.set(-3, 9, 6); s.add(new THREE.HemisphereLight('#fff6e6', '#8a6f66', 1.9), light);
+  // สามสีนอนในตะกร้า อีกสีเดินไปมาข้างหน้า
+  const naps = ['bread', 'cake', 'pie'].map((k, i) => { const basket = food(k), cat = makeCat(CAT_COATS[i]); basket.position.x = cat.position.x = (i - 1) * 1.9; cat.position.y = 0.25; cat.scale.setScalar(0.92); sit(cat); s.add(basket, cat); return cat; });
+  const walker = makeCat(CAT_COATS[3]); sit(walker); walker.legs.forEach(l => { l.visible = true; }); s.add(walker);
+  r.domElement.setAttribute('aria-label', 'แมวหลายสี นอนในตะกร้าและเดินไปมา'); r.domElement.setAttribute('role', 'img');
+  return { el: r.domElement, draw(t) {
+    const k = calm ? 0 : 1;
+    naps.forEach((cat, i) => { cat.head.rotation.z = Math.sin(t * 1.8 + i * 2) * 0.18 * k; cat.head.rotation.y = Math.sin(t * 0.9 + i) * 0.35 * k; cat.tail.rotation.x = 1.57 + Math.sin(t * 4 + i) * 0.35 * k; cat.scale.y = 0.92 + Math.sin(t * 2.6 + i) * 0.04 * k; });
+    const a = t * 0.9 * k, right = Math.cos(a) > 0; walker.position.set(Math.sin(a) * 2.3, 0.3 + Math.abs(Math.sin(t * 9)) * 0.05 * k, 2); walker.rotation.y = right ? Math.PI : 0;
+    walker.legs.forEach((l, i) => { l.rotation.z = Math.sin(t * 9 + (i === 1 || i === 2 ? Math.PI : 0)) * 0.6 * k; }); walker.tail.rotation.x = 1.57 + Math.sin(t * 5) * 0.2 * k;
+    r.render(s, c);
+  } };
+}
 const padMat = new THREE.MeshBasicMaterial({ color: '#ffd60a' });
 const slots = Array.from({ length: 9 }, (_, i) => {
   const { x, z } = slotPos(i), root = new THREE.Group(); root.position.set(x, 0, z); scene.add(root);
@@ -149,7 +181,7 @@ function startShift() {
 /* ---------- การ์ดก่อนเข้าคืน ---------- */
 function showBrief(done) {
   $('start').hidden = $('end').hidden = $('tut').hidden = true; document.body.classList.add('reading');
-  $('briefDone').hidden = !done; $('briefIcon').textContent = night.icon; $('briefName').textContent = `${night.endless ? '' : `คืนที่ ${night.n}: `}${night.name}`; $('briefTip').textContent = night.tip;
+  $('briefDone').hidden = !done; if (night.icon === '🐈') { catDemo ??= makeCatDemo(); $('briefIcon').replaceChildren(catDemo.el); } else $('briefIcon').textContent = night.icon; $('briefIcon').classList.toggle('demo', night.icon === '🐈'); $('briefIcon').setAttribute('aria-hidden', night.icon !== '🐈'); $('briefName').textContent = `${night.endless ? '' : `คืนที่ ${night.n}: `}${night.name}`; $('briefTip').textContent = night.tip;
   $('briefGoal').textContent = night.endless ? 'เล่นได้จนหมดเวลา' : `เป้า: แปะติด ${night.goal} ชิ้น${night.scoreGoal ? ` · ${night.scoreGoal.toLocaleString('en-US')} คะแนน` : ''}`;
   $('brief').hidden = false; $('briefGo').focus({ preventScroll: true });
 }
@@ -196,23 +228,40 @@ function tutorDraw() {
 
 /* ---------- คลิปเปิดเกม ---------- */
 const hook = (p, i) => Object.assign(p, { phase: 'hooked', target: i });
+// ตัวจับเวลาในฉาก: ข้ามฉากแล้วของเก่าต้องไม่เด้งตามมา
+const later = (ms, fn) => { const n = clip.i; setTimeout(() => clip?.i === n && fn(), ms); };
+const crowd = how => { clip.crowd = how; clip.t = 0; };
+// มุมกล้อง: [วินาที, จุดที่มอง, ระยะ (1 = ปกติ), หันซ้ายขวา, ก้มเงย, เอียง, ตัดฉับ]
+const shot = (t, f, z = 1, az = 0, el = 0.6, roll = 0, cut = false) => ({ t, f, z, az, el, roll, cut });
+const at = (x, y, z) => () => camAt.set(x, y, z), face = id => () => people[id].headPos(camAt), camAt = new THREE.Vector3(), from = new THREE.Vector3(), look2 = new THREE.Vector3();
+const MID = at(0, 0.9, -0.2), DOORWAY = at(0, 2, -4), TABLE = at(0, 0.3, 1.8), cam2 = (...keys) => { clip.keys = keys; };
+function filmCam() {
+  const k = clip.keys, t = clip.t; if (!k || calm) return;
+  let i = 0; while (i < k.length - 1 && k[i + 1].t <= t) i++;
+  const a = k[i], b = k[i + 1] ?? a, u = b === a || b.cut ? 0 : THREE.MathUtils.smoothstep(t, a.t, b.t), mix = n => a[n] + (b[n] - a[n]) * u;
+  from.copy(a.f()); look2.copy(from).lerp(b.f(), u); const d = eye.distanceTo(aim) * mix('z'), az = mix('az'), el = mix('el');
+  cam.position.set(look2.x + d * Math.sin(az) * Math.cos(el), look2.y + d * Math.sin(el), look2.z + d * Math.cos(az) * Math.cos(el)); cam.lookAt(look2); cam.rotation.z += mix('roll'); cam.updateMatrixWorld();
+}
 const SCENES = [
-  ['3 ทุ่มตรง… เวลาแห่งป้ายเหลือง', () => {}],
-  ['ป้าๆ มาจองที่ตั้งแต่บ่ายสาม', () => { talk('auntie', 'ไม่ได้รอนะ แค่ผ่านมา'); setTimeout(() => clip && talk('gossip', 'ผ่านมา 6 ชั่วโมง'), 900); }],
-  ['น้องพนักงานยกปืนยิงป้ายขึ้นมา…', () => { g.greedy.forEach(p => hook(p, 4)); big('พรึ่บ!!', true); shake = 0.4; A.sfx.grabbed(); setTimeout(() => clip && talk('uncle', 'ของลุง!', true), 500); }],
-  ['ไม้ตายพนักงาน: ล่อตรงนี้ แปะตรงนู้น!', () => { g.greedy.forEach(p => Object.assign(p, { phase: 'stunned', t: 99 })); const s = slots[8], t = yellowTag(g.tag); t.position.set(0.1, 0.72, 0.2); s.item?.add(t); A.sfx.stick(); big('เสร็จโจร!'); setTimeout(() => clip && talk('boss', 'อ้าว!! เมื่อกี้', true), 500); }],
-  ['คืนนี้… คุณคือพนักงานคนนั้น', () => { talk('creator', 'น้องคะ… ป้าจำหน้าได้แล้ว'); }],
+  ['3 ทุ่ม กะดึกคืนแรก… น้องพนักงานพิเศษมาเปิดร้าน', () => { crowd('gone'); cam2(shot(0, MID, 0.45, -0.7, 0.2, 0.12), shot(2.6, MID, 1.15)); bright = 0.2; slots.forEach(o => { o.root.visible = false; }); later(900, () => { bright = 1; A.sfx.light(); big('เปิดร้านจ้า'); }); }],
+  ['จัดของขึ้นโต๊ะ… คืนนี้เงียบดีจัง', () => { crowd('gone'); cam2(shot(0, TABLE, 0.6, -0.6, 1.25, -0.1), shot(2, TABLE, 0.8, 0.5, 1.0, 0.08), shot(2.8, TABLE, 1.05)); bright = 1; slots.forEach((o, i) => later(150 + i * 170, () => { o.root.visible = true; putFood(i, g.slots[i].food, true); A.sfx.stick(); })); }],
+  ['กริ๊งงง! ป้าๆ กรูกันเข้ามา!!', () => { crowd('rush'); cam2(shot(0, DOORWAY, 0.45, 0, 0.12), shot(1.2, MID, 1.2, 0, 0.45), shot(1.3, face('auntie'), 0.36, -0.12, 0.3, -0.12, true), shot(2.0, face('auntie'), 0.28, -0.08, 0.28, -0.16), shot(2.1, face('gossip'), 0.36, 0.1, 0.55, 0.14, true), shot(2.9, face('gossip'), 0.28, 0.06, 0.5, 0.18), shot(3.5, MID, 1.1, 0, 0.6, 0, true)); doorOpen = 1; A.sfx.ding(); shake = 0.35; big('ป้ามาแล้ว!!', true); later(1300, () => talk('auntie', 'ป้ายเหลืองอยู่ไหนลูก!', true)); later(2100, () => talk('gossip', 'ป้ามารอตั้งแต่บ่ายสาม')); }],
+  ['น้องยกปืนยิงป้ายขึ้นมา…', () => { cam2(shot(0, at(0, 0.4, 1.85), 0.35, 0, 1.3), shot(0.45, at(0, 0.4, 1.85), 0.3, 0.3, 1.3, 0.2), shot(0.55, face('uncle'), 0.34, 0, 0.28, 0, true), shot(1.5, face('uncle'), 0.24, 0, 0.25, -0.1), shot(2.1, MID, 1.25, -0.5, 0.75, 0.06)); g.greedy.forEach(p => hook(p, 4)); big('พรึ่บ!!', true); shake = 0.4; A.sfx.grabbed(); later(500, () => talk('uncle', 'ของลุง!', true)); }],
+  ['ไม้ตายพนักงาน: ล่อตรงนี้ แปะตรงนู้น!', () => { cam2(shot(0, at(2.2, 0.4, 3.7), 0.38, 0.6, 0.9, -0.2), shot(0.45, at(2.2, 0.4, 3.7), 0.28, 0.4, 0.9, -0.25), shot(0.55, face('boss'), 0.33, 0.12, 0.3, 0.15, true), shot(1.6, face('boss'), 0.26, -0.08, 0.28, 0.2), shot(2.3, MID, 1.1)); g.greedy.forEach(p => Object.assign(p, { phase: 'stunned', t: 99 })); const s = slots[8], t = yellowTag(g.tag); t.position.set(0.1, 0.72, 0.2); s.item?.add(t); A.sfx.stick(); big('เสร็จโจร!'); later(500, () => talk('boss', 'อ้าว!! เมื่อกี้', true)); }],
+  ['คืนนี้… คุณคือพนักงานคนนั้น', () => { cam2(shot(0, MID, 1.15), shot(0.9, face('creator'), 0.6, 0, 0.55), shot(2.6, face('creator'), 0.24, 0, 0.45, 0.08)); talk('creator', 'น้องคะ… ป้าจำหน้าได้แล้ว'); }],
 ];
+// จบฉากเปิดร้าน: ของ ไฟ ประตู และคนกลับที่เดิม
+function settle() { bright = 1; doorOpen = 0; slots.forEach(o => { o.root.visible = true; }); GREEDY.forEach(d => { people[d.id].root.position.x = DRAWX[d.id]; }); }
 let clip = null;
 function playClip(done) {
   A.unlock(); newGame(); clip = { i: -1, t: 0, done }; intro = false; viewShift(); $('start').hidden = true; $('clip').hidden = false; document.body.classList.add('reading'); nextScene(); $('clipSkip').focus({ preventScroll: true });
 }
 function nextScene() {
   if (!clip) return; if (++clip.i >= SCENES.length) return endClip();
-  clip.t = 0; for (const o of pops) o.el.remove(); pops.clear(); saying.clear(); $('clipText').textContent = SCENES[clip.i][0]; SCENES[clip.i][1]();
+  settle(); clip.crowd = null; clip.keys = null; clip.t = 0; for (const o of pops) o.el.remove(); pops.clear(); saying.clear(); $('clipText').textContent = SCENES[clip.i][0]; SCENES[clip.i][1]();
 }
 function endClip() {
-  const done = clip.done; clip = null; $('clip').hidden = true; document.body.classList.remove('reading'); for (const o of pops) o.el.remove(); pops.clear(); saying.clear(); $('big').className = ''; newGame(); done();
+  const done = clip.done; settle(); clip = null; $('clip').hidden = true; document.body.classList.remove('reading'); for (const o of pops) o.el.remove(); pops.clear(); saying.clear(); $('big').className = ''; newGame(); done();
 }
 $('clip').onclick = nextScene;
 $('clipSkip').onclick = e => { e.stopPropagation(); endClip(); };
@@ -424,8 +473,12 @@ function drawPeople(dt, t) {
     // ป้าบุก: ทั้งแก๊งดันเข้ามาชิดเคาน์เตอร์ กระเด้งรัวๆ
     p.root.position.z = (d.back ? -2.75 : -1.6) + surge * 0.45; p.root.position.y = (d.back ? 0.62 : 0) + (calm ? 0 : surge * Math.abs(Math.sin(t * 12 + i * 1.3)) * 0.22);
     if (surge > 0.5 && r.phase === 'idle') Object.assign(o, { lean: 0.3, open: 0.9, mood: 0.8, speed: 18 });
+    // ฉากเปิดร้าน: ซ่อนไว้ก่อน แล้ววิ่งเด้งจากประตูมาที่โต๊ะ
+    if (clip?.crowd === 'gone') p.root.visible = false;
+    if (clip?.crowd === 'rush') { const k = calm ? 1 : THREE.MathUtils.clamp((clip.t - i * 0.12) / 1.1, 0, 1), e = 1 - (1 - k) ** 3; p.root.visible = k > 0; p.root.position.x = DRAWX[d.id] * e; p.root.position.z = -6.4 + (p.root.position.z + 6.4) * e; if (k < 1) { p.root.position.y += Math.abs(Math.sin(clip.t * 13 + i)) * 0.35; o.open = 1; o.mood = 0.6; } }
     p.update(dt, t, o);
   });
+  if (clip) clip.t += dt;
   if (guest) {
     const { p, side, mode } = guest; guest.t -= dt; const gone = mode !== 'in' && guest.t < 0.7;
     p.root.position.x += ((side * (gone ? 6.5 : 3.28)) - p.root.position.x) * (1 - Math.exp(-6 * dt)); p.root.position.y = -0.1 + (mode === 'happy' && !gone ? Math.abs(Math.sin(t * 11)) * 0.35 : 0);
@@ -459,7 +512,7 @@ function drawOverlay(dt, t) {
   const call = playing && g.dog?.up && !g.dog.seen && !g.greedy.some(p => p.phase === 'door'); $('dog').hidden = !call; if (call) { const n = g.dog.n, b = $('dog'), w = b.offsetWidth / 2, h = b.offsetHeight / 2; DOGAT.copy(dogs[n].position); const [x, y] = project(v.copy(DOGAT).setY(DOGAT.y + 1.2).clone()), right = x > W / 2; const inward = right ? -1 : 1, near = n === 1 ? 70 : W < H ? 62 : 90;
     b.style.transform = `translate(${THREE.MathUtils.clamp(x + inward * (w + near), w + 4, W - w - 4) - w}px,${THREE.MathUtils.clamp(y, 150 + h, H - h - 70) - h}px)`; b.classList.toggle('left', !right); }
   alarms.forEach((e, i) => { const on = playing && g.slots[i].state === 'tug'; e.hidden = !on; if (on) { const [x, y] = project(slotTop(i, 0.5)); e.style.transform = `translate(${x}px,${y}px) translate(-50%,-62%) rotate(${-14 + Math.abs(Math.sin(t * 13)) * 34}deg)`; } });
-  const stuck = g.greedy.filter(p => p.phase === 'hooked').length; count.hidden = !g.holding; if (g.holding) { const [x, y, up] = gauge(); const w = g.timing(), now = stuck && w >= 0 && w < 2; count.textContent = !stuck ? 'ล่ออยู่' : now ? `ชิ่งเลย! ${stuck}/${g.greedy.length}` : w === 2 ? 'เลยแล้ว!' : `ติดกับ ${stuck}/${g.greedy.length}`; count.classList.toggle('full', now); count.classList.toggle('late', !!stuck && w === 2); count.style.transform = `translate(${THREE.MathUtils.clamp(x, 60, W - 60)}px,${y - up}px) translate(-50%,-50%)`; }
+  const stuck = g.greedy.filter(p => p.phase === 'hooked').length; count.hidden = !g.holding; if (g.holding) { const [x, y, up] = gauge(); const w = g.timing(), now = stuck && w >= 0 && w < 2; count.textContent = !stuck ? 'ล่ออยู่' : now ? 'ชิ่งเลย!' : w === 2 ? 'เลยแล้ว!' : `ติดกับ ${stuck}/${g.greedy.length}`; count.classList.toggle('full', now); count.classList.toggle('late', !!stuck && w === 2); count.style.transform = `translate(${THREE.MathUtils.clamp(x, now ? 100 : 60, W - (now ? 100 : 60))}px,${y - up}px) translate(-50%,-50%)`; }
   slots.forEach((s, i) => {
     s.pad.visible = g.holding && g.hover === i && g.slots[i].state === 'ready';
   });
@@ -502,13 +555,12 @@ function frame(ms) {
   const slow = freeze > 0 ? dt * 0.15 : dt; drawPeople(slow, clock); drawThug(slow, clock); drawCop(slow, clock); drawHand(dt, clock);
   catPool.forEach(cat => { const w = cat.walk; if (!w) return; w.t += dt; const k = Math.min(1, w.t / 1.1); cat.position.x = w.from + (w.to - w.from) * k; cat.position.y = 0.43 + Math.abs(Math.sin(w.t * 11)) * 0.06; cat.legs.forEach((l, i) => { l.rotation.z = Math.sin(w.t * 11 + (i === 1 || i === 2 ? Math.PI : 0)) * 0.6; }); if (k === 1) w.done(); });
   cats.forEach((cat, n) => { if (cat.visible) { cat.head.rotation.z = Math.sin(clock * 1.6 + n) * 0.1; cat.tail.rotation.x = 1.57 + Math.sin(clock * 3 + n) * 0.15; } });
-  dogs.forEach((d, n) => {
-    const show = n === 1 && playing && !night.practice; d.k += ((show ? 1 : 0) - d.k) * (1 - Math.exp(-(show ? 13 : 9) * dt)); d.visible = d.k > 0.04; if (!d.visible) return;
-    placeDog(d, n); d.head.rotation.z = Math.sin(clock * 3 + n) * 0.14; d.tail.rotation.x = Math.sin(clock * 18 + n) * 0.6; d.tongue.scale.y = 0.13 + Math.sin(clock * 12 + n) * 0.03;
-  });
-  if (playing && !paused && !night.practice && (woofIn -= dt) <= 0) { woofIn = 14 + Math.random() * 10; pop('say', 'โฮ่ง ♥', () => v.copy(dogs[1].position).add(new THREE.Vector3(0, 2, 0)).clone(), { life: 1.2, rise: 6 }); }
+  stroll(clock);
+  if (playing && !paused && !night.practice && stroller.visible && (woofIn -= dt) <= 0) { woofIn = 9 + Math.random() * 8; pop('say', 'โฮ่ง ♥', () => v.copy(stroller.position).add(new THREE.Vector3(0, 1.3, 0)).clone(), { life: 1.2, rise: 6 }); }
+  if (!$('brief').hidden) catDemo?.draw(clock);
   shake *= Math.exp(-7 * dt); lurch *= Math.exp(-2.2 * dt); const j = calm ? 0 : shake, l = calm ? 0 : lurch * Math.min(1, (1 - lurch) * 8);
   cam.position.set(eye.x + Math.sin(clock * 70) * j * 0.4, eye.y - l * 2.2 + Math.cos(clock * 61) * j * 0.4, eye.z - l * 3.4); cam.lookAt(aim); cam.rotation.z += l * 0.22; cam.updateMatrixWorld();
+  if (clip) filmCam();
   renderer.render(scene, cam); for (const [tag, w] of Object.entries(wants)) if ((w.t -= dt) <= 0) { delete wants[tag]; takePhoto(tag, w); }
   if (bellDue && !--bellDue) hangBell(); drawOverlay(dt, clock); drawHud();
 }

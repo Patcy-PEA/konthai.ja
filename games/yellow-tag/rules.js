@@ -15,7 +15,7 @@ export const NIGHTS = [
   { n: 2, name: 'ป้ายลดแรง', time: 85, goal: 8, scoreGoal: 12000, bonus: 6, hearts: 3, weights: MIX,
     icon: '💸', tip: 'ลดเยอะ = คะแนนคูณเยอะ หลอกหลายคนยิ่งพุ่ง' },
   { n: 3, name: 'แมวมา!', time: 85, goal: 10, scoreGoal: 20000, bonus: 6, hearts: 3, weights: MIX, cats: 1,
-    icon: '🐈', tip: 'แมวนอนบนของ → ห้ามแปะ!' },
+    icon: '🐈', tip: 'ห้ามแปะแมว! โดนข่วน หัก 500' },
   { n: 4, name: 'ป้ามหาภัย', time: 85, goal: 12, scoreGoal: 26000, bonus: 6, hearts: 3, weights: MIX, cats: 1, bully: PAL,
     icon: '👟', tip: 'เห็นจุดเหลืองบนตัวป้า → กดค้างแล้วลากเหวี่ยงออก' },
   { n: 5, name: 'กระดิ่งช่วยชีวิต', time: 90, goal: 14, scoreGoal: 32000, bonus: 6, hearts: 3, weights: MIX, cats: 1, bully: PAL, bell: true,
@@ -47,7 +47,7 @@ export const RUSH = { rage: 1.1, react: 0.8 }; // ช่วงป้าบุก
 export const PROMO = { time: 2.5, lead: 0.35, gap: 0.24, tug: 0.95, gain: 200, cut: 200 };
 export const BELL = { need: 8, time: 2.6 };   // หลอกครบกี่คนถึงกดกริ่งได้ และหันไปนานแค่ไหน
 // โดนหักคะแนน ติดลบได้: bare = แปะตรงๆ ไม่ได้หลอกใครแล้วโดนฉก, stolen = หลอกได้บ้างแต่ยังโดนฉก (คูณตามป้าย)
-export const LOSE = { bare: 1800, stolen: 100, grabbed: 500, cat: 1000 };
+export const LOSE = { bare: 1800, stolen: 100, grabbed: 500, cat: 500 };
 // แมวแวะมาไม่บ่อย: visits = รวมต่อคืน (หารตามจำนวนตัว), gap = เว้นกี่วิ, stay = นอนกี่วิ
 export const CAT = { visits: 3, gap: 18, stay: 7 };
 // จุดเป๊ะบนวงแหวน: ต้องลากหนีตอนเกจอยู่ในช่วงนี้ถึงหลอกติด core = สัดส่วนตรงกลางที่ได้โบนัส bonus เท่า
@@ -266,7 +266,7 @@ export function createGame({ night = NIGHT, rng = Math.random } = {}) {
       }
     }
     const near = bait === null ? 0 : hooked().filter(p => p.target === bait).length;
-    g.danger = Math.max(0, g.danger + dt * (near ? (0.26 + 0.07 * near) * g.tag.rage * ramp('rage') * (night.rage ?? 1) * (rush() ? RUSH.rage : 1) : -0.5));
+    g.danger = Math.max(0, g.danger + dt * (near ? (0.26 + 0.07 * near) * 1.09 * g.tag.rage * ramp('rage') * (night.rage ?? 1) * (rush() ? RUSH.rage : 1) : -0.5));
     // เกจหมดเกลี้ยงแล้วเริ่มจังหวะใหม่ได้โดยไม่ต้องยกนิ้ว
     if (g.danger === 0 && g.peak) { g.peak = 0; newZone(); }
     if (night.practice) g.danger = Math.min(g.danger, (g.zone.lo + g.zone.hi) / 2);

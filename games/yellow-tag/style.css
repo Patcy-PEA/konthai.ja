@@ -326,3 +326,10 @@ body.reading nav{display:none}
 /* จอเตี้ย: การ์ดก่อนคืนต้องไม่ถูกตัดหัว (safe = ล้นแล้วเลื่อนดูได้) */
 #brief{justify-content:safe center}
 @media (max-height:480px){#brief{gap:6px;padding:10px 24px}#briefIcon{font-size:2.8rem}#briefName{font-size:1.45rem}#briefTip{font-size:1.1rem}#briefGo{margin-top:4px;font-size:1.4rem}}
+/* คำว่า ชิ่งเลย! ต้องเห็นโดยไม่ต้องจ้อง (ใช้ scale เพราะ transform ใช้วางตำแหน่ง) */
+.count.full{font-size:2.3rem;line-height:1.35;padding:0 18px;background:var(--tag);color:var(--ink);border:5px solid #12805c;border-radius:999px;box-shadow:0 0 0 4px #fff,0 6px 18px #0009;animation:go .28s ease-in-out infinite alternate}
+@keyframes go{to{scale:1.14}}
+#briefIcon.demo canvas{width:min(340px,92vw);height:auto;aspect-ratio:34/22;display:block}
+@media (min-width:700px) and (min-height:700px){.count.full{font-size:3rem}#briefIcon.demo canvas{width:420px}}
+@media (max-height:480px){#briefIcon.demo canvas{width:190px}}
+@media (prefers-reduced-motion:reduce){.count.full{animation:none}}

@@ -64,7 +64,7 @@ function stroll(t) {
   const on = !night.practice && !clip, tall = W < H; pals.forEach(d => { d.visible = on; }); if (!on) return;
   [0, 1].forEach(n => {
     const d = pals[n], side = n ? 1 : -1, m = lap(t + n * 3.7, 8 + n * 1.5), size = tall ? 1.05 : 1.3;
-    const x = side * (tall ? 2.9 - 2.3 * m.k : 5.2 - 2.6 * m.k); d.position.set(x, tall ? 2.3 : -0.3, tall ? -5.2 + n * 0.3 : -3.6 - n); d.scale.set(-side * m.dir, 1, 1).multiplyScalar(size);
+    const x = side * (tall ? 2.9 - 2.3 * m.k : 5.2 - 2.6 * m.k); d.position.set(x, tall ? 2.3 : -0.3, tall ? -4.95 : -3.6 - n); d.scale.set(-side * m.dir, 1, 1).multiplyScalar(size);
     wag(d, t, m.moving, size);
     // ถึงตัวป้า: กระโดดเล่น ป้าทักทุกรอบ
     const play = m.k === 1; if (play) d.position.y += Math.abs(Math.sin(t * 7)) * 0.5;
@@ -80,7 +80,7 @@ function stroll(t) {
 // ประตูอัตโนมัติเปิดปิดเองเป็นระยะ
 let doorIn = 6;
 function door(dt) {
-  if (clip || paused || (doorIn -= dt) > 0) return; doorIn = 8 + Math.random() * 8; doorOpen = 1; pop('say', 'ติ๊งต่อง~', () => v.set(0, 4.3, -6).clone(), { life: 1.2, rise: 10 });
+  if (calm || clip || paused || (doorIn -= dt) > 0) return; doorIn = 8 + Math.random() * 8; doorOpen = 1; pop('say', 'ติ๊งต่อง~', () => v.set(0, 4.3, -6).clone(), { life: 1.2, rise: 10 });
   setTimeout(() => { if (!clip && !g.greedy.some(p => p.phase === 'door')) doorOpen = 0; }, 1800);
 }
 // การ์ด "ห้ามแปะแมว": โชว์แมวจริงในตะกร้า ขยับหัว หาง และหายใจ

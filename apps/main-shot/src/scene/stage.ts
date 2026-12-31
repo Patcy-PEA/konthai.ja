@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 import { mat } from '@dolls';
 import { Figure, part, type Pose } from '@seat/scene/figure.ts';
-import { BACKDROP, BOSS_SIGN, LEVELS, FAN_SIGNS, SPRINT_TIME, type ActorId, type Cell, type Mode as ShotMode, type OutfitId } from '../data/gameData.ts';
+import { BACKDROP, BOSS_SIGN, DUO_NAMES, LEVELS, FAN_SIGNS, SPRINT_TIME, type ActorId, type Cell, type Mode as ShotMode, type OutfitId } from '../data/gameData.ts';
 import { HALF, LENS, type Game, type Rival } from '../game/engine.ts';
 import { Bonus } from './bonus.ts';
 import { room } from './room.ts';
@@ -73,8 +73,8 @@ export class StageScene {
     });
     // เก้าอี้พลาสติกแดงของแก๊งป้า
     this.chairs = [0, 1].map(() => { const c = new THREE.Group(); part(c, cube, '#e2342f', [0, 0.86, 0], [1, 0.1, 0.85]); [-1, 1].forEach(x => [-1, 1].forEach(z => part(c, cube, '#c2202f', [x * 0.4, 0.42, z * 0.32], [0.1, 0.84, 0.1]))); c.visible = false; S.add(c); return c; });
-    const ink = [['#fffdf6', '#d23b2f', '#3aa0d8', '#3aa0d8', '#fffdf6'], ['#0f2444', '#eaf6ff', '#c9d3de', '#c9d3de', '#12294d'], ['#14090d', '#ffd873', '#d9a93a', '#d9a93a', '#2a0d12'], ['#120a2e', '#8ff0ff', '#c58bff', '#c58bff', '#1d1145']] as const; this.name = new THREE.Group(); S.add(this.name);
-    this.titles = BACKDROP.map((b, i) => { const [bg, fg, edge, bg2, fg2] = ink[i]!, g = new THREE.Group(), name = board(b.title, i >= 2 ? 8.2 : 7, 1.7, bg, fg, edge), sub = board(b.sub, 5.6, 0.7, bg2, fg2, fg2); name.position.set(0, 5.95, i === 0 ? -2.25 : -2.05); sub.position.set(0, 4.6, i === 0 ? -2.25 : -2.05); g.add(name, sub); this.name.add(g); return g; });
+    const ink = [['#fffdf6', '#d23b2f', '#3aa0d8'], ['#0f2444', '#eaf6ff', '#c9d3de'], ['#14090d', '#ffd873', '#d9a93a'], ['#120a2e', '#8ff0ff', '#c58bff']] as const; this.name = new THREE.Group(); S.add(this.name);
+    this.titles = BACKDROP.map((b, i) => { const [bg, fg, edge] = ink[i]!, g = new THREE.Group(), /* ชื่อเมนตัวใหญ่สุดบนเวที ชื่องานอยู่ป้ายเล็กข้างล่าง งานแรกมีเมนคนเดียว */ name = board(`★ ${i ? DUO_NAMES[0].join(' × ') : DUO_NAMES[0][0]} ★`, i >= 2 ? 8.2 : 7, 1.7, '#ff2e7e', '#fffdf6', '#ffd60a'), sub = board(b.title, 4.6, 0.75, bg, fg, edge); name.position.set(0, 5.55, i === 0 ? -2.25 : -2.05); sub.position.set(0, 4.3, i === 0 ? -2.25 : -2.05); g.add(name, sub); this.name.add(g); return g; });
     for (let i = 0; i < 13; i++) { const m = part(S, ball, new THREE.MeshBasicMaterial({ color: ['#ffd873', '#fff6dc'][i % 2] }), [-7.6 + i * 1.27, 0.2, -1.95], 0.11); m.castShadow = false; this.stars.push(m); }
     [-1, 1].forEach(s => { for (let i = 0; i < 5; i++) part(S, ball, ['#ff9ccc', '#ffc929', '#b98be0'][i % 3], [s * (6.6 + (i % 2) * 0.7), 0.6 + i * 1.05, -1.7], 0.62); part(S, cube, '#8d8896', [s * 7.6, 0.95, 3], [0.1, 0.12, 9]); for (let i = 0; i < 4; i++) part(S, cyl, '#8d8896', [s * 7.6, 0.48, -0.6 + i * 2.4], [0.06, 0.95, 0.06]); });
     // กรอบกล้องบนพื้น แคบลงเมื่อเข้าใกล้เลนส์

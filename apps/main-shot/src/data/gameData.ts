@@ -105,7 +105,7 @@ export const RIVALS = [{ id: 'auntie', name: 'ป้าหน้าอีเว�
 export const FAN_SIGNS = ['เมนป้า\nป้ารัก', 'ลาป่วย\nมาหาเมน', 'เมนฉัน\nใครอย่าแตะ', 'กู้มา\nดูคอน', 'แม่จ๋า\nหนูอยู่นี่', 'สามีแห่งชาติ\nของฉันคนเดียว'];
 export const XL_SIGN = 'เมนของป้า\nป้ามาก่อน!';
 /** ป้ายหลังเวที ตามด่าน ง่าย กลาง ยาก */
-export const BACKDROP = [{ title: 'MINI EVENT', sub: 'ลานโปรโมชันหน้าห้าง' }, { title: 'FAN MEET', sub: 'กดบัตรยากกว่าหาแฟน' }, { title: 'GRAND CONCERT', sub: 'บัตรหมดใน 3 วินาที' }, { title: 'WORLD TOUR', sub: 'รอบสุดท้าย บัตรผีใบละแสน' }] as const;
+export const BACKDROP = [{ title: 'MINI EVENT' }, { title: 'FAN MEET' }, { title: 'GRAND CONCERT' }, { title: 'WORLD TOUR' }] as const;
 
 // ---------- คำแซว ----------
 export const INTRO_LINE = 'ป้ายไฟพร้อม ขาพร้อม แต่มารยาทไว้ทีหลัง';

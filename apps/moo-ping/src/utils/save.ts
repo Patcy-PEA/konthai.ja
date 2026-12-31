@@ -1,6 +1,10 @@
-// จำไว้ในเครื่อง: ผ่านกี่ด่าน เลือกด่านไหน ยอดสูงสุดของแต่ละด่าน
-import { LEVELS } from '../data/gameData.ts';
-const KEY = 'mooping:save';
-export interface Save { cleared: number; level: number; best: number[] }
-export function load(): Save { try { const s = JSON.parse(localStorage.getItem(KEY) ?? '{}') as Partial<Save>, cleared = Math.max(0, Math.min(LEVELS.length, Number(s.cleared) || 0)); return { cleared, level: Math.max(0, Math.min(LEVELS.length - 1, cleared, Number(s.level) || 0)), best: LEVELS.map((_, i) => Number(s.best?.[i]) || 0) }; } catch { return { cleared: 0, level: 0, best: LEVELS.map(() => 0) }; } }
-export function store(s: Save) { try { localStorage.setItem(KEY, JSON.stringify(s)); } catch { /* เก็บไม่ได้ก็เล่นต่อ */ } return s; }
+// จำไว้ในเครื่อง: ยอดสูงสุด เคยสอนเล่นแล้วหรือยัง และเคยเห็นการ์ดของด่านไหนแล้ว
+const BEST = 'mooping_best', TUTORIAL = 'mooping_hasSeenTutorial', SEEN = 'mooping_seenStages';
+const get = (k: string) => { try { return localStorage.getItem(k); } catch { return null; } };
+const set = (k: string, v: string) => { try { localStorage.setItem(k, v); } catch { /* เก็บไม่ได้ก็เล่นต่อ */ } };
+export const bestScore = () => Number(get(BEST)) || 0;
+export const saveBest = (n: number) => set(BEST, String(n));
+export const hasSeenTutorial = () => get(TUTORIAL) === '1';
+export const markTutorial = () => set(TUTORIAL, '1');
+export const seenStage = (i: number) => (get(SEEN) ?? '').split(',').includes(String(i));
+export const markStage = (i: number) => { if (!seenStage(i)) set(SEEN, [...(get(SEEN) ?? '').split(',').filter(Boolean), String(i)].join(',')); };

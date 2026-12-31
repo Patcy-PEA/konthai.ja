@@ -3,6 +3,9 @@ declare module '@dolls' {
   export interface Look { skin: string; cloth: () => Material; fat: number; extra(head: Group, body: Group): void }
   export const LOOK: Record<string, Look>;
   export function mat(color: string | Material, opt?: object): Material;
+  export const CAT_COATS: { o: string; d: string; eye?: string }[];
+  export function makeCat(coat?: { o: string; d: string; eye?: string }): Group & { head: Group; tail: Mesh };
+  export function makeDog(n: number): Group & { head: Group; tail: Group };
   export class Person {
     constructor(id: string, x: number, z: number, y?: number);
     root: Group; body: Group; head: Group; fat: number; seed: number; mouth: Mesh;

@@ -1,6 +1,6 @@
 // เสียงของเกมนี้ สังเคราะห์จาก Web Audio API ทั้งหมด ไม่มีไฟล์เสียง ใช้เครื่องเสียงร่วมกับเกมรถไฟฟ้า
 import { mixer, tone, tune } from '@seat/utils/sound.ts';
-export { hush, talkAs, unlockSound } from '@seat/utils/sound.ts';
+export { announce, hush, isMuted, talkAs, unlockSound } from '@seat/utils/sound.ts';
 
 let noise: AudioBuffer | undefined, hiss: { gain: GainNode; band: BiquadFilterNode } | undefined;
 const buffer = (ac: AudioContext) => { if (!noise) { noise = ac.createBuffer(1, ac.sampleRate * 2, ac.sampleRate); const d = noise.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = (Math.random() * 2 - 1) * (Math.random() < 0.02 ? 1.6 : 0.6); } return noise; };
@@ -30,7 +30,8 @@ export function hold(on: boolean) { soft = on ? 0.001 : 1; if (on) sizzle(0); }
 export const sfx = {
   /** ฉ่า! ตอนวาง */
   place() { burst(5200, 0.5, 0.3); tone(210, 120, 0.06, { type: 'triangle', vol: 0.25 }); },
-  flip() { burst(4300, 0.32, 0.26, 0.09); tone(380, 760, 0.09, { type: 'triangle', vol: 0.18 }); tone(1900, 1300, 0.04, { type: 'square', vol: 0.05, at: 0.1 }); },
+  /** คีบขึ้นจากเตา */
+  rest() { burst(4300, 0.22, 0.2); tone(380, 760, 0.09, { type: 'triangle', vol: 0.18 }); },
   lift() { tune([660, 880], 0.05, 0.08, 'triangle', 0.22); },
   /** สุกแล้ว ติ๊ง */
   ready() { tone(1568, 1568, 0.16, { vol: 0.13 }); },
@@ -54,6 +55,16 @@ export const sfx = {
   /** ฟิวส์ขาด เปรี๊ยะ */
   blow() { burst(3000, 0.7, 0.5); tone(900, 40, 0.8, { type: 'sawtooth', vol: 0.25 }); },
   tick() { tone(980, 980, 0.05, { type: 'square', vol: 0.08 }); },
+  /** ปิ๊ง! */
+  pling() { tune([2093, 2637, 3136], 0.05, 0.35, 'sine', 0.2); },
+  /** ฉ่า-ซ่า-ปิ๊ง ตอนแม่ค้ายื่นถุง */
+  opening() { burst(5200, 0.45, 0.34); burst(7000, 0.4, 0.22, 0.35); tune([2093, 2637, 3136], 0.05, 0.4, 'sine', 0.22); tone(1568, 1568, 0.3, { vol: 0.12, at: 0.72 }); },
+  woof() { [0, 0.17].forEach(at => { tone(330, 150, 0.11, { type: 'sawtooth', vol: 0.18, at }); burst(700, 0.09, 0.2, at); }); },
+  meow() { tone(620, 930, 0.16, { type: 'triangle', vol: 0.2 }); tone(930, 520, 0.3, { type: 'triangle', vol: 0.18, at: 0.16 }); },
+  /** ระฆังเบาๆ ตอนพระผ่าน */
+  temple() { tone(528, 526, 1.4, { vol: 0.16 }); tone(1056, 1052, 0.9, { vol: 0.06 }); tone(1584, 1578, 0.6, { vol: 0.03 }); },
+  /** เพลงประจำรถพุ่มพวง */
+  truck() { [523, 659, 784, 659, 880, 784, 659, 523, 587, 784].forEach((f, i) => tone(f, f, 0.17, { type: 'square', vol: 0.045, at: i * 0.16 })); },
   win() { tune([523, 659, 784, 1047, 784, 1047, 1319], 0.11, 0.24, 'triangle', 0.32); },
   lose() { tune([440, 415, 392, 330], 0.2, 0.28, 'sawtooth', 0.16); },
 };

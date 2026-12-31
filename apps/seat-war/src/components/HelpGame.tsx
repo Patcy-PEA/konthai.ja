@@ -60,5 +60,7 @@ function Wipe({ drink, onClean }: { drink: Drink; onClean: () => void }) {
 function Call({ kind, onPick }: { kind: 'broken' | 'fight'; onPick: (ok: boolean) => void }) {
   const [list] = useState(() => { const mix = <T,>(a: T[]) => a.map(v => [Math.random(), v] as const).sort((a, b) => a[0] - b[0]).map(([, v]) => v), other = kind === 'broken' ? CALLS.fight : CALLS.broken; return mix([CALLS[kind], other, ...mix(CALLS.silly).slice(0, 2)]); });
   const [picked, setPicked] = useState('');
-  return <div className="call">{list.map(t => <button key={t} type="button" disabled={!!picked} data-pick={picked === t} onClick={() => { setPicked(t); onPick(t === CALLS[kind]); }}>{t}</button>)}</div>;
+  // หน้านี้เด้งขึ้นมาใต้นิ้วที่เพิ่งกดปุ่มแจ้ง พอยกนิ้วมือถือจะนับเป็นกดตัวเลือกด้วย จึงรับเฉพาะนิ้วที่เริ่มแตะบนตัวเลือกเอง (detail 0 = คีย์บอร์ด)
+  const down = useRef('');
+  return <div className="call">{list.map(t => <button key={t} type="button" disabled={!!picked} data-pick={picked === t} onPointerDown={() => { down.current = t; }} onClick={e => { if (e.detail !== 0 && down.current !== t) return; setPicked(t); onPick(t === CALLS[kind]); }}>{t}</button>)}</div>;
 }

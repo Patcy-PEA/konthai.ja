@@ -206,18 +206,18 @@ html, body, #root { height: 100%; overflow: hidden; overscroll-behavior: none; u
 
 .how .how-more { display: block; width: 100%; min-height: 44px; font-weight: 800; text-decoration: underline; cursor: pointer; }
 /* รอบสอน */
-.coach { width: 100%; max-width: 440px; margin: 8px auto 0; padding: 0 10px 8px; border: 3px solid var(--color-gold); border-radius: 14px; background: var(--color-ink); color: #fff; text-align: center; line-height: 1.3; }
-.coach p { display: flex; align-items: center; justify-content: space-between; font-size: 0.85rem; }
-.coach small { font-size: inherit; }
-.coach b, .coach span { display: block; }
-.coach b { color: var(--color-gold); font-size: 1.3rem; font-weight: 800; }
-.coach span { font-size: 0.9rem; text-wrap: balance; }
-.coach button { min-width: 56px; min-height: 44px; margin-right: -6px; padding: 0 8px; font-weight: 800; text-decoration: underline; pointer-events: auto; cursor: pointer; }
+.lesson-coach { width: 100%; max-width: 440px; margin: 8px auto 0; padding: 0 10px 8px; border: 3px solid var(--color-gold); border-radius: 14px; background: var(--color-ink); color: #fff; text-align: center; line-height: 1.3; }
+.lesson-coach p { display: flex; align-items: center; justify-content: space-between; font-size: 0.85rem; }
+.lesson-coach small { font-size: inherit; }
+.lesson-coach b, .lesson-coach span { display: block; }
+.lesson-coach b { color: var(--color-gold); font-size: 1.3rem; font-weight: 800; }
+.lesson-coach span { font-size: 0.9rem; text-wrap: balance; }
+.lesson-coach button { min-width: 56px; min-height: 44px; margin-right: -6px; padding: 0 8px; font-weight: 800; text-decoration: underline; pointer-events: auto; cursor: pointer; }
 .coach-top ~ .queue-goal { display: none; }
 .coach-top { position: absolute; z-index: 40; inset: max(2px, env(safe-area-inset-top)) 10px auto; pointer-events: none; }
-@media (max-height: 520px) { .coach { flex: 1; min-width: 0; margin-top: 0; } .coach b { font-size: 1.05rem; } .coach button { min-height: 44px; margin-block: -6px; } .coach-top { left: auto; width: 330px; } }
+@media (max-height: 520px) { .lesson-coach { flex: 1; min-width: 0; margin-top: 0; } .lesson-coach b { font-size: 1.05rem; } .lesson-coach button { min-height: 44px; margin-block: -6px; } .coach-top { left: auto; width: 330px; } }
 /* จอเล็ก: กรอบสอนเตี้ยลง ไม่ให้ทับวงกลมเบาะว่าง */
-@media (max-height: 600px) { .coach { margin-top: 4px; padding-bottom: 4px; } .coach p { font-size: 0.75rem; } .coach button { min-height: 44px; margin-block: -8px; } .coach b { font-size: 1.05rem; } .coach span { font-size: 0.8rem; line-height: 1.2; } }
+@media (max-height: 600px) { .lesson-coach { margin-top: 4px; padding-bottom: 4px; } .lesson-coach p { font-size: 0.75rem; } .lesson-coach button { min-height: 44px; margin-block: -8px; } .lesson-coach b { font-size: 1.05rem; } .lesson-coach span { font-size: 0.8rem; line-height: 1.2; } }
 /* จอเตี้ยตอนสอน: ซ่อนหัวตั๋ว (ชื่อเรื่อง) ให้กรอบสอนไม่ทับ / จอแนวนอน: ตั๋วถูกย่อ ปุ่มพลิกต้องสูงพอให้กด */
 @media (max-height: 600px) and (orientation: portrait) { .coach-top ~ div .ticket-top > header { display: none; } }
 @media (max-height: 520px) { .ticket-stub > button { min-height: 54px; } }

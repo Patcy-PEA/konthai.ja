@@ -209,5 +209,5 @@ test('ความยาก: คืนแรกผ่านง่าย คื�
   const [first, ...rest] = NIGHTS.filter(n => !n.endless), masher = { hold: 0, drag: 0, think: 0.25, taps: 0 }, slapper = { hold: 0, drag: 0, think: 0.3, taps: 0, slap: 0.3 };
   const pro = { hold: 1, off: 0.15, drag: 0.15, think: 0.35, taps: 2, bell: true, slap: 0.35 };
   assert.ok(nightWin(first, masher) > 0.95); assert.ok(nightWin(first, NEWBIE) > 0.95);
-  for (const night of rest) { assert.ok(nightWin(night, masher) < 0.05); if (night.n > 2) assert.ok(nightWin(night, slapper) < 0.35); // คืน 2 เป้าคะแนนต่ำ แปะแล้วคอยตบยังผ่านได้ assert.ok(nightWin(night, pro) > 0.85); }
+  for (const night of rest) { assert.ok(nightWin(night, masher) < 0.05); if (night.n > 2) assert.ok(nightWin(night, slapper) < 0.35); assert.ok(nightWin(night, pro) > 0.85); } // คืน 2 เป้าคะแนนต่ำ แปะแล้วคอยตบยังผ่านได้
 });

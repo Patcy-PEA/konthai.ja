@@ -192,3 +192,17 @@ header .want { max-width: calc(100% - 124px); margin-top: 12px; white-space: now
 @media (min-height: 521px) { .ult-btn { bottom: calc(max(36px, env(safe-area-inset-bottom)) + 166px); } }
 @media (min-height: 521px) and (max-width: 420px) { .ult-btn { bottom: calc(max(36px, env(safe-area-inset-bottom)) + 152px); } }
 @media (min-height: 521px) and (max-width: 360px) { .ult-btn { bottom: calc(max(36px, env(safe-area-inset-bottom)) + 140px); } }
+
+/* แท็บเล็ต: กล่องปุ่มสูงและปุ่มใหญ่ตามจอ ปุ่มไม้ตายเกาะขอบกล่อง */
+@media (min-width: 700px) and (min-height: 700px) {
+  .shot-deck { width: min(100%, 720px); gap: 22px; padding: 44px 32px max(56px, env(safe-area-inset-bottom)); }
+  .joy { width: 180px; height: 180px; } .joy i { width: 90px; height: 90px; } .joy small { bottom: -28px; font-size: 1rem; }
+  .key.key-round { width: 140px; height: 140px; } .key-round svg { width: 56px; height: 56px; } .key.key-round b { font-size: 1.4rem; }
+  .key.key-push { width: 170px; height: 170px; } .key-push svg { width: 72px; height: 72px; } .key.key-push b { font-size: 1.7rem; }
+  .ult-btn { width: 96px; height: 96px; right: max(12px, calc(50% - 344px)); bottom: calc(max(56px, env(safe-area-inset-bottom)) + 236px); } .ult-btn b { font-size: 1rem; }
+  .pal-btn { right: calc(max(12px, calc(50% - 344px)) + 116px); }
+  .xl-warn { bottom: calc(max(56px, env(safe-area-inset-bottom)) + 344px); }
+}
+
+/* แท็บเล็ตแนวนอน: ป้ายท่าที่เมนขอย้ายไปมุมซ้าย ไม่ทับป้ายชื่อเมนกลางเวที */
+@media (min-width: 900px) and (min-height: 700px) and (orientation: landscape) { header .want { margin-left: 0; margin-right: auto; } }

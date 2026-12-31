@@ -130,3 +130,9 @@ test('ฝึกเล่น: ไม่จับเวลา ไม่ถ่า�
   g.me.x = g.c; g.me.z = 0.8; run(2); assert.equal(g.lesson, 'push'); run(120); g.push(); run(2); assert.equal(g.lesson, 'pose');
   for (let i = 0; i < 3 && g.lesson === 'pose'; i++) { g.pose(); run(1); } assert.equal(g.lesson, 'ult'); g.special(); run(2); assert.equal(g.lesson, 'done'); assert.equal(g.shots.length, 0);
 });
+
+test('เรียกพลังติ่งแล้วอยู่ในกรอบ: ไม่โดนบัง ไม่โดนหัก ผ่านแน่ แต่อยู่นอกกรอบยังไม่ติด', () => {
+  const shot = x => judge({ me: { x, z: 1, vx: 0, vz: 0, stun: 0, pose: 0, posing: 0, cool: 0, dx: 0 }, rivals: [{ id: 'auntie', x, z: 2, half: 0.95, on: true }], c: 0, beam: 0, hazard: null, round: 0, palsOn: true }, [-1.35, 1.35], 'duo');
+  const near = shot(-1.35); assert.deepEqual([near.penalty, near.by, near.total >= 2], [false, null, true]);
+  assert.equal(shot(5.7).total, 0);
+});

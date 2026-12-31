@@ -88,7 +88,7 @@ export class StageScene {
     part(this.tripod, cube, '#2a2d33', [0, 1.5, 0], [0.7, 0.5, 0.45]); part(this.tripod, cyl, '#6f7783', [0, 1.5, -0.32], [0.18, 0.3, 0.18], [Math.PI / 2, 0, 0]); [-0.35, 0, 0.35].forEach(x => part(this.tripod, cyl, '#17191c', [x, 0.7, Math.abs(x) - 0.1], [0.04, 1.5, 0.04], [0, 0, x * 0.7])); S.add(this.tripod);
     // ของในมือ
     const sg = fanBoard(FAN_SIGNS[0], this.portrait(), 2.3, 1.45); const phone = new THREE.Group(), zoom = new THREE.Group(); part(phone, cube, '#17191c', [0, 0, 0], [0.62, 1.05, 0.08]); part(phone, ball, '#6fc3f5', [-0.17, 0.36, 0.05], 0.08); part(zoom, cube, '#2a2d33', [0, 0, 0], [0.62, 0.42, 0.3]); part(zoom, cyl, '#f2f0ea', [0, 0, 0.6], [0.2, 0.95, 0.2], [Math.PI / 2, 0, 0]); part(zoom, cyl, '#17191c', [0, 0, 1.08], [0.24, 0.12, 0.24], [Math.PI / 2, 0, 0]); this.auntSign = sg; this.bossSign = fanBoard(BOSS_SIGN, this.portrait('band2'), 2.9, 1.5); this.signs = { auntie: sg, auntie2: fanBoard('ป้าจอง\nคนนี้', this.portrait('duoB'), 2.1, 1.32), auntie3: fanBoard('แก๊งป้า\nมาแล้ว', this.portrait('band1'), 2.1, 1.32), phone, zoom };
-    (['me', 'auntie', 'auntie2', 'auntie3', 'staff', 'lens', 'bomb', 'pal1', 'pal2', 'pal3', 'faint', ...DUO, ...BAND] as ActorId[]).forEach((id, i) => { const a = new Actor(id, i * 1.7 + 0.4); this.actors.set(id, a); S.add(a.root); a.root.visible = false; }); (['auntie', 'auntie2', 'auntie3'] as const).forEach(id => this.actors.get(id)!.root.add(this.signs[id])); this.actors.get('bomb')!.root.add(phone); this.actors.get('lens')!.root.add(zoom);
+    (['me', 'auntie', 'auntie2', 'auntie3', 'staff', 'lens', 'bomb', 'pal1', 'pal2', 'pal3', 'faint', ...DUO, ...BAND] as ActorId[]).forEach((id, i) => { const a = new Actor(id, i * 1.7 + 0.4); if (id.startsWith('pal')) a.grow = 0.68; this.actors.set(id, a); S.add(a.root); a.root.visible = false; }); (['auntie', 'auntie2', 'auntie3'] as const).forEach(id => this.actors.get(id)!.root.add(this.signs[id])); this.actors.get('bomb')!.root.add(phone); this.actors.get('lens')!.root.add(zoom);
     // บัตรห้อยคอพี่ staff
     { const tag = new THREE.Group(), card = board('STAFF', 0.86, 0.5, '#fff7d6', '#c4222c', '#fff7d6'); card.position.set(0, 2.05, 0.82); tag.add(card); [-1, 1].forEach(s => part(tag, cube, '#1f5fd1', [s * 0.19, 2.58, 0.72], [0.07, 0.74, 0.04], [0, 0, s * 0.52])); this.actors.get('staff')!.root.add(tag); }
     this.guard = new Figure({ doll: 'guard' }, 3); this.guard.root.visible = false; S.add(this.guard.root);
@@ -185,17 +185,17 @@ export class StageScene {
     (['auntie2', 'auntie3'] as const).forEach((id, i) => { const r = g.rivals.find(v => v.id === id)!, c = this.chairs[i]!; if (r.on && r.chair) { c.visible = true; c.rotation.z = 0; c.position.set(r.x + (r.up ? 0 : 0.75), r.up ? 0 : 0.7, r.z); } else if (r.on && r.stun > 0 && c.position.x > -90) { c.visible = true; c.rotation.z = Math.PI / 2; c.position.y = 0.5; } else c.position.x = -99; });
     // เพื่อนติ่งวิ่งเข้ามาโพสหมู่รอบตัวเรา
     this.palT = g.palsOn ? this.palT + dt : 0;
-    if (g.palsOn) { const far = 7 * Math.max(0, 1 - this.palT / 0.55) ** 2, on = far < 0.1, z = Math.max(0.9, me.z);
-      this.put('pal1', dt, { x: me.x - 1.05 - far, z, speed: 40, look: lens, turn: on ? 0.2 : 1.2, open: 1, mood: 1, ...(on ? { squat: 0.5, stance: 0.4, hands: [0, 3.1, 0.8], spread: 1.1 } : {}) }, on ? 'peace' : 'run1');
-      this.put('pal2', dt, { x: me.x + 1.05 + far, z, speed: 40, look: lens, turn: on ? -0.2 : -1.2, open: 1, mood: 1, ...(on ? { squat: 0.35, stance: 0.5, hands: [0, 4.2, 0.5], spread: 1.4, roll: -0.15 } : {}) }, on ? 'smile' : 'run2');
-      this.put('pal3', dt, { x: me.x + far, z: z - 0.75, y: on ? 0.5 + Math.abs(Math.sin(t * 7)) * 0.25 : 0, speed: 40, look: lens, open: 1, mood: 1, ...(on ? { hands: [0, 5, 0.3], spread: 1.7 } : {}) }, on ? 'smile' : 'run1'); }
+    if (g.palsOn) { const far = 7 * Math.max(0, 1 - this.palT / 0.55) ** 2, on = far < 0.1, z = Math.max(0.9, me.z) + 0.9;
+      this.put('pal1', dt, { x: me.x - 1.5 - far, z, speed: 40, look: lens, turn: on ? 0.2 : 1.2, open: 1, mood: 1, ...(on ? { squat: 0.5, stance: 0.4, hands: [0, 3.1, 0.8], spread: 1.1 } : {}) }, on ? 'peace' : 'run1');
+      this.put('pal2', dt, { x: me.x + 1.5 + far, z, speed: 40, look: lens, turn: on ? -0.2 : -1.2, open: 1, mood: 1, ...(on ? { squat: 0.35, stance: 0.5, hands: [0, 4.2, 0.5], spread: 1.4, roll: -0.15 } : {}) }, on ? 'smile' : 'run2');
+      this.put('pal3', dt, { x: me.x + far, z: z + 0.6, y: on ? Math.abs(Math.sin(t * 7)) * 0.15 : 0, speed: 40, look: lens, open: 1, mood: 1, ...(on ? { hands: [0, 5, 0.3], spread: 1.7 } : {}) }, on ? 'smile' : 'run1'); }
     // แฟนคลับเป็นลม แล้วพี่ staff มาลากออก
     const f = g.faint; if (f) { this.put('faint', dt, { x: f.x, z: f.z, speed: 40, ...(f.down ? { y: 0.55, roll: -f.side * 1.5, dizzy: 1, open: 0.8, mood: -1 } : { roll: Math.sin(t * 7) * 0.16, hands: [0, 3.3, 0.6], dizzy: 1, mood: -0.6 }) }, f.down ? 'knocked' : 'pant');
       if (f.helped && !g.rivals.some(r => r.id === 'staff' && r.on)) this.put('staff', dt, { x: f.x + f.side * 1.4, z: f.z - 0.3, speed: 40, turn: f.side * 1.3, lean: 0.25, hands: [0, 2.4, 1.1], open: 0.8 }, 'run1'); }
     // กรอบ จุดยืน ลำแสง กล้อง
     const half = HALF[mode]; this.guide.position.x = g.c; this.zone.scale.x = this.edge.scale.x = half; this.spot.visible = mode === 'duo'; this.spot.scale.setScalar(1 + Math.sin(t * 7) * 0.12); this.cone.position.x = this.pool.position.x = g.beam; this.tripod.position.set(g.c, 0, 6.7);
     // จอตั้ง: ซูมเข้าแล้วแพนตามเฟรม คนจะได้ตัวใหญ่
-    const tall = this.w < (this.bottom - this.top) * 1.25, half2 = tall ? 4.75 : 6.1; this.eye += ((tall ? g.c * 0.6 : 0) - this.eye) * (1 - Math.exp(-6 * dt)); this.aim(V(this.eye, 1.55, 1.7), V(this.eye, 9.2, 15.2), half2, 3.75);
+    const tall = this.w < (this.bottom - this.top) * 1.25, half2 = tall ? 4.75 : 6.1; this.eye += ((tall ? g.c * 0.6 : 0) - this.eye) * (1 - Math.exp(-6 * dt)); /* แท็บเล็ตจอเตี้ยกว่าสัดส่วนมือถือ เผื่อด้านบนให้ป้ายชื่อเมนพ้นแถบคะแนน */ const tab = this.w >= 700 && this.h >= 700; this.aim(V(this.eye, tab ? 2.15 : 1.55, 1.7), V(this.eye, tab ? 9.8 : 9.2, 15.2), half2, tab ? 4.45 : 3.75);
   }
 
   private drawRival(dt: number, r: Rival, me: { x: number; z: number }, lens: THREE.Vector3, snap: boolean) {

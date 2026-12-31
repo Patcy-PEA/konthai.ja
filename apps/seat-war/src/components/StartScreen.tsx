@@ -1,5 +1,4 @@
-import { useEffect, useState } from 'react';
-import { HowTo } from './HowTo.tsx';
+import { useEffect } from 'react';
 import { BRAND, HOW_TO, KARMA_NOTE } from '../data/gameData.ts';
 import type { TrainScene } from '../scene/train.ts';
 import { DoorIcon, ExitIcon, SeatIcon, SignGlyph } from './SignIcon.tsx';
@@ -7,15 +6,10 @@ import { AlbumButton } from './Album.tsx';
 import { HubLink, MuteButton } from './Corner.tsx';
 import { PlayButton } from './PlayButton.tsx';
 
-const SEEN_KEY = 'seatwar:howto';
 const ICONS = { door: <DoorIcon />, seat: <SeatIcon />, heart: <SignGlyph help />, exit: <ExitIcon /> };
 
-export function StartScreen({ scene, level, onReset, onPlay }: { scene: TrainScene; level: number; onReset: () => void; onPlay: () => void }) {
+export function StartScreen({ scene, level, onReset, onPlay, onLearn }: { scene: TrainScene; level: number; onReset: () => void; onPlay: () => void; onLearn: () => void }) {
   useEffect(() => { scene.setMode({ name: 'start' }); }, [scene]);
-  // play = กดเริ่มครั้งแรก, read = กดเปิดอ่านเอง
-  const [howTo, setHowTo] = useState<'' | 'play' | 'read'>('');
-  const start = () => (localStorage.getItem(SEEN_KEY) ? onPlay() : setHowTo('play'));
-  const close = () => { localStorage.setItem(SEEN_KEY, '1'); setHowTo(''); if (howTo === 'play') onPlay(); };
   return (
     <>
       <header data-inset="top" className="absolute inset-x-0 top-0 z-10 px-4 pt-[max(18px,env(safe-area-inset-top))] text-center">
@@ -30,13 +24,12 @@ export function StartScreen({ scene, level, onReset, onPlay }: { scene: TrainSce
           {HOW_TO.map(({ icon, what, why }) => <li key={what}><i className={`how-${icon}`}>{ICONS[icon]}</i><b>{what}</b><small>{why}</small></li>)}
         </ol>
         <p>{KARMA_NOTE}</p>
-        <button type="button" className="how-more" onClick={() => setHowTo('read')}>ดูวิธีเล่นแบบละเอียด</button>
+        <button type="button" className="how-more" onClick={onLearn}>ลองฝึกเล่นอีกรอบ</button>
       </section>
       <HubLink compact />
       <MuteButton className="float-mute right" />
       <AlbumButton className="float-mute right album-icon" icon />
-      <PlayButton onClick={start}>{level > 1 ? `เริ่มด่าน ${level}` : 'เริ่มเลย'}</PlayButton>
-      {howTo && <HowTo done={howTo === 'play' ? 'เล่นเลย' : 'เข้าใจแล้ว'} onDone={close} />}
+      <PlayButton onClick={onPlay}>{level > 1 ? `เริ่มด่าน ${level}` : 'เริ่มเลย'}</PlayButton>
     </>
   );
 }

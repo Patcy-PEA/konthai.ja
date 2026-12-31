@@ -11,8 +11,8 @@ const sit = seed => { const g = createGame(seeded(seed)); until(g, () => g.offer
 const visit = (g, real) => { g.visit = { real, who: 0, t: 0, ttl: 1, say: 0 }; g.drain(); };
 
 test('ปลายทางสถานีที่ 6 ผ่านครบหกสถานี แล้วจบเองถ้าไม่ลง', () => {
-  assert.equal(STATIONS.length, 8); assert.equal(TOTAL_TIME, 160);
-  const g = createGame(seeded(3), 5), ev = run(g, 121);
+  assert.equal(STATIONS.length, 8); assert.equal(TOTAL_TIME, 200);
+  const g = createGame(seeded(3), 5), ev = run(g, 151);
   assert.equal(ev.filter(e => e.type === 'station').length, 6); assert.equal(g.over, true); assert.equal(g.kicked, false);
   assert.equal(g.missed, true); assert.equal(titleFor(g), 'missed'); assert.equal(scolded(g.stats), 0);
 });
@@ -71,12 +71,12 @@ test('ลงถูกสถานี +500, ลงผิดจบแบบหล�
   const g = createGame(seeded(2), 3); g.getOff(); assert.equal(g.over, false);
   until(g, () => g.station === 3); g.score = 0; g.seat = 1; g.getOff(); assert.deepEqual([g.score, g.over, g.missed, g.wrong], [500, true, false, false]);
   const h = createGame(seeded(4), 5); until(h, () => h.doorsOpen); h.getOff(); assert.equal(h.wrong, true); assert.equal(titleFor(h), 'wrong');
-  const k = createGame(seeded(4), 3); run(k, 121); assert.equal(titleFor(k), 'missed'); assert.ok(k.time > 60 && k.time < 68);
+  const k = createGame(seeded(4), 3); run(k, 151); assert.equal(titleFor(k), 'missed'); assert.ok(k.time > 75 && k.time < 84);
 });
 test('ด่าน: ผ่านแล้วไกลขึ้นทีละสถานี ไม่เกิน 8 และไวขึ้น', () => {
   assert.deepEqual(Array.from({ length: MAX_LEVEL }, (_, i) => destFor(i + 1) + 1), [4, 5, 6, 7, 8]); assert.equal(destFor(MAX_LEVEL), STATIONS.length - 1); assert.ok(hurryFor(MAX_LEVEL) < hurryFor(1) && hurryFor(MAX_LEVEL) > 0.75);
   assert.equal(cleared('king', 2100, targetFor(3)), true); assert.equal(cleared('king', 2099, targetFor(3)), false); assert.equal(cleared('missed', 9999, 100), false);
-  const g = createGame(seeded(4), 7); run(g, 170); assert.equal(g.missed || g.kicked, true); const h = createGame(seeded(4), 7); until(h, () => { h.karma = 100; return h.station === 7; }, 170); h.getOff(); assert.equal(h.wrong, false);
+  const g = createGame(seeded(4), 7); run(g, 210); assert.equal(g.missed || g.kicked, true); const h = createGame(seeded(4), 7); until(h, () => { h.karma = 100; return h.station === 7; }, 210); h.getOff(); assert.equal(h.wrong, false);
 });
 test('เหตุช่วงหลัง: เริ่มสถานีที่ 4 ชานมมาก่อน ช่วยทัน +100 ไม่ช่วยหรือทำไม่ทัน -100', () => {
   const ride = act => { const g = createGame(seeded(3), 7), pts = [], kinds = []; while (!g.over) { g.karma = 100; g.tick(1 / 60); if (g.help) act(g); for (const e of g.drain()) { if (e.type === 'help') { kinds.push(e.kind); assert.ok(g.station >= 3); } if (e.type === 'points' && /tea|call/i.test(e.key)) pts.push(e.score); } } return { pts, kinds }; };

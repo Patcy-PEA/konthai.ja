@@ -1,14 +1,14 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { MuteButton } from '@seat/components/Corner.tsx';
 import { PauseDialog } from '@seat/components/PauseDialog.tsx';
-import { treatLine, PRICE, DENY, GUEST_TEXT, GUESTS, HECKLES, LINES, NAMES, PAUSE_NOTE, STAGES, TRAY, TRUCK, WARN, GOAL, type GuestKind, type Kind, type LineKey, type Stats } from '../data/gameData.ts';
-import { complete, createGame, heatOf, porked, type GameEvent, type Heat, type Topping } from '../game/engine.ts';
+import { treatLine, PRICE, DENY, GUEST_TEXT, GUESTS, HECKLES, LINES, NAMES, PAUSE_NOTE, STAGES, TRAY, TRUCK, WARN, type GuestKind, type Kind, type LineKey, type Stats } from '../data/gameData.ts';
+import { createGame, heatOf, porked, type GameEvent, type Heat, type Topping } from '../game/engine.ts';
 import { bagUrl } from '../utils/porkArt.ts';
 import type { StallScene } from '../scene/stall.ts';
 import { drawSign, fonts, SIGN } from '../utils/sign.ts';
 import { markStage, seenStage } from '../utils/save.ts';
 import { announce, bgm, hold, hush, sfx, sizzle, talkAs } from '../utils/sound.ts';
-import { act, OrderCard, type CardView } from './Cards.tsx';
+import { act, OrderCard, SideButtons, type CardView } from './Cards.tsx';
 import { BinIcon, FuseIcon, SpatulaIcon } from './icons.tsx';
 import { MeatTray, Skewer } from './pork.tsx';
 import { Brief, Rules } from './Sheets.tsx';
@@ -17,7 +17,7 @@ const pick = <T,>(a: readonly T[]) => a[Math.floor(Math.random() * a.length)]!;
 const HITSTOP = 0.08, QUIP = 2.4, TIP: Record<Heat, string> = { raw: 'ดิบ', good: 'คีบ!', warn: 'รีบ!', burnt: 'ทิ้ง' };
 interface Cell { kind: Kind; heat: Heat; raw: number; gold: number }
 interface Hud {
-  lesson: boolean; stage: number; phase: string; left: number; score: number; fuse: number; kind: Kind; sel: number; cells: (Cell | null)[]; tray: { kind: Kind; heat: Heat }[]; cards: CardView[]; cut: 0 | 1 | 2; hits: number; warns: number; guest: GuestKind | null; coach: number }
+  earned: number; lesson: boolean; stage: number; phase: string; left: number; score: number; fuse: number; kind: Kind; sel: number; cells: (Cell | null)[]; tray: { kind: Kind; heat: Heat }[]; cards: CardView[]; cut: 0 | 1 | 2; hits: number; warns: number; guest: GuestKind | null; coach: number }
 
 /** ป้ายร้านด้านบน วาดครั้งเดียวจากตัวเดียวกับป้ายในฉาก */
 function Banner() {
@@ -34,11 +34,11 @@ interface Props { scene: StallScene; practice?: boolean; /** เพิ่งส�
 export function GameBoard({ scene, practice = false, taught = false, onEnd, onPracticeDone, onPractice, onRestart, onQuit }: Props) {
   const [game] = useState(() => createGame(Math.random, { practice })), done = useRef({ onEnd, onPracticeDone });
   const look = useCallback((): Hud => {
-    const lv = STAGES[game.stage]!, k = game.cutter, c0 = game.cards[0]!;
+    const k = game.cutter, c0 = game.cards[0]!;
     return {
-      lesson: game.lesson, stage: game.stage, phase: game.phase, left: Math.max(0, Math.ceil(game.left)), score: game.stats.score, fuse: Math.round(game.fuse), kind: game.kind, sel: game.sel,
+      earned: game.earned(), lesson: game.lesson, stage: game.stage, phase: game.phase, left: Math.max(0, Math.ceil(game.left)), score: game.stats.score, fuse: Math.round(game.fuse), kind: game.kind, sel: game.sel,
       cells: game.slots.map(s => s && { kind: s.kind, heat: heatOf(s), raw: s.raw, gold: s.gold }), tray: game.tray.map(s => ({ kind: s.kind, heat: heatOf(s) })),
-      cards: game.cards.map(c => ({ id: c.id, name: c.name, rider: c.rider, need: c.need, got: c.got.map(s => ({ kind: s.kind, heat: heatOf(s) })), want: c.want, bag: { ...c.bag }, wait: Math.round(Math.max(0, c.wait / c.max) * 40) / 40, sendable: !practice && !game.lesson && porked(c) && !complete(c) && !!lv })),
+      cards: game.cards.map(c => ({ id: c.id, doll: c.doll, name: c.name, rider: c.rider, need: c.need, got: c.got.map(s => ({ kind: s.kind, heat: heatOf(s) })), want: c.want, bag: { ...c.bag }, wait: Math.round(Math.max(0, c.wait / c.max) * 40) / 40 })),
       cut: k && !k.disguised ? (k.state === 'front' ? 2 : 1) : 0, hits: k && !k.disguised ? k.hits : 0, /* ปลอมตัวอยู่ ปุ่มไล่ต้องไม่บอกใบ้ */ warns: game.warnCount(), guest: game.guest?.kind ?? null,
       coach: !practice ? 0 : game.stats.served ? 4 : porked(c0) ? 3 : game.slots.some(Boolean) || game.tray.length ? 2 : 1,
     };
@@ -77,7 +77,8 @@ export function GameBoard({ scene, practice = false, taught = false, onEnd, onPr
     const handle = (e: GameEvent) => {
       switch (e.type) {
         case 'lessonEnd': sfx.win(); banner('', 'ได้แล้ว! เปิดร้านจริง', 'good'); break;
-        case 'stage': openBrief(e.stage); if (e.stage) sfx.win(); break;
+        case 'stage': openBrief(e.stage); break;
+        case 'clear': sizzle(0); bgm(false); sfx.win(); break;
         case 'go': sfx.ready(); break;
         case 'place': sfx.place(); fly(launch.current, e.slot); launch.current = undefined; break;
         case 'back': sfx.place(); break;
@@ -89,6 +90,7 @@ export function GameBoard({ scene, practice = false, taught = false, onEnd, onPr
         case 'bin': sfx.bin(); if (e.burnt) banner('แม่ค้า', line('burnt'), 'bad'); break;
         case 'chip': sfx[e.kind](); break;
         case 'deny': sfx.deny(); banner('', DENY[e.why], 'bad'); break;
+        case 'fail': sizzle(0); bgm(false); sfx.lose(); break;
         case 'serve': {
           handBag(e);
           scene.bye(e.doll, !e.faults.length, e.card); const bad = e.faults[0]; if (bad) { sfx.bong(); shake(0.4); } else sfx.sold(e.combo);
@@ -117,6 +119,8 @@ export function GameBoard({ scene, practice = false, taught = false, onEnd, onPr
       const n = game.slots.length, sr = board.current?.getBoundingClientRect(); if (!sr) return;
       for (let i = 0; i < n; i++) { const b = cells.current[i], r = scene.slot(i, n), s = game.slots[i]; if (!b) continue; b.style.transform = `translate(${r.x}px, ${r.y}px)`; b.style.width = r.w + 'px'; b.style.height = r.h + 'px'; if (s) b.style.setProperty('--v', String(Math.min(1, s.t / (s.raw + s.gold + WARN)))); }
       const at = scene.guestAt(), gb = guest.current; if (gb) { gb.hidden = !at; if (at) { const half = gb.offsetWidth / 2 + 6; gb.style.transform = `translate(${Math.max(half, Math.min(sr.width - half, at.x))}px, ${Math.max(at.y, (document.querySelector('.quip')?.getBoundingClientRect().bottom ?? 0) + gb.offsetHeight + 2)}px)`; /* ไม่ให้ปุ่มไปหลบใต้การ์ดหรือทับข้อความแซว */ } }
+      // ป้ายออเดอร์ลอยเหนือหัวลูกค้าของตัวเอง
+      document.querySelectorAll<HTMLElement>('.cards [data-card]').forEach(el => { const doll = game.cards[Number(el.dataset.card)]?.doll, p = doll && scene.headAt(doll), row = el.parentElement!.getBoundingClientRect(); if (!p) return; const half = el.offsetWidth / 2, x = Math.max(half + 2, Math.min(innerWidth - half - 2, p.x)), y = Math.max(row.top + el.offsetHeight - 34, p.y - 6); /* จอเตี้ยยอมทับแถวคำแซว ดีกว่าทับหน้าลูกค้า */ const base = el.offsetParent!.getBoundingClientRect(); el.style.transform = `translate(${x - half - base.left - el.offsetLeft}px, ${y - el.offsetHeight - base.top - el.offsetTop}px)`; });
       if (practice) drawLink(); else drawTarget();
     };
     /** รอบลอง: วงเดียวกับคำสั้นๆ เกาะของที่ต้องแตะ */
@@ -130,12 +134,12 @@ export function GameBoard({ scene, practice = false, taught = false, onEnd, onPr
     const drawLink = () => {
       const svg = ghost.current; if (!svg) return; const step = coachRef.current, q = (s: string) => document.querySelector(s)?.getBoundingClientRect(), mid = (r: DOMRect) => [r.left + r.width / 2, r.top + r.height / 2] as const;
       const slot = Math.max(0, game.slots.findIndex(Boolean)), hot = game.slots[slot], chips = (['rice', 'jaew', 'sauce'] as const).filter(k => k === 'rice' ? !game.cards[0]!.bag.rice : !game.cards[0]!.bag[k]);
-      const pair = step === 1 ? [q('.meat'), q('.cell'), 'แตะถาดหมู'] as const : step === 2 ? [cells.current[slot]?.getBoundingClientRect(), q('.card'), hot && heatOf(hot) === 'good' ? 'ทองแล้ว แตะเลย!' : 'รอให้เรืองทอง'] as const : step === 3 ? [q(`.card [data-chip="${chips[0]}"]`), chips[1] ? q(`.card [data-chip="${chips[1]}"]`) : undefined, 'กดชิป'] as const : step === 4 ? [q('.do-shoo'), undefined, 'กดไล่ป้า!'] as const : null;
+      const pair = step === 1 ? [q('.meat'), q('.cell'), 'แตะถาดหมู'] as const : step === 2 ? [cells.current[slot]?.getBoundingClientRect(), q('.card'), hot && heatOf(hot) === 'good' ? 'ทองแล้ว แตะเลย!' : 'รอให้เรืองทอง'] as const : step === 3 ? [q(`.sides [data-chip="${chips[0]}"]`), chips[1] ? q(`.sides [data-chip="${chips[1]}"]`) : undefined, 'กดใส่'] as const : step === 4 ? [q('.do-shoo'), undefined, 'กดไล่ป้า!'] as const : null;
       const show = pair?.[0] && !pausedRef.current && game.phase !== 'done'; svg.style.display = show ? '' : 'none'; if (!show || !pair?.[0]) return;
       // ขั้นคีบไม้ วงเลขเกาะขอบบนของช่องกับมุมการ์ด ไม่ทับเกจและรูปหมูที่ต้องดู
-      const [ax, ay] = step === 2 || step === 4 ? [mid(pair[0])[0], pair[0].top] : mid(pair[0]), b = !pair[1] ? null : step === 2 ? [pair[1].right - 6, pair[1].top + pair[1].height * 0.4] as const : mid(pair[1]), [a, path, bg, word] = [svg.querySelector('[data-a]')!, svg.querySelector('[data-line]')!, svg.querySelector<SVGGElement>('[data-b]')!, svg.querySelector('[data-word]')!];
+      const [ax, ay] = step > 1 ? [mid(pair[0])[0], pair[0].top] : mid(pair[0]), b = !pair[1] ? null : step === 2 ? [pair[1].right - 6, pair[1].top + pair[1].height * 0.4] as const : step === 3 ? [mid(pair[1])[0], pair[1].top] as const : mid(pair[1]), [a, path, bg, word] = [svg.querySelector('[data-a]')!, svg.querySelector('[data-line]')!, svg.querySelector<SVGGElement>('[data-b]')!, svg.querySelector('[data-word]')!];
       a.setAttribute('transform', `translate(${ax},${ay})`); bg.style.display = b ? '' : 'none'; if (b) bg.setAttribute('transform', `translate(${b[0]},${b[1]})`);
-      path.setAttribute('d', b && step < 3 ? `M${ax} ${ay} Q${(ax + b[0]) / 2 + 60} ${(ay + b[1]) / 2} ${b[0]} ${b[1]}` : ''); word.textContent = pair[2]; word.setAttribute('x', String(Math.max(70, Math.min(innerWidth - 70, ax)))); word.setAttribute('y', String(ay + (step === 3 ? 52 : -40)));
+      path.setAttribute('d', b && step < 3 ? `M${ax} ${ay} Q${(ax + b[0]) / 2 + 60} ${(ay + b[1]) / 2} ${b[0]} ${b[1]}` : ''); word.textContent = pair[2]; word.setAttribute('x', String(Math.max(70, Math.min(innerWidth - 70, ax)))); word.setAttribute('y', String(ay - 40));
     };
     handleRef.current = handle;
     scene.onFrame = dt => {
@@ -162,11 +166,11 @@ export function GameBoard({ scene, practice = false, taught = false, onEnd, onPr
   useEffect(() => {
     const down = (e: KeyboardEvent) => {
       if (pausedRef.current || e.repeat || e.ctrlKey || e.metaKey || e.altKey) return; const n = /^(?:Digit|Numpad)([1-6])$/.exec(e.code);
-      const card = ['KeyA', 'KeyS', 'KeyD'].indexOf(e.code), chip = ({ KeyE: 'rice', KeyR: 'jaew', KeyT: 'sauce' } as Record<string, Topping>)[e.code];
+      const chip = ({ KeyE: 'rice', KeyR: 'jaew', KeyT: 'sauce' } as Record<string, Topping>)[e.code];
       const tray = (k: Kind) => place(k, document.querySelector<HTMLElement>(`.meat[data-kind="${k}"], .meat[data-kind="plain"]`) ?? undefined);
       if (n) run(() => game.tap(Number(n[1]) - 1)); else if (e.code === 'Escape') { e.preventDefault(); pause(); }
       else if (e.code === 'KeyQ') tray('lean'); else if (e.code === 'KeyW') { if (STAGES[game.stage]!.fat) tray('fat'); }
-      else if (card >= 0) run(() => game.select(card)); else if (chip) run(() => game.chip(chip));
+      else if (chip) run(() => game.add(chip));
       else if (e.code === 'Space') { e.preventDefault(); run(() => game.send()); } else if (e.code === 'KeyF') run(() => game.shoo()); else if (e.code === 'KeyX') run(() => game.bin()); else if (e.code === 'KeyG') run(() => game.treat());
     }, hide = () => { if (document.hidden) pause(); };
     addEventListener('keydown', down); document.addEventListener('visibilitychange', hide); return () => { removeEventListener('keydown', down); document.removeEventListener('visibilitychange', hide); };
@@ -180,13 +184,13 @@ export function GameBoard({ scene, practice = false, taught = false, onEnd, onPr
     if (game.cutter) return ['.do-shoo', game.cutter.disguised ? 'หัวมีโรล! กด 2 ที' : game.cutter.hits > 1 ? 'กดไล่ป้า 2 ที' : 'กดไล่ป้า!'];
     const gold = game.slots.findIndex(s => s && heatOf(s) !== 'raw'); if (gold >= 0) return [cells.current[gold] ?? null, 'ทองแล้ว แตะเลย!'];
     for (const k of ['fat', 'lean'] as const) if (c.got.filter(s => s.kind === k).length + game.slots.filter(s => s?.kind === k).length < c.need[k]) return [`.meat[data-kind="${k}"]`, k === 'fat' ? 'วางหมูมัน' : 'วางหมูไม่มัน'];
-    if (c.bag.rice < c.want.rice) return ['.card [data-chip="rice"]', c.want.rice > 1 ? 'แตะให้ครบ 2 ห่อ' : 'ใส่ข้าวเหนียว'];
-    if (c.want.jaew && !c.bag.jaew) return ['.card [data-chip="jaew"]', 'ใส่แจ่ว'];
-    if (c.want.sauce && !c.bag.sauce) return ['.card [data-chip="sauce"]', 'ราดน้ำราด'];
+    if (c.bag.rice < c.want.rice) return ['.sides [data-chip="rice"]', c.want.rice > 1 ? 'แตะให้ครบ 2 ห่อ' : 'ใส่ข้าวเหนียว'];
+    if (c.want.jaew && !c.bag.jaew) return ['.sides [data-chip="jaew"]', 'ใส่แจ่ว'];
+    if (c.want.sauce && !c.bag.sauce) return ['.sides [data-chip="sauce"]', 'ราดน้ำราด'];
     const wait = game.slots.findIndex(Boolean); return [wait >= 0 ? cells.current[wait] ?? null : null, 'รอให้เรืองทอง'];
   };
   const openHelp = () => { if (game.phase === 'done') return; freeze(true); setHelp(true); };
-  const COACH = [null, ['แตะถาดหมู', 'หรือแตะช่องว่างบนเตา หมูลงไปนอนเลย'], ['รอเกจเรืองทอง แล้วแตะไม้', 'สั่นควันดำยังคีบทัน ดำเกรียมแตะทิ้งลงถัง'], ['กดข้าวเหนียว แจ่ว น้ำราด บนการ์ด', 'กดล่วงหน้าได้ก่อนหมูสุก'], ['ป้ามาแล้ว! กด “ไล่ป้า”', 'ป้ามาทุกด่าน รอบสอนยังไม่คว้า']] as const;
+  const COACH = [null, ['แตะถาดหมู', 'หรือแตะช่องว่างบนเตา หมูลงไปนอนเลย'], ['รอเกจเรืองทอง แล้วแตะไม้', 'สั่นควันดำยังคีบทัน ดำเกรียมแตะทิ้งลงถัง'], ['กดข้าวเหนียว แจ่ว น้ำราด ข้างล่าง', 'เข้าถุงคนที่สั่งเอง กดก่อนหมูสุกได้'], ['ป้ามาแล้ว! กด “ไล่ป้า”', 'ป้ามาทุกด่าน รอบสอนยังไม่คว้า']] as const;
   return (
     <>
       <div ref={board} className="pointer-events-none absolute inset-0 z-10 overflow-hidden">
@@ -205,7 +209,7 @@ export function GameBoard({ scene, practice = false, taught = false, onEnd, onPr
             ? <div className="coach" role="status"><small>สอนเล่น {hud.coach}/4</small><b>{COACH[hud.coach]?.[0]}</b><span>{COACH[hud.coach]?.[1]}</span></div>
             : <>
               <div className="hud-box bg-paper" data-low={hud.left <= 5 && hud.phase === 'play'}><b>{hud.left}</b><small>ด่าน {hud.stage + 1}/{STAGES.length}</small></div>
-              <div className="hud-box bg-gold"><b>{hud.score}</b><small>เป้า {GOAL}</small></div>
+              <div className="hud-box bg-gold" data-done={hud.earned >= lv.goal}><b>{hud.earned}</b><small>เป้า {lv.goal}</small></div>
               <div className="fuse" data-hot={hud.fuse >= 65} role="meter" aria-label="ฟิวส์ความโมโห" aria-valuemin={0} aria-valuemax={100} aria-valuenow={hud.fuse}><small><FuseIcon />โมโหหิวส์</small><span><i style={{ transform: `scaleX(${hud.fuse / 100})` }} /></span></div>
             </>}
           <div className="hud-side">
@@ -217,10 +221,11 @@ export function GameBoard({ scene, practice = false, taught = false, onEnd, onPr
                 <button type="button" aria-label="พักเกม หรือออกจากเกม" onClick={pause} className="hud-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 4h4.500v16H6zM13.500 4H18v16h-4.500z" /></svg></button></>}
           </div>
         </div>
-        <div className="cards" data-count={hud.cards.length} aria-label="ออเดอร์">
-          {hud.cards.map((c, i) => <OrderCard key={c.id} card={c} i={i} selected={i === hud.sel} plain={plain} chips={chips} onSelect={() => run(() => game.select(i))} onChip={k => run(() => game.chip(k, i))} onSend={() => run(() => game.send(i))} />)}
-        </div>
         <div className="quip" role="status">{quip.text && <p key={quip.id} data-tone={quip.tone}>{quip.who && <b>{quip.who}</b>}{quip.text}</p>}</div>
+        {/* ที่ว่างเหนือหัวลูกค้า ป้ายออเดอร์ขยับตามคนจากตรงนี้ */}
+        <div className="cards" data-count={hud.cards.length} aria-label="ออเดอร์">
+          {hud.cards.map((c, i) => <OrderCard key={c.id} card={c} i={i} selected={i === hud.sel} plain={plain} />)}
+        </div>
       </header>
       <section data-inset="bottom" className="pork-deck" aria-label="โต๊ะทำงาน">
         <div className="deck-row">
@@ -230,6 +235,7 @@ export function GameBoard({ scene, practice = false, taught = false, onEnd, onPr
           </div>
           <button type="button" className="do-bin" data-hot={burnt} {...act(() => run(() => game.bin()))}><BinIcon /><b>ทิ้ง</b><kbd>X</kbd></button>
         </div>
+        <SideButtons kinds={chips} cards={hud.cards} onAdd={k => run(() => game.add(k))} />
         <div className="deck-row meats">
           <MeatTray kind="lean" plain={plain} picked={plain || hud.kind === 'lean'} count={plain ? 9 : 5} hotkey="Q" onPick={from => place('lean', from)} />
           {lv.fat && <MeatTray kind="fat" plain={false} picked={hud.kind === 'fat'} count={5} hotkey="W" onPick={from => place('fat', from)} />}
@@ -238,6 +244,8 @@ export function GameBoard({ scene, practice = false, taught = false, onEnd, onPr
       </section>
       {(practice || hud.lesson) && <svg ref={ghost} className="link" aria-hidden="true"><path data-line="" /><g data-a=""><circle r="24" /><text y="1">1</text></g><g data-b=""><circle r="24" /><text y="1">2</text></g><text data-word="" /></svg>}
       {!practice && !hud.lesson && hud.phase === 'banner' && brief === null && <div className="stage-card" role="status"><p><small>ด่าน {hud.stage + 1}/{STAGES.length}</small><b>{lv.name}</b><span>ใหม่: {lv.news}</span></p></div>}
+      {hud.phase === 'fail' && <div className="stage-card fail" role="alertdialog" aria-label="ยังไม่ถึงเป้า"><p><small>ด่าน {hud.stage + 1}/{STAGES.length} ยังไม่ผ่าน</small><b>ขาดอีก {lv.goal - hud.earned} บาท</b><span>ขายได้ {hud.earned} จากเป้า {lv.goal}</span><button type="button" className="chunk-btn" onClick={() => { bgm(true); run(() => game.retry()); }}>เล่นด่านนี้ใหม่</button><button type="button" className="fail-home" onClick={onQuit}>กลับหน้าแรก</button></p></div>}
+      {hud.phase === 'clear' && <div className="stage-card fail" role="alertdialog" aria-label="ผ่านด่าน"><p><small>ด่าน {hud.stage + 1}/{STAGES.length}</small><b>ผ่าน!</b><span>ขายได้ {hud.earned} จากเป้า {lv.goal}</span><button type="button" className="chunk-btn" onClick={() => { bgm(true); run(() => game.next()); }}>ไปด่าน {hud.stage + 2}</button><button type="button" className="fail-home" onClick={onQuit}>กลับหน้าแรก</button></p></div>}
       {brief !== null && <Brief stage={brief} done={taught && brief === 0} onGo={() => { markStage(brief); setBrief(null); freeze(false); if (brief) run(() => game.startLesson()); }} onBack={onQuit} />}
       {help && <Rules go="เล่นต่อ" onGo={() => { setHelp(false); freeze(false); }} onClose={() => { setHelp(false); freeze(false); }} onPractice={() => { hold(false); onPractice(); }} />}
       {paused && <PauseDialog note={PAUSE_NOTE} facts={[`ด่าน ${hud.stage + 1}`, `ขายได้ ${hud.score} บาท`]} onResume={() => { setPaused(false); freeze(false); }} onRestart={() => { hold(false); onRestart(); }} onQuit={() => { hold(false); onQuit(); }} />}

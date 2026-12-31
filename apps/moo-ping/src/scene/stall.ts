@@ -190,6 +190,8 @@ export class StallScene {
   private project(p: THREE.Vector3) { const q = p.project(this.cam); return { x: (q.x + 1) / 2 * this.w, y: (1 - q.y) / 2 * this.h }; }
   /** กรอบของไม้ช่องที่ i จากทั้งหมด n ช่องบนจอ ไว้วางปุ่มทับ */
   slot(i: number, n: number) { const x = slotX(i, n), g = slotGap(n) / 2 - 0.01, a = this.project(V(x - g, 2.8, 0.25)), b = this.project(V(x + g, 2.8, 2.45)), c = this.project(V(x + g, 2.8, 0.25)), d = this.project(V(x - g, 2.8, 2.45)), l = Math.min(a.x, d.x), r = Math.max(b.x, c.x), wide = this.project(V(g * 2, 2.8, 1.3)).x - this.project(V(0, 2.8, 1.3)).x, mid = (l + r) / 2; return { x: mid - wide / 2, y: a.y, w: wide, h: d.y - a.y }; }
+  /** หัวของลูกค้าบนจอ ไว้ลอยป้ายออเดอร์ */
+  headAt(doll: string) { const f = this.folk.get(doll); return f?.root.visible ? this.project(V(f.root.position.x, f.headY() + 0.45, f.root.position.z)) : null; }
   /** หัวของแขกขาจรบนจอ ไว้ลอยปุ่มแบ่งหมู */
   guestAt() { const k = this.view.name === 'play' ? this.view.game.guest?.kind : null; if (!k) return null; const f = this.folk.get('monk'); if (k === 'monk') return f?.root.visible ? this.project(V(f.root.position.x, f.headY() + 0.3, f.root.position.z)) : null; const o = k === 'dog' ? this.dog : this.cat; return this.project(V(o.position.x, o.position.y + (k === 'dog' ? 2.2 : 1.75), o.position.z)); }
 

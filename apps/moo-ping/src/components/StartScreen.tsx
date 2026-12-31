@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { unlockSound } from '@seat/utils/sound.ts';
 import { HubLink, MuteButton } from '@seat/components/Corner.tsx';
 import { PlayButton } from '@seat/components/PlayButton.tsx';
-import { BRAND, GOAL, STAGES } from '../data/gameData.ts';
+import { BRAND, STAGES } from '../data/gameData.ts';
 import type { StallScene } from '../scene/stall.ts';
 import { bgm, sizzle } from '../utils/sound.ts';
 import { Rules } from './Sheets.tsx';
@@ -17,7 +17,7 @@ export function StartScreen({ scene, high, onPlay, onPractice, onClip }: { scene
         <p className="tagline"><i lang="en">{BRAND.tagline}</i>{high > 0 && <b>ขายดีสุด {high} บาท</b>}</p>
       </header>
       <section data-inset="bottom" className="start-acts" aria-label="เมนู">
-        <p>{STAGES.length} ด่านรวด ด่านละอึดใจ ขายให้ถึง {GOAL} บาท</p>
+        <p>{STAGES.length} ด่าน ด่านละอึดใจ ต้องถึงเป้าทุกด่าน</p>
         <div><button type="button" onClick={onPractice}>ฝึกเล่น</button><button type="button" onClick={onClip}>ดูคลิป</button><button type="button" onClick={() => setRules(true)} aria-label="วิธีเล่น">กติกา ?</button></div>
       </section>
       <HubLink compact />

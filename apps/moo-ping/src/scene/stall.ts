@@ -183,13 +183,15 @@ export class StallScene {
     document.querySelectorAll<HTMLElement>('[data-inset]').forEach(e => { const q = e.getBoundingClientRect(); if (!q.height) return; const side = q.height > h * 0.8 ? 'right' : e.dataset.inset; if (side === 'top') b.top = Math.max(b.top, q.bottom); else if (side === 'right') b.right = Math.min(b.right, q.left); else b.bottom = Math.min(b.bottom, q.top); });
     if (b.bottom - b.top < 140) { const m = (b.top + b.bottom) / 2; b.top = m - 70; b.bottom = m + 70; } this.box = b; this.r.setSize(w, h);
   }
-  private aim(at: THREE.Vector3, from: THREE.Vector3, hw: number, hv: number) {
+  private aim(at: THREE.Vector3, from: THREE.Vector3, hw: number, hv: number, drop = 0) {
     const { cam, w, h, box: b } = this, px = Math.min((b.right - b.left) / 2 / hw, (b.bottom - b.top) / 2 / hv), d = from.distanceTo(at); cam.fov = THREE.MathUtils.radToDeg(2 * Math.atan(h / 2 / px / d)); cam.aspect = w / h; cam.position.copy(from); cam.lookAt(at);
-    if (this.shake > 0.01) { cam.position.x += Math.sin(this.t * 71) * this.shake * 0.22; cam.position.y += Math.sin(this.t * 57) * this.shake * 0.16; } cam.setViewOffset(w, h, w / 2 - (b.left + b.right) / 2, h / 2 - (b.top + b.bottom) / 2, w, h); cam.updateMatrixWorld();
+    if (this.shake > 0.01) { cam.position.x += Math.sin(this.t * 71) * this.shake * 0.22; cam.position.y += Math.sin(this.t * 57) * this.shake * 0.16; } cam.setViewOffset(w, h, w / 2 - (b.left + b.right) / 2, h / 2 - (b.top + b.bottom) / 2 - drop, w, h); cam.updateMatrixWorld();
   }
   private project(p: THREE.Vector3) { const q = p.project(this.cam); return { x: (q.x + 1) / 2 * this.w, y: (1 - q.y) / 2 * this.h }; }
   /** กรอบของไม้ช่องที่ i จากทั้งหมด n ช่องบนจอ ไว้วางปุ่มทับ */
   slot(i: number, n: number) { const x = slotX(i, n), g = slotGap(n) / 2 - 0.01, a = this.project(V(x - g, 2.8, 0.25)), b = this.project(V(x + g, 2.8, 2.45)), c = this.project(V(x + g, 2.8, 0.25)), d = this.project(V(x - g, 2.8, 2.45)), l = Math.min(a.x, d.x), r = Math.max(b.x, c.x), wide = this.project(V(g * 2, 2.8, 1.3)).x - this.project(V(0, 2.8, 1.3)).x, mid = (l + r) / 2; return { x: mid - wide / 2, y: a.y, w: wide, h: d.y - a.y }; }
+  /** หัวของลูกค้าบนจอ ไว้ลอยป้ายออเดอร์ */
+  headAt(doll: string) { const f = this.folk.get(doll); return f?.root.visible ? this.project(V(f.root.position.x, f.headY() + 0.45, f.root.position.z)) : null; }
   /** หัวของแขกขาจรบนจอ ไว้ลอยปุ่มแบ่งหมู */
   guestAt() { const k = this.view.name === 'play' ? this.view.game.guest?.kind : null; if (!k) return null; const f = this.folk.get('monk'); if (k === 'monk') return f?.root.visible ? this.project(V(f.root.position.x, f.headY() + 0.3, f.root.position.z)) : null; const o = k === 'dog' ? this.dog : this.cat; return this.project(V(o.position.x, o.position.y + (k === 'dog' ? 2.2 : 1.75), o.position.z)); }
 
@@ -243,7 +245,10 @@ export class StallScene {
     pet(this.cat, show === 'cat', 2.85, 2.6, -0.4, 6); if (this.cat.visible && this.cat.head) this.cat.head.rotation.z = Math.sin(t * 2.2) * 0.16;
   }
   /** มุมแม่ค้า ก้มมองเตา k: 0 = ถอยไกลตอนฉากเปิด */
-  private playCam(k: number, look: number) { const b = this.box, wide = (b.right - b.left) / (b.bottom - b.top) > 1.15; /* เล่นจริงก้มเข้าหาเตา จอแนวนอนเตี้ยๆ เล็งที่ตัวเตาเลย */ if (this.view.name === 'play') { const low = (wide && this.h <= 520) || b.bottom - b.top < 240; /* พื้นที่เตี้ย ตัดหลังร้านออก ให้ช่องเตาใหญ่พอแตะ */ this.aim(V(0, low ? 2.85 : 3.05, low ? 0.9 : 0.6), V(0, 11.4, 10.6), 3.5, low ? 1.7 : wide ? 2.75 : 2.5); return; } this.aim(V(0, 3.75 + (1 - k) * 0.4, 0.4 - (1 - k) * 2.2), V((1 - k) * -3.5, 9.4 - (1 - k) * 1.5, 11.2 + (1 - k) * 2), (wide ? 4.2 : 3.62) + (1 - k) * 1.9, (wide ? (this.h > 520 ? 3.65 : 3.1) : 3.3) * look); }
+  private playCam(k: number, look: number) { const b = this.box, wide = (b.right - b.left) / (b.bottom - b.top) > 1.15; /* เล่นจริงก้มเข้าหาเตา จอแนวนอนเตี้ยๆ เล็งที่ตัวเตาเลย */ if (this.view.name === 'play') { const low = (wide && this.h <= 520) || b.bottom - b.top < 240; /* พื้นที่เตี้ย ตัดหลังร้านออก ให้ช่องเตาใหญ่พอแตะ */ const at = V(0, low ? 2.85 : 3.05, low ? 0.9 : 0.6), from = V(0, 11.4, 10.6), hv = low ? 1.7 : wide ? 2.75 : 2.5; this.aim(at, from, 3.5, hv);
+      /* หัวลูกค้าต้องอยู่ใต้ขอบหัวจอเสมอ ป้ายออเดอร์จะได้ไม่บังหน้า: ไม่พอดีก็ย่อ แล้วเลื่อนฉากลง */
+      const span = () => [this.project(V(0, HEAD, -1.15)).y, this.project(V(0, 2.8, 2.5)).y] as const; let [top, bottom] = span(); if (top >= b.top) return;
+      const k = Math.max(0.7, Math.min(1, (b.bottom - b.top) / (bottom - top))); this.aim(at, from, 3.5 / k, hv / k); [top, bottom] = span(); this.aim(at, from, 3.5 / k, hv / k, Math.max(0, b.top - top)); return; } this.aim(V(0, 3.75 + (1 - k) * 0.4, 0.4 - (1 - k) * 2.2), V((1 - k) * -3.5, 9.4 - (1 - k) * 1.5, 11.2 + (1 - k) * 2), (wide ? 4.2 : 3.62) + (1 - k) * 1.9, (wide ? (this.h > 520 ? 3.65 : 3.1) : 3.3) * look); }
 
   /** มุมหน้าร้านจากฝั่งถนน */
   private drawFront(dt: number, mood: Mood | null) {
@@ -321,5 +326,7 @@ export class StallScene {
   }
   dispose() { cancelAnimationFrame(this.raf); this.ro.disconnect(); this.r.dispose(); this.r.domElement.remove(); }
 }
+/** ความสูงยอดหัวลูกค้าในฉากเล่น */
+const HEAD = 5.45;
 /** เตา 4 ช่องวางห่างกว่า ช่องใหญ่แตะง่าย */
 const slotGap = (n: number) => (n > 4 ? 1.05 : 1.5), slotX = (i: number, n: number) => (i - (n - 1) / 2) * slotGap(n);

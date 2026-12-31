@@ -29,7 +29,7 @@ test('5 ด่าน ด่านละ 22-25 วิ ของใหม่ที
   assert.equal(STAGES.length, 5);
   assert.ok(STAGES.every(s => s.time >= 22 && s.time <= 25));
   assert.deepEqual(STAGES.map(s => [s.slots, s.fat, s.jaew, s.sauce, !!s.cut, s.rider]), [
-    [4, false, false, false, false, false], [6, true, true, false, false, false], [6, true, true, false, true, false], [6, true, true, true, true, false], [6, true, true, true, true, true],
+    [4, false, false, false, true, false], [6, true, true, false, true, false], [6, true, true, false, true, false], [6, true, true, true, true, false], [6, true, true, true, true, true],
   ]);
   for (const s of seeds) for (const c of open(0, s).cards) assert.ok(c.need.lean > 0 && !c.need.fat && !c.want.jaew && !c.want.sauce);
   STAGES.forEach((_, i) => assert.equal(open(i).slots.length, STAGES[i].slots));
@@ -90,8 +90,7 @@ test('หมดเวลาด่าน คั่นแบนเนอร์ 2 �
   const z = open(4); z.left = 0.01; z.tick(0.02); assert.equal(z.phase, 'done'); assert.ok(last(z.drain(), 'end')); assert.equal(z.final().stage, 5);
 });
 
-test('ป้าแซงมาตั้งแต่ด่าน 3 มีคูลดาวน์ และไม่โผล่ตอนไม้สั่นเกิน 2 ไม้', () => {
-  for (const i of [0, 1]) { const g = open(i); run(g, STAGES[i].time - 1); assert.ok(!g.drain().some(e => e.type === 'cut')); }
+test('ป้าแซงมีคูลดาวน์ และไม่โผล่ตอนไม้สั่นเกิน 2 ไม้', () => {
   const g = open(2); g.nextCut = 0; const hold = () => [0, 1, 2].forEach(i => { g.slots[i] = stick('lean', 'warn'); g.slots[i].t = g.slots[i].raw + g.slots[i].gold + 0.1; });
   for (let i = 0; i < 60; i++) { hold(); g.tick(1 / 60); } assert.equal(g.cutter, null, 'สามไม้สั่น ป้ารอก่อน');
   g.slots[2] = null; g.tick(1 / 60); assert.ok(g.cutter, 'เหลือสองไม้ป้ามาได้');
@@ -117,7 +116,7 @@ test('ไรเดอร์จ่ายสองเท่า ลูกค้า�
 });
 
 test('แขกขาจร: ใส่บาตรกับเลี้ยงหมาแมว ใช้หมูสุกจากถาดก่อน มาทีละราย', () => {
-  const g = open(0); run(g, 8); assert.equal(g.guest, null); run(g, 1.5); assert.equal(g.guest.kind, 'monk'); assert.ok(last(g.drain(), 'guest'));
+  const g = open(0); g.nextCut = Infinity; run(g, 8); assert.equal(g.guest, null); run(g, 1.5); assert.equal(g.guest.kind, 'monk'); assert.ok(last(g.drain(), 'guest'));
   g.treat(); assert.equal(last(g.drain(), 'deny').why, 'nofood');
   g.fuse = 60; g.stats.score = 0; g.tray = [stick('lean', 'raw', false), stick('lean', 'good', false)]; g.treat(); assert.deepEqual([g.guest, g.tray.length, g.stats.score, g.stats.treated], [null, 1, 0, 1]); assert.ok(g.fuse <= 36);
   g.guest = { kind: 'dog', t: 0 }; g.slots[0] = stick('lean', 'good', false); g.treat(); assert.deepEqual([g.slots[0], g.stats.score], [null, PRICE.treat]);
@@ -128,10 +127,11 @@ test('แขกขาจรไม่ได้กินก็ไป แมวฉ�
   const p = createGame(seeded(1), { practice: true }); run(p, 40); assert.equal(p.guest, null);
 });
 
-test('รอบฝึก: ไม่จับเวลา ไม้ไม่ไหม้ ครบ 3 ขั้นแล้วจบ', () => {
+test('รอบฝึก: ไม่จับเวลา ไม้ไม่ไหม้ ครบ 4 ขั้นแล้วจบ', () => {
   const g = createGame(seeded(1), { practice: true }); assert.equal(g.phase, 'play'); assert.equal(g.cards.length, 1); assert.deepEqual(g.cards[0].want, { rice: 1, jaew: true, sauce: true });
   g.cards[0].walk = 0; g.tap(0); run(g, 1); g.tap(0); assert.ok(g.slots[0], 'รอสีทองก่อน'); run(g, 60); assert.equal(heatOf(g.slots[0]), 'good'); assert.ok(g.cards[0].wait === g.cards[0].max);
-  g.tap(0); assert.equal(g.phase, 'play'); g.chip('rice'); g.chip('jaew'); g.chip('sauce'); assert.equal(g.phase, 'done');
+  g.tap(0); assert.equal(g.phase, 'play'); assert.equal(g.cutter, null); g.chip('rice'); g.chip('jaew'); g.chip('sauce');
+  assert.deepEqual([g.phase, g.cutter?.state], ['play', 'front'], 'ส่งถุงแล้วป้าโผล่ให้ลองไล่'); run(g, 30); assert.ok(g.cutter, 'ป้าในรอบฝึกรอได้ ไม่คว้า'); g.shoo(); assert.equal(g.phase, 'done');
 });
 
 test('ตาใหม่ไม่มีของเก่าค้าง', () => {
@@ -197,7 +197,6 @@ test('ด่าน 4 ลองข้าวเหนียวสองห่อ�
   const g = lessonAt(3); assert.deepEqual([g.cards[0].want.rice, g.cards[0].want.sauce, g.cutter], [2, true, null]);
   fillCard(g); assert.deepEqual([g.lesson, g.cutter.hits], [true, 2]); g.shoo(); assert.ok(g.lesson); g.tick(0.5); g.shoo(); afterLesson(g, 3);
 });
-test('ด่าน 5 ลองออเดอร์ไรเดอร์', () => { const g = lessonAt(4); assert.ok(g.cards[0].rider); fillCard(g); afterLesson(g, 4); });
 test('ด่านแรกไม่มีรอบลองซ้ำ', () => { const g = createGame(seeded(3)); g.startLesson(); assert.deepEqual([!!g.lesson, g.phase], [false, 'banner']); });
 
 test('ใส่บาตรได้บุญหนุน: ออเดอร์ถัดไปได้เงินเพิ่มครั้งเดียว เลี้ยงหมาไม่ได้บุญ', () => {
@@ -216,3 +215,20 @@ test('คำแซวตอนแบ่งหมู: ทุกแขกมีห
     let prev; const rng = () => 0; for (let i = 0; i < 4; i++) { const l = treatLine(kind, rng); assert.notEqual(l, prev); prev = l; }
   }
 });
+
+// ---------- ป้าเก่งขึ้นทุกด่าน ----------
+const visits = stage => { const g = open(stage); let n = 0; for (let i = 0; i < 60 * STAGES[stage].time - 6; i++) { g.tick(1 / 60); g.fuse = 0; if (g.drain().some(e => e.type === 'cut')) n++; if (g.cutter?.state === 'front' && g.cutter.t > 1) { g.shooCd = 0; g.shoo(); } } return n; };
+test('ป้ามาตั้งแต่ด่านแรก: ด่าน 1 ครั้งเดียว ด่าน 2 สองครั้ง', () => {
+  assert.equal(visits(0), 1); assert.equal(visits(1), 2); assert.ok(STAGES[0].cut.nerve > STAGES[2].cut.nerve, 'ด่านแรกยืนลังเลนานกว่า');
+});
+test('ป้าด่าน 1–2 คว้าไม้เดียว ด่าน 3 ขึ้นไปคว้าสองไม้', () => {
+  for (const [stage, n] of [[0, 1], [1, 1], [2, 2]]) { const g = open(stage); g.tray = [stick('lean'), stick('lean'), stick('lean')]; g.cutter = { state: 'front', t: 99, hits: 1 }; g.tick(1 / 60); assert.deepEqual([last(g.drain(), 'steal').n, g.tray.length], [n, 3 - n], `ด่าน ${stage + 1}`); }
+});
+test('ด่าน 5 ป้าปลอมตัวเป็นไรเดอร์: กดครั้งแรกโป๊ะแตก ครั้งที่สองไปหางแถว มาสลับกับแบบปกติ', () => {
+  const g = open(4); const come = () => { g.cutter = null; g.nextCut = 0; g.shooCd = 0; g.tick(1 / 60); return [last(g.drain(), 'cut').disguised, g.cutter.disguised]; };
+  assert.deepEqual(come(), [true, true]);
+  g.shoo(); assert.ok(last(g.drain(), 'unmask')); assert.equal(g.cutter.disguised, false); g.shooCd = 0; g.shoo(); assert.equal(g.cutter, null);
+  assert.deepEqual(come(), [false, false]); assert.deepEqual(come(), [true, true]);
+  for (const i of [0, 1, 2, 3]) { const e = open(i); e.nextCut = 0; e.tick(1 / 60); assert.equal(e.cutter.disguised, false); }
+});
+test('ด่าน 5 รอบลอง: ส่งออเดอร์ไรเดอร์แล้วลองจับป้าปลอมตัว', () => { const g = lessonAt(4); fillCard(g); assert.deepEqual([g.lesson, g.cutter.disguised, g.cutter.hits], [true, true, 2]); g.shoo(); g.shooCd = 0; g.shoo(); afterLesson(g, 4); });

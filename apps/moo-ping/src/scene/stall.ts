@@ -21,6 +21,15 @@ LOOK.seller = { skin: '#eab892', cloth: () => mat('#6d35a8'), fat: 0.94, extra(h
 } };
 // พระบิณฑบาต: ศีรษะโกน จีวรเฉียง อุ้มบาตร ยืนสงบ
 PANTS.monk = '#c96a12';
+// ป้าปลอมตัวเป็นไรเดอร์: ชุดกับหมวกไรเดอร์ แต่โรลม้วนผมโผล่ แก้มแดง ปากแดง
+LOOK.sneak = { ...LOOK.runner!, fat: 1.2, extra(h, b) {
+  LOOK.runner!.extra(h, b);
+  const roll = new THREE.CylinderGeometry(1, 1, 1, 12);
+  [[-0.66, 0.16, 0.12], [-0.6, -0.14, 0.2], [0.66, 0.16, 0.12], [0.6, -0.14, 0.2], [-0.24, 0.5, 0.5], [0.24, 0.5, 0.5]].forEach(([x, y, z], i) => { const m = new THREE.Mesh(roll, mat(i % 2 ? '#6cc5e8' : '#ff6fa8')); m.position.set(x!, y!, z!); m.scale.set(0.14, 0.3, 0.14); m.rotation.z = Math.PI / 2; h.add(m); });
+  const dot = new THREE.SphereGeometry(1, 12, 8);
+  for (const [x, y, z, w, c] of [[-0.3, -0.12, 0.45, 0.1, '#f29a9a'], [0.3, -0.12, 0.45, 0.1, '#f29a9a'], [0, -0.27, 0.51, 0.14, '#d12a5b']] as const) { const m = new THREE.Mesh(dot, mat(c)); m.position.set(x, y, z); m.scale.set(w, w * 0.5, 0.05); h.add(m); }
+} };
+PANTS.sneak = PANTS.runner!;
 LOOK.monk = { skin: '#c99068', cloth: () => mat('#e07d14'), fat: 0.96, extra(_h, b) {
   part(b, cube, '#b85f08', [-0.12, 0.95, 0.5], [0.3, 1.25, 0.06], [-0.1, 0, -0.55]);
   part(b, ball, mat('#20232a', { metalness: 0.45, roughness: 0.35 }), [0, 0.45, 0.72], [0.4, 0.36, 0.4]); part(b, cyl, '#c9d0d6', [0, 0.76, 0.72], [0.3, 0.05, 0.3]);
@@ -80,7 +89,7 @@ export class StallScene {
   private folk = new Map<string, Figure>(); private seen = new Set<string>(); private gone: Gone[] = []; private skewers: Skewer[];
   /** ป้ายกับเสาในฉาก ซ่อนตอนเล่น จะได้ไม่ซ้ำกับป้ายบนจอและเหลือที่ให้เตา */
   private sign = new THREE.Group();
-  private dog = makeDog(2); private cat = makeCat(CAT_COATS[0]); private truckCar = new THREE.Group(); private truckAt = -1; private guestLast: GuestKind | null = null; private guestOut = 9; private puffs: Puff[] = []; private puffAt = 0; private coal: THREE.MeshBasicMaterial; private spatula = new THREE.Group(); private aunt = 0; private auntGone: { t: number; loot: boolean } | null = null; private smack = 0; private demo: Stick[];
+  private cutDoll = ''; private dog = makeDog(2); private cat = makeCat(CAT_COATS[0]); private truckCar = new THREE.Group(); private truckAt = -1; private guestLast: GuestKind | null = null; private guestOut = 9; private puffs: Puff[] = []; private puffAt = 0; private coal: THREE.MeshBasicMaterial; private spatula = new THREE.Group(); private aunt = 0; private auntGone: { t: number; loot: boolean } | null = null; private smack = 0; private demo: Stick[];
 
   constructor(host: HTMLElement) {
     this.host = host; const r = this.r = new THREE.WebGLRenderer({ antialias: true }); r.setPixelRatio(Math.min(devicePixelRatio, 2)); r.shadowMap.enabled = true; r.toneMapping = THREE.ACESFilmicToneMapping; r.toneMappingExposure = 1.12; host.append(r.domElement); r.domElement.style.display = 'block';
@@ -208,7 +217,9 @@ export class StallScene {
     g.cards.forEach((c, i) => { const mad = 1 - c.wait / c.max, on = i === g.sel, mood = k ? 1 : mad > 0.65 ? 1 : mad - 0.3;
       this.put(c.doll, dt, { x: at(i), z: on ? -1.15 : -1.5, speed: 4, look: k ? V(1, 3.5, -1) : cam, mood, open: mad > 0.65 ? 0.5 + Math.sin(t * 9 + i) * 0.4 : 0.1, shake: mad > 0.65 ? 0.6 : 0, lean: on ? 0.12 : 0, hands: on && !k ? [0, 2.55, 0.95] : undefined }, [i < n / 2 ? -9 : 9, -4.5]); });
     this.gone = this.gone.filter(o => o.t < 1.8 && !g.cards.some(c => c.doll === o.doll)); for (const o of this.gone) { o.t += dt; const stay = o.t < 0.45, x = at(o.x); this.put(o.doll, dt, { x: stay ? x : 10, z: stay ? -1.6 : -3, speed: stay ? 7 : 1.5, turn: stay ? 0 : 1.2, look: stay ? cam : V(12, 3, -2), open: o.happy ? 0.7 : 0.9, mood: o.happy ? -0.4 : 1, wave: o.happy && stay, shake: o.happy ? 0 : 0.8 }); }
-    const id = AUNTS[this.aunt]!; if (k) this.put(id, dt, { x: inFront ? 1 : 2.4, z: inFront ? -0.95 : -1.3, speed: inFront ? 9 : 4.5, turn: inFront ? 0 : -1, lean: inFront ? 0.25 : 0.12, look: V(0.4, 2.6, 2), mood: 0.9, open: 0.4 + Math.sin(t * 11) * 0.35, hands: inFront ? [0, 2.9 + Math.sin(t * 7) * 0.2, 1.35] : undefined }, [7.5, -1.2]);
+    const id = k?.disguised ? 'sneak' : AUNTS[this.aunt]!; // โป๊ะแตกแล้วเปลี่ยนร่างตรงที่ยืนอยู่
+    if (this.cutDoll === 'sneak' && id !== 'sneak') { const f = this.person(id), from = this.person('sneak').root; f.root.position.copy(from.position); f.root.rotation.y = from.rotation.y; f.fresh = false; }
+    this.cutDoll = id; if (k) this.put(id, dt, { x: inFront ? 1 : 2.4, z: inFront ? -0.95 : -1.3, speed: inFront ? 9 : 4.5, turn: inFront ? 0 : -1, lean: inFront ? 0.25 : 0.12, look: V(0.4, 2.6, 2), mood: 0.9, open: 0.4 + Math.sin(t * 11) * 0.35, hands: inFront ? [0, 2.9 + Math.sin(t * 7) * 0.2, 1.35] : undefined }, [7.5, -1.2]);
     else if (this.auntGone) { const a = this.auntGone; a.t += dt; if (a.t > 1.1) this.auntGone = null; else this.put(id, dt, a.loot ? { x: 9, z: -2.6, speed: 2.4, turn: 1.3, look: V(12, 3, -2), wave: true, open: 1, mood: -0.4 } : { x: 9.5, z: -2.2, y: Math.sin(Math.min(1, a.t / 0.9) * Math.PI) * 1.4, speed: 3.6, roll: -1.1, dizzy: 1, open: 1, mood: -1, wave: true }); }
     this.street3d(dt, g);
     this.playCam(1, 1);

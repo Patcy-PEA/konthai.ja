@@ -228,7 +228,7 @@ export class StallScene {
     pet(this.cat, show === 'cat', 2.85, 2.6, -0.4, 6); if (this.cat.visible && this.cat.head) this.cat.head.rotation.z = Math.sin(t * 2.2) * 0.16;
   }
   /** มุมแม่ค้า ก้มมองเตา k: 0 = ถอยไกลตอนฉากเปิด */
-  private playCam(k: number, look: number) { const b = this.box, wide = (b.right - b.left) / (b.bottom - b.top) > 1.15; /* เล่นจริงก้มเข้าหาเตา จอแนวนอนเตี้ยๆ เล็งที่ตัวเตาเลย */ if (this.view.name === 'play') { const low = wide && this.h <= 520; this.aim(V(0, low ? 2.85 : 3.05, low ? 0.9 : 0.6), V(0, 11.4, 10.6), 3.5, low ? 1.7 : wide ? 2.75 : 2.5); return; } this.aim(V(0, 3.75 + (1 - k) * 0.4, 0.4 - (1 - k) * 2.2), V((1 - k) * -3.5, 9.4 - (1 - k) * 1.5, 11.2 + (1 - k) * 2), (wide ? 4.2 : 3.62) + (1 - k) * 1.9, (wide ? (this.h > 520 ? 3.65 : 3.1) : 3.3) * look); }
+  private playCam(k: number, look: number) { const b = this.box, wide = (b.right - b.left) / (b.bottom - b.top) > 1.15; /* เล่นจริงก้มเข้าหาเตา จอแนวนอนเตี้ยๆ เล็งที่ตัวเตาเลย */ if (this.view.name === 'play') { const low = (wide && this.h <= 520) || b.bottom - b.top < 240; /* พื้นที่เตี้ย ตัดหลังร้านออก ให้ช่องเตาใหญ่พอแตะ */ this.aim(V(0, low ? 2.85 : 3.05, low ? 0.9 : 0.6), V(0, 11.4, 10.6), 3.5, low ? 1.7 : wide ? 2.75 : 2.5); return; } this.aim(V(0, 3.75 + (1 - k) * 0.4, 0.4 - (1 - k) * 2.2), V((1 - k) * -3.5, 9.4 - (1 - k) * 1.5, 11.2 + (1 - k) * 2), (wide ? 4.2 : 3.62) + (1 - k) * 1.9, (wide ? (this.h > 520 ? 3.65 : 3.1) : 3.3) * look); }
 
   /** มุมหน้าร้านจากฝั่งถนน */
   private drawFront(dt: number, mood: Mood | null) {

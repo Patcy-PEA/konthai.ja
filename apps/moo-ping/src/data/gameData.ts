@@ -34,7 +34,7 @@ export const RIDER = { each: [2, 3] as [number, number], patience: 22, again: 6,
 
 export const TRAY = 8;
 /** เงิน (บาท) และความเดือดของฟิวส์ (เต็ม 100 = ฟิวส์ขาด) */
-export const PRICE = { stick: 5, rice: 5, tip: 4, combo: 2, comboMax: 6, shoo: 3, treat: 8 };
+export const PRICE = { stick: 5, rice: 5, tip: 4, combo: 2, comboMax: 6, shoo: 3, treat: 8, /** บุญหนุนหลังใส่บาตร บวกให้ออเดอร์ถัดไป */ bless: 10 };
 export const FUSE = { raw: 9, missing: 7, extra: 3, leave: 17, steal: 15, burnt: 2, perfect: -14, shoo: -5, monk: -25, stray: -8 };
 /** ยอดขั้นต่ำของทั้งรอบ (บาท) */
 export const GOAL = 300;
@@ -84,7 +84,7 @@ export const RULES: readonly [string, string, string][] = [
   ['💨', 'สั่นควันดำ', 'ยังคีบทัน ปล่อยเกิน 2.2 วิ ดำเกรียม แตะทิ้งลงถัง'],
   ['🧾', 'การ์ดลูกค้า', 'กดข้าวเหนียว แจ่ว น้ำราด ล่วงหน้าได้ ครบแล้วส่งเอง'],
   ['👵', 'ป้าแซงคิว', 'ตั้งแต่ด่าน 3 กด “ไล่ป้า” ก่อนโดนคว้า'],
-  ['🙏', 'แขกขาจร', 'พระ หมา แมว แตะปุ่มเพื่อแบ่งหมูสุกให้หนึ่งไม้'],
+  ['🙏', 'แขกขาจร', 'แบ่งหมูสุกหนึ่งไม้ พระ: โมโหลด ออเดอร์หน้า +10฿ · หมาแมว: +8฿'],
   ['😤', 'โมโหหิวส์', 'ฟิวส์เต็มเมื่อไร ร้านปิดเมื่อนั้น'],
 ];
 

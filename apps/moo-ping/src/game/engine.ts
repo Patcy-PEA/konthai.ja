@@ -14,7 +14,7 @@ export type Fault = 'raw' | 'burnt' | 'noRice' | 'noJaew' | 'noSauce' | 'extra';
 export type GameEvent =
   | { type: 'stage' | 'go'; stage: number } | { type: 'place'; slot: number; kind: Kind } | { type: 'ready' | 'warn' | 'burn' | 'back'; slot: number }
   | { type: 'fill'; card: number; slot: number } | { type: 'rest'; slot: number } | { type: 'bin'; n: number; burnt: boolean } | { type: 'chip'; kind: Topping; on: boolean } | { type: 'deny'; why: Deny }
-  | { type: 'serve'; card: number; doll: string; faults: Fault[]; money: number; combo: number; soaked: boolean; rider: boolean; /** ของในถุงตอนส่ง */ got: Stick[]; bag: Extras }
+  | { type: 'serve'; card: number; doll: string; faults: Fault[]; money: number; bless: number; combo: number; soaked: boolean; rider: boolean; /** ของในถุงตอนส่ง */ got: Stick[]; bag: Extras }
   | { type: 'leave'; doll: string; rider: boolean } | { type: 'nag'; doll: string } | { type: 'rider' | 'cut' | 'stubborn' | 'shoo' | 'whiff' | 'end' } | { type: 'steal'; n: number }
   | { type: 'lesson' | 'lessonEnd'; stage: number }
   | { type: 'guest'; kind: GuestKind } | { type: 'treat'; kind: GuestKind; money: number } | { type: 'guestLeft'; kind: GuestKind; swiped: boolean };
@@ -44,7 +44,7 @@ export function createGame(rng: () => number = Math.random, { stage = 0, practic
   const g = {
     lesson: false,
     stage: practice ? 0 : stage, practice, phase: (practice ? 'play' : 'banner') as 'banner' | 'play' | 'done', wait: BANNER, left: 0, fuse: 0, combo: 0, shooCd: 0, nextCut: Infinity, stats: st,
-    slots: [] as (Stick | null)[], tray: [] as Stick[], cards: [] as Card[], sel: 0, kind: 'lean' as Kind, cutter: null as Cutter | null, guest: null as Guest | null, nextGuest: GUESTS.first,
+    slots: [] as (Stick | null)[], tray: [] as Stick[], cards: [] as Card[], sel: 0, kind: 'lean' as Kind, cutter: null as Cutter | null, guest: null as Guest | null, blessed: false, nextGuest: GUESTS.first,
     drain: (): GameEvent[] => events.splice(0),
     /** ลองกดของใหม่ของด่านนี้ก่อน ไม่จับเวลา ไม่คิดคะแนน */
     startLesson(): void {
@@ -116,7 +116,7 @@ export function createGame(rng: () => number = Math.random, { stage = 0, practic
       const who = g.guest; if (g.phase !== 'play' || !who) return; const ok = (s: Stick | null) => !!s && (heatOf(s) === 'good' || heatOf(s) === 'warn');
       const t = g.tray.findIndex(ok), slot = g.slots.findIndex(ok); if (t >= 0) g.tray.splice(t, 1); else if (slot >= 0) g.slots[slot] = null; else { emit({ type: 'deny', why: 'nofood' }); return; }
       // ใส่บาตรคือให้ ไม่ได้ขาย เลยไม่มีเงินเข้า ได้แค่ใจที่เย็นลง
-      const money = who.kind === 'monk' ? 0 : PRICE.treat; g.guest = null; st.treated++; st.score += money; heat(who.kind === 'monk' ? FUSE.monk : FUSE.stray); emit({ type: 'treat', kind: who.kind, money });
+      const money = who.kind === 'monk' ? 0 : PRICE.treat; g.guest = null; st.treated++; st.score += money; if (who.kind === 'monk') g.blessed = true; heat(who.kind === 'monk' ? FUSE.monk : FUSE.stray); emit({ type: 'treat', kind: who.kind, money });
     },
     shoo(): void {
       if (g.phase !== 'play' || g.shooCd > 0) return; g.shooCd = SHOO_CD; const k = g.cutter; if (!k) { emit({ type: 'whiff' }); return; }
@@ -175,7 +175,8 @@ export function createGame(rng: () => number = Math.random, { stage = 0, practic
     if (!faults.length) { st.perfect++; g.combo++; st.bestCombo = Math.max(st.bestCombo, g.combo); money += PRICE.tip + PRICE.combo * Math.min(g.combo - 1, PRICE.comboMax); heat(FUSE.perfect); }
     else { g.combo = 0; heat(faults.reduce((n, f) => n + (f === 'raw' || f === 'burnt' ? FUSE.raw : f === 'extra' ? FUSE.extra : FUSE.missing), 0)); }
     if (c.rider) { money *= RIDER.pays; st.riders++; }
-    st.score += money; const soaked = !faults.length && c.want.sauce; emit({ type: 'serve', card: i, doll: c.doll, faults, money, combo: g.combo, soaked, rider: c.rider, got: c.got, bag: c.bag });
+    const bless = g.blessed && !g.lesson ? PRICE.bless : 0; if (bless) { money += bless; g.blessed = false; }
+    st.score += money; const soaked = !faults.length && c.want.sauce; emit({ type: 'serve', card: i, doll: c.doll, faults, money, bless, combo: g.combo, soaked, rider: c.rider, got: c.got, bag: c.bag });
     // รอบลอง: ด่านป้าหน้ามึนต่อด้วยลองไล่สองที ด่านอื่นส่งถุงแล้วจบ
     if (g.lesson) { if (g.stage === 3) { g.cards[i] = { ...c, got: [], need: { lean: 0, fat: 0 }, want: none(), bag: none() }; g.cutter = { state: 'front', t: 0, hits: 2 }; } else g.endLesson(); return; }
     replace(i);

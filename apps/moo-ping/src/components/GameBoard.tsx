@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { MuteButton } from '@seat/components/Corner.tsx';
 import { PauseDialog } from '@seat/components/PauseDialog.tsx';
-import { DENY, GUEST_TEXT, GUESTS, HECKLES, LINES, NAMES, PAUSE_NOTE, STAGES, TRAY, TRUCK, WARN, GOAL, type GuestKind, type Kind, type LineKey, type Stats } from '../data/gameData.ts';
+import { PRICE, DENY, GUEST_TEXT, GUESTS, HECKLES, LINES, NAMES, PAUSE_NOTE, STAGES, TRAY, TRUCK, WARN, GOAL, type GuestKind, type Kind, type LineKey, type Stats } from '../data/gameData.ts';
 import { complete, createGame, heatOf, porked, type GameEvent, type Heat, type Topping } from '../game/engine.ts';
 import { bagUrl } from '../utils/porkArt.ts';
 import type { StallScene } from '../scene/stall.ts';
@@ -92,7 +92,7 @@ export function GameBoard({ scene, practice = false, taught = false, onEnd, onPr
         case 'serve': {
           handBag(e);
           scene.bye(e.doll, !e.faults.length, e.card); const bad = e.faults[0]; if (bad) { sfx.bong(); shake(0.4); } else sfx.sold(e.combo);
-          say(e.doll, e.rider && !bad ? 'riderGood' : bad ?? (e.soaked ? 'soaked' : 'good'), bad ? 'bad' : 'good', `+${e.money}฿${e.combo > 1 ? ` ×${e.combo}` : ''} · `); break;
+          say(e.doll, e.rider && !bad ? 'riderGood' : bad ?? (e.soaked ? 'soaked' : 'good'), bad ? 'bad' : 'good', `+${e.money}฿${e.bless ? ' บุญหนุน' : ''}${e.combo > 1 ? ` ×${e.combo}` : ''} · `); break;
         }
         case 'nag': say(e.doll, 'wait'); break;
         case 'leave': sfx.bong(); shake(0.5); say(e.doll, e.rider ? 'riderLeave' : 'leave', 'bad'); break;
@@ -103,7 +103,7 @@ export function GameBoard({ scene, practice = false, taught = false, onEnd, onPr
         case 'whiff': sfx.whiff(); say('me', 'whiff'); break;
         case 'steal': scene.auntOff(true); sfx.bong(); shake(0.7); say('auntie', 'steal', 'bad', e.n ? `คว้าไป ${e.n} ไม้ · ` : ''); break;
         case 'guest': banner('', GUEST_TEXT[e.kind].come); if (e.kind === 'monk') sfx.temple(); else if (e.kind === 'dog') sfx.woof(); else sfx.meow(); break;
-        case 'treat': sfx.pling(); if (e.kind === 'dog') sfx.woof(); if (e.kind === 'cat') sfx.meow(); if (e.kind === 'monk') sfx.temple(); banner('', `${GUEST_TEXT[e.kind].thanks}${e.money ? ` +${e.money}฿` : ''}`, 'good'); break;
+        case 'treat': sfx.pling(); if (e.kind === 'dog') sfx.woof(); if (e.kind === 'cat') sfx.meow(); if (e.kind === 'monk') sfx.temple(); banner('', `${GUEST_TEXT[e.kind].thanks}${e.money ? ` +${e.money}฿` : ''}${e.kind === 'monk' ? ` ออเดอร์หน้า +${PRICE.bless}฿` : ''}`, 'good'); break;
         case 'guestLeft': { const text = e.kind === 'cat' && !e.swiped ? 'แมวเชิดใส่แล้วเดินจากไป' : GUEST_TEXT[e.kind].left; if (text) banner('', text); break; }
         case 'end':
           sizzle(0); bgm(false);
@@ -115,7 +115,7 @@ export function GameBoard({ scene, practice = false, taught = false, onEnd, onPr
     const place = () => {
       const n = game.slots.length, sr = board.current?.getBoundingClientRect(); if (!sr) return;
       for (let i = 0; i < n; i++) { const b = cells.current[i], r = scene.slot(i, n), s = game.slots[i]; if (!b) continue; b.style.transform = `translate(${r.x}px, ${r.y}px)`; b.style.width = r.w + 'px'; b.style.height = r.h + 'px'; if (s) b.style.setProperty('--v', String(Math.min(1, s.t / (s.raw + s.gold + WARN)))); }
-      const at = scene.guestAt(), gb = guest.current; if (gb) { gb.hidden = !at; if (at) { const half = gb.offsetWidth / 2 + 6; gb.style.transform = `translate(${Math.max(half, Math.min(sr.width - half, at.x))}px, ${Math.max(at.y, (document.querySelector('.cards')?.getBoundingClientRect().bottom ?? 0) + gb.offsetHeight + 4)}px)`; /* ไม่ให้ปุ่มไปหลบใต้การ์ด */ } }
+      const at = scene.guestAt(), gb = guest.current; if (gb) { gb.hidden = !at; if (at) { const half = gb.offsetWidth / 2 + 6; gb.style.transform = `translate(${Math.max(half, Math.min(sr.width - half, at.x))}px, ${Math.max(at.y, (document.querySelector('.quip')?.getBoundingClientRect().bottom ?? 0) + gb.offsetHeight + 2)}px)`; /* ไม่ให้ปุ่มไปหลบใต้การ์ดหรือทับข้อความแซว */ } }
       if (practice) drawLink(); else drawTarget();
     };
     /** รอบลอง: วงเดียวกับคำสั้นๆ เกาะของที่ต้องแตะ */
@@ -210,7 +210,8 @@ export function GameBoard({ scene, practice = false, taught = false, onEnd, onPr
           <div className="hud-side">
             <MuteButton className="hud-icon" />
             {practice || hud.lesson
-              ? <button type="button" className="hud-skip" onClick={() => { if (practice) onPracticeDone(true); else run(() => game.endLesson()); }}>ข้าม</button>
+              ? <><button type="button" className="hud-skip" onClick={() => { if (practice) onPracticeDone(true); else run(() => game.endLesson()); }}>ข้าม</button>
+                {hud.lesson && <button type="button" aria-label="พักเกม หรือออกจากเกม" onClick={pause} className="hud-icon hud-pause"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 4h4.500v16H6zM13.500 4H18v16h-4.500z" /></svg></button>}</>
               : <><button type="button" aria-label="วิธีเล่น" onClick={openHelp} className="hud-icon hud-q">?</button>
                 <button type="button" aria-label="พักเกม หรือออกจากเกม" onClick={pause} className="hud-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 4h4.500v16H6zM13.500 4H18v16h-4.500z" /></svg></button></>}
           </div>

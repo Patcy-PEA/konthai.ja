@@ -15,11 +15,11 @@ export const TOPPING: Record<Topping, string> = { rice: 'ข้าวเหน�
 export function OrderCard({ card, i, selected, plain, chips, onSelect, onChip, onSend }: { card: CardView; i: number; selected: boolean; plain: boolean; chips: Topping[]; onSelect: () => void; onChip: (k: Topping) => void; onSend: () => void }) {
   const sticks = (['lean', 'fat'] as const).flatMap(kind => { const have = card.got.filter(s => s.kind === kind); return Array.from({ length: card.need[kind] }, (_, n) => ({ kind, heat: have[n]?.heat })); });
   return (
-    <div className="card" data-card={i} data-on={selected} data-rider={card.rider}>
-      <button type="button" className="card-top" aria-pressed={selected} aria-label={`เลือกออเดอร์${card.name}`} {...act(onSelect)}>
+    <div className="card" data-card={i} data-on={selected} data-rider={card.rider} onPointerDown={e => { if (!e.button) onSelect(); /* จอแคบ ชิปของการ์ดที่ไม่ได้เลือกแตะแล้วเป็นการเลือกการ์ด */ }}>
+      <button type="button" className="card-top" aria-pressed={selected} aria-label={`เลือกออเดอร์${card.name} ${(['lean', 'fat'] as const).filter(k => card.need[k]).map(k => `${plain ? 'หมู' : k === 'fat' ? 'หมูมัน' : 'หมูไม่มัน'} ${card.need[k]} ไม้ ได้แล้ว ${card.got.filter(s => s.kind === k).length}`).join(' ')}`} {...act(onSelect)}>
         <b>{card.rider && '🛵 '}{card.name}{card.rider && <em>×2</em>}</b>
         <span className="card-wait"><i style={{ transform: `scaleX(${card.wait})` }} /></span>
-        <span className="card-pork" data-many={sticks.length > 3}>{sticks.map((s, n) => <span key={n} data-kind={s.kind} data-got={!!s.heat} aria-label={`${plain ? 'หมู' : s.kind === 'fat' ? 'หมูมัน' : 'ไม่มัน'}${s.heat ? ' ได้แล้ว' : ''}`}><Skewer kind={s.kind} heat={s.heat ?? 'good'} />{!plain && <small>{s.kind === 'fat' ? 'มัน' : 'แดง'}</small>}</span>)}</span>
+        <span className="card-pork" data-many={sticks.length > 3}>{sticks.map((s, n) => <span key={n} data-kind={s.kind} data-got={!!s.heat} aria-label={`${plain ? 'หมู' : s.kind === 'fat' ? 'หมูมัน' : 'ไม่มัน'}${s.heat ? ' ได้แล้ว' : ''}`}><Skewer kind={s.kind} heat={s.heat ?? 'good'} />{!plain && <small>{s.kind === 'fat' ? 'มัน' : 'เนื้อ'}</small>}</span>)}</span>
       </button>
       <div className="card-chips">
         {chips.map(k => { const want = Number(card.want[k]), have = Number(card.bag[k]), Icon = PIC[k], src = asset(k); return (

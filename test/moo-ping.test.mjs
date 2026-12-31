@@ -199,3 +199,12 @@ test('ด่าน 4 ลองข้าวเหนียวสองห่อ�
 });
 test('ด่าน 5 ลองออเดอร์ไรเดอร์', () => { const g = lessonAt(4); assert.ok(g.cards[0].rider); fillCard(g); afterLesson(g, 4); });
 test('ด่านแรกไม่มีรอบลองซ้ำ', () => { const g = createGame(seeded(3)); g.startLesson(); assert.deepEqual([!!g.lesson, g.phase], [false, 'banner']); });
+
+test('ใส่บาตรได้บุญหนุน: ออเดอร์ถัดไปได้เงินเพิ่มครั้งเดียว เลี้ยงหมาไม่ได้บุญ', () => {
+  const sell = g => { order(g, { lean: 1 }); g.combo = 0; g.slots[0] = stick('lean'); g.tap(0); return last(g.drain(), 'serve'); };
+  const g = open(0); const plain = sell(g); assert.equal(plain.bless, 0);
+  g.guest = { kind: 'monk', t: 0 }; g.tray = [stick('lean', 'good', false)]; g.treat();
+  const first = sell(g); assert.deepEqual([first.bless, first.money], [PRICE.bless, plain.money + PRICE.bless]);
+  assert.equal(sell(g).bless, 0);
+  g.guest = { kind: 'dog', t: 0 }; g.tray = [stick('lean', 'good', false)]; g.treat(); assert.equal(sell(g).bless, 0);
+});

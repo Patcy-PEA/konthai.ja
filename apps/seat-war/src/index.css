@@ -244,13 +244,13 @@ html, body, #root { height: 100%; overflow: hidden; overscroll-behavior: none; u
 .float-mute.right.album-icon.say { right: 74px; }
 @media (max-width: 479px) { .float-mute.right.album-icon.say { right: 10px; top: calc(max(10px, env(safe-area-inset-top)) + 64px); } }
 .how:has(.how-more) ~ .hub-compact { flex-direction: column; justify-content: center; gap: 1px; width: 56px; height: 56px; border-radius: 16px; }
-.how:has(.how-more) ~ .hub-compact::after { content: "เกมอื่น"; font-size: 0.7rem; line-height: 1.1; white-space: nowrap; }
+.how:has(.how-more) ~ .hub-compact::after { content: "เกมอื่น"; font-size: 0.75rem; line-height: 1.1; white-space: nowrap; }
 .key.key-off.key-say { flex-direction: row; gap: 6px; width: auto; height: 60px; padding: 2px 18px 8px 14px; border-radius: 30px; }
 .key.key-off.key-say b { font-size: 1.15rem; font-weight: 800; white-space: nowrap; }
 .key.key-off.key-say svg { width: 30px; height: 30px; }
 .key.key-off.key-say[data-hot="true"]::after { border-radius: 30px; }
 /* จอแนวนอน: ปุ่มพักอยู่ชิดแผงปุ่ม วางคำไว้ใต้รูปจะได้ไม่กว้างจนทับปุ่มพุ่งนั่ง */
-@media (max-height: 520px) and (orientation: landscape) { button[aria-label^="พักเกม"] { flex-direction: column; justify-content: center; gap: 0; width: 44px; padding: 0; font-size: 0.7rem; line-height: 1; } }
+@media (max-height: 520px) and (orientation: landscape) { footer:has(.deck) > button[aria-label^="พักเกม"] { flex-direction: column; justify-content: center; gap: 0; width: 44px; padding: 0; font-size: 0.7rem; line-height: 1; } }
 /* มือถือ: ย่อปุ่มเสริมให้พอดีจอ (ยังสูงเกิน 44px กดง่าย) */
 @media (max-width: 479px), (max-height: 520px) {
   .key.key-off.key-say { height: 50px; gap: 4px; padding: 0 14px 4px 10px; border-radius: 25px; }
@@ -266,3 +266,50 @@ html, body, #root { height: 100%; overflow: hidden; overscroll-behavior: none; u
 @media (max-width: 479px) { .float-mute.right.album-icon.say { right: 10px; top: calc(max(10px, env(safe-area-inset-top)) + 58px); } }
 /* มือถือแนวตั้ง: คำบนปุ่มหลัก (เนียนหลับ) ไม่ให้ชนขอบ */
 @media (max-width: 479px) and (orientation: portrait) { .deck .key:not(.key-exit) b { font-size: min(1.25rem, 5.2vw); white-space: nowrap; } .deck .key:not(.key-exit) small { font-size: min(0.85rem, 3.5vw); } }
+/* ตัวหนังสือเล็กสุด 12px ปุ่มเตี้ยสุด 44px */
+.say::after { font-size: 0.75rem; }
+footer:has(.deck) > button[aria-label^="พักเกม"] { font-size: max(1em, 0.75rem); }
+.peek > button { min-height: 44px; }
+@media (max-height: 520px) and (orientation: landscape) {
+  footer:has(.deck) > button[aria-label^="พักเกม"] { font-size: 0.75rem; }
+  .ticket header p:first-child { font-size: 0.9rem; }
+  .ticket ol b { font-size: 0.9rem; }
+}
+/* มือถือแนวตั้ง: ย่อแผงปุ่มและปุ่มลอยลง ให้เห็นคนในรถมากขึ้น */
+@media (max-width: 479px) and (orientation: portrait) {
+  .deck { padding: 16px 10px max(54px, calc(env(safe-area-inset-bottom) + 50px)); }
+  .deck .key:not(.key-exit) { min-height: 88px; padding: 4px 3px 10px; gap: 0; }
+  .deck .key:not(.key-exit) b { font-size: min(1.1rem, 4.8vw); }
+  .deck .key:not(.key-exit) small { font-size: 0.75rem; }
+  .key.key-off.key-say { height: 46px; padding: 0 12px 4px 8px; }
+  .key.key-off.key-say b { font-size: 0.95rem; }
+  .key.key-off.key-say svg { width: 22px; height: 22px; }
+  .float-mute.say { width: 46px; height: 46px; }
+  .float-mute.right.album-icon.say { top: calc(max(10px, env(safe-area-inset-top)) + 54px); }
+  .how:has(.how-more) ~ .hub-compact { width: 46px; height: 46px; }
+}
+/* มือถือแนวตั้ง: เตี้ยลงอีก ต้องเล็กกว่าบนแท็บเล็ตชัดเจน */
+@media (max-width: 479px) and (orientation: portrait) {
+  .deck .key:not(.key-exit) { min-height: 76px; border-width: 3px; }
+  .deck .key:not(.key-exit) .glyph { zoom: 0.66; }
+  .deck .key:not(.key-exit) b { font-size: min(1.05rem, 4.6vw); }
+}
+/* แท็บเล็ต (iPad): จอใหญ่ นิ้วอยู่ห่าง ปุ่มใหญ่ตามจอ */
+@media (min-width: 640px) and (min-height: 600px) and (pointer: coarse) {
+  .deck { max-width: 900px; padding-inline: 20px; }
+  .deck .key:not(.key-exit) { min-height: 116px; }
+  .deck .key:not(.key-exit) .glyph { zoom: 1.25; }
+  footer:has(.deck) > button[aria-label^="พักเกม"] { height: 60px; width: auto; padding-inline: 18px; font-size: 1.25rem; }
+  button[aria-label^="ดูตั๋ว"] { min-height: 56px; font-size: 1.2rem; }
+  .deck .key:not(.key-exit) b { font-size: 1.8rem; }
+  .deck .key:not(.key-exit) small { font-size: 1.1rem; }
+  .key.key-off.key-say { height: 72px; padding: 2px 26px 8px 20px; border-radius: 36px; }
+  .key.key-off.key-say b { font-size: 1.5rem; }
+  .key.key-off.key-say svg { width: 38px; height: 38px; }
+  .float-mute.say { width: 68px; height: 68px; }
+  .say::after { font-size: 0.9rem; }
+  .float-mute.right.album-icon.say { right: 88px; }
+}
+@media (max-width: 479px) and (orientation: portrait) { .deck .key:not(.key-exit) { min-height: 68px; padding: 2px 3px 6px; line-height: 1.2; } .deck .key:not(.key-exit) .glyph { zoom: 0.52; } }
+/* แท็บเล็ต: เว้นที่ใต้แผงให้ปุ่มพักที่ใหญ่ขึ้น */
+@media (min-width: 640px) and (min-height: 600px) and (pointer: coarse) { .deck { padding-bottom: max(80px, calc(env(safe-area-inset-bottom) + 72px)); } }

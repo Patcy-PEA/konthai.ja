@@ -46,7 +46,7 @@ export function GameBoard({ scene, practice = false, taught = false, onEnd, onPr
   }, [game, practice]);
   const [hud, setHud] = useState(look), [quip, setQuip] = useState({ id: 0, who: '', text: '', tone: '' }), [paused, setPaused] = useState(false), [help, setHelp] = useState(false), [brief, setBrief] = useState<number | null>(null), pausedRef = useRef(false);
   const cells = useRef<(HTMLButtonElement | null)[]>([]), guest = useRef<HTMLButtonElement>(null), board = useRef<HTMLDivElement>(null);
-  const ghost = useRef<SVGSVGElement>(null), coachRef = useRef(hud.coach), handleRef = useRef<(e: GameEvent) => void>(() => {});
+  const tip = useRef<HTMLDivElement>(null), ghost = useRef<SVGSVGElement>(null), coachRef = useRef(hud.coach), handleRef = useRef<(e: GameEvent) => void>(() => {});
   useEffect(() => { done.current = { onEnd, onPracticeDone }; });
   const freeze = useCallback((on: boolean) => { pausedRef.current = on; if (on) { hush(); hold(true); } else hold(false); }, []);
   const pause = useCallback(() => { if (game.phase === 'done' || pausedRef.current) return; freeze(true); setPaused(true); }, [game, freeze]);
@@ -128,23 +128,32 @@ export function GameBoard({ scene, practice = false, taught = false, onEnd, onPr
       tags.forEach(({ el, p }, i) => { const row = el.parentElement!.getBoundingClientRect(), base = el.offsetParent!.getBoundingClientRect(), y = Math.max(row.top + el.offsetHeight, p.y - 6); el.style.transform = `translate(${xs[i]! - el.offsetWidth / 2 - base.left - el.offsetLeft}px, ${y - el.offsetHeight - base.top - el.offsetTop}px)`; });
       if (practice) drawLink(); else drawTarget();
     };
-    /** รอบลอง: วงเดียวกับคำสั้นๆ เกาะของที่ต้องแตะ */
+    /** ป้ายเหลืองตัวใหญ่ติดของที่ต้องแตะ: ของบนเตาวางใต้ (ไม่บังลูกค้า) ของด้านล่างวางเหนือ */
+    const showTip = (r: DOMRect | undefined, head: string, note: string, below = false, gap = 34) => {
+      const el = tip.current; if (!el) return; el.hidden = !r || pausedRef.current; if (el.hidden || !r) return;
+      const [small, big] = el.children as unknown as [HTMLElement, HTMLElement]; if (big.textContent !== head) big.textContent = head; if (small.textContent !== note) small.textContent = note;
+      const w = el.offsetWidth, x = Math.max(6, Math.min(innerWidth - w - 6, r.left + r.width / 2 - w / 2)), y = below ? r.bottom + 16 : r.top - gap - el.offsetHeight;
+      el.dataset.below = String(below); el.style.transform = `translate(${x}px, ${y}px)`; el.style.setProperty('--tail', `${Math.max(18, Math.min(w - 18, r.left + r.width / 2 - x))}px`);
+    };
+    /** รอบลอง: วงกับป้ายเกาะของที่ต้องแตะ */
     const drawTarget = () => {
       const svg = ghost.current; if (!svg) return; const [target, text] = game.lesson ? nextTap() : [null, ''], r = (typeof target === 'string' ? document.querySelector(target) : target)?.getBoundingClientRect();
-      const show = !!r && !pausedRef.current; svg.style.display = show ? '' : 'none'; if (!show || !r) return;
-      const x = r.left + r.width / 2, y = r.top + 6, word = svg.querySelector('[data-word]')!;
-      svg.querySelector('[data-a]')!.setAttribute('transform', `translate(${x},${y})`); svg.querySelector<SVGGElement>('[data-b]')!.style.display = 'none'; svg.querySelector('[data-line]')!.setAttribute('d', ''); word.textContent = text; word.setAttribute('x', String(Math.max(70, Math.min(innerWidth - 70, x)))); word.setAttribute('y', String(y - 32));
+      const show = !!r && !pausedRef.current; svg.style.display = show ? '' : 'none'; showTip(show ? r : undefined, text, `ลองก่อน ไม่จับเวลา · ${LESSON[game.stage]?.[0] ?? ''}`, !!r && typeof target !== 'string'); if (!show || !r) return;
+      svg.querySelector('[data-a]')!.setAttribute('transform', `translate(${r.left + r.width / 2},${r.top + 6})`); svg.querySelector<SVGGElement>('[data-b]')!.style.display = 'none'; svg.querySelector('[data-line]')!.setAttribute('d', '');
     };
     /** เส้นโยง ① → ② แบบรอบสอนของเกมป้ายเหลือง ชี้ของจริงบนจอ */
     const drawLink = () => {
       const svg = ghost.current; if (!svg) return; const step = coachRef.current, q = (s: string) => document.querySelector(s)?.getBoundingClientRect(), mid = (r: DOMRect) => [r.left + r.width / 2, r.top + r.height / 2] as const;
       const slot = Math.max(0, game.slots.findIndex(Boolean)), hot = game.slots[slot], chips = (['rice', 'jaew', 'sauce'] as const).filter(k => k === 'rice' ? !game.cards[0]!.bag.rice : !game.cards[0]!.bag[k]);
-      const pair = step === 1 ? [q('.meat'), q('.cell'), 'แตะถาดหมู'] as const : step === 2 ? [cells.current[slot]?.getBoundingClientRect(), q('.card'), hot && heatOf(hot) === 'good' ? 'ทองแล้ว แตะเลย!' : 'รอให้เรืองทอง'] as const : step === 3 ? [q(`.sides [data-chip="${chips[0]}"]`), chips[1] ? q(`.sides [data-chip="${chips[1]}"]`) : undefined, 'กดใส่'] as const : step === 4 ? [q('.do-shoo'), undefined, 'กดไล่ป้า!'] as const : null;
-      const show = pair?.[0] && !pausedRef.current && game.phase !== 'done'; svg.style.display = show ? '' : 'none'; if (!show || !pair?.[0]) return;
-      // ขั้นคีบไม้ วงเลขเกาะขอบบนของช่องกับมุมการ์ด ไม่ทับเกจและรูปหมูที่ต้องดู
-      const [ax, ay] = step > 1 ? [mid(pair[0])[0], pair[0].top] : mid(pair[0]), b = !pair[1] ? null : step === 2 ? [pair[1].right - 6, pair[1].top + pair[1].height * 0.4] as const : step === 3 ? [mid(pair[1])[0], pair[1].top] as const : mid(pair[1]), [a, path, bg, word] = [svg.querySelector('[data-a]')!, svg.querySelector('[data-line]')!, svg.querySelector<SVGGElement>('[data-b]')!, svg.querySelector('[data-word]')!];
-      a.setAttribute('transform', `translate(${ax},${ay})`); bg.style.display = b ? '' : 'none'; if (b) bg.setAttribute('transform', `translate(${b[0]},${b[1]})`);
-      path.setAttribute('d', b && step < 3 ? `M${ax} ${ay} Q${(ax + b[0]) / 2 + 60} ${(ay + b[1]) / 2} ${b[0]} ${b[1]}` : ''); word.textContent = pair[2]; word.setAttribute('x', String(Math.max(70, Math.min(innerWidth - 70, ax)))); word.setAttribute('y', String(ay - 40));
+      const at = step === 1 ? q('.meat') : step === 2 ? cells.current[slot]?.getBoundingClientRect() : step === 3 ? q(`.sides [data-chip="${chips[0]}"]`) : step === 4 ? q('.do-shoo') : undefined;
+      const b = step === 1 ? q('.cell') : step === 3 && chips[1] ? q(`.sides [data-chip="${chips[1]}"]`) : undefined;
+      const show = !!at && !pausedRef.current && game.phase !== 'done'; svg.style.display = show ? '' : 'none';
+      const gold = !!hot && heatOf(hot) === 'good', head = step === 2 ? (gold ? 'ทองแล้ว แตะเลย!' : 'รอให้เรืองทอง…') : COACH[step]?.[0] ?? '';
+      showTip(show ? at : undefined, head, `สอนเล่น ${step}/4 · ${COACH[step]?.[1] ?? ''}`, step === 2, step === 1 ? 6 : 34); if (!show || !at) return;
+      // ขั้นแรกวงอยู่กลางถาด ขั้นอื่นเกาะขอบบน ไม่ทับเกจและรูปที่ต้องดู
+      const [ax, ay] = step > 1 ? [mid(at)[0], at.top] : mid(at), to = !b ? null : step === 3 ? [mid(b)[0], b.top] as const : mid(b), [a, path, bg] = [svg.querySelector('[data-a]')!, svg.querySelector('[data-line]')!, svg.querySelector<SVGGElement>('[data-b]')!];
+      a.setAttribute('transform', `translate(${ax},${ay})`); bg.style.display = to ? '' : 'none'; if (to) bg.setAttribute('transform', `translate(${to[0]},${to[1]})`);
+      path.setAttribute('d', to && step < 3 ? `M${ax} ${ay} Q${(ax + to[0]) / 2 + 60} ${(ay + to[1]) / 2} ${to[0]} ${to[1]}` : '');
     };
     handleRef.current = handle;
     scene.onFrame = dt => {
@@ -195,7 +204,7 @@ export function GameBoard({ scene, practice = false, taught = false, onEnd, onPr
     const wait = game.slots.findIndex(Boolean); return [wait >= 0 ? cells.current[wait] ?? null : null, 'รอให้เรืองทอง'];
   };
   const openHelp = () => { if (game.phase === 'done') return; freeze(true); setHelp(true); };
-  const COACH = [null, ['แตะถาดหมู', 'หรือแตะช่องว่างบนเตา หมูลงไปนอนเลย'], ['รอเกจเรืองทอง แล้วแตะไม้', 'สั่นควันดำยังคีบทัน ดำเกรียมแตะทิ้งลงถัง'], ['กดข้าวเหนียว แจ่ว น้ำราด ข้างล่าง', 'เข้าถุงคนที่สั่งเอง กดก่อนหมูสุกได้'], ['ป้ามาแล้ว! กด “ไล่ป้า”', 'ป้ามาทุกด่าน รอบสอนยังไม่คว้า']] as const;
+  const COACH = [null, ['แตะถาดหมู', 'หรือแตะช่องว่างบนเตา หมูลงไปนอนเลย'], ['รอให้เรืองทอง…', 'สั่นควันดำยังคีบทัน ดำเกรียมแตะทิ้งลงถัง'], ['กดข้าวเหนียว แจ่ว น้ำราด ข้างล่าง', 'เข้าถุงคนที่สั่งเอง กดก่อนหมูสุกได้'], ['ป้ามาแล้ว! กด “ไล่ป้า”', 'ป้ามาทุกด่าน รอบสอนยังไม่คว้า']] as const;
   return (
     <>
       <div ref={board} className="pointer-events-none absolute inset-0 z-10 overflow-hidden">
@@ -208,10 +217,8 @@ export function GameBoard({ scene, practice = false, taught = false, onEnd, onPr
       <header ref={head} data-inset="top" className="pointer-events-none absolute inset-x-0 top-0 z-20 mx-auto max-w-[760px] px-2 pt-[max(6px,env(safe-area-inset-top))]">
         {!practice && !hud.lesson && <Banner />}
         <div className="pork-hud">
-          {hud.lesson
-            ? <div className="pork-coach" role="status"><small>ลองก่อน ไม่จับเวลา</small><b>{LESSON[hud.stage]?.[0]}</b><span>{LESSON[hud.stage]?.[1]}</span></div>
-            : practice
-            ? <div className="pork-coach" role="status"><small>สอนเล่น {hud.coach}/4</small><b>{COACH[hud.coach]?.[0]}</b><span>{COACH[hud.coach]?.[1]}</span></div>
+          {hud.lesson || practice
+            ? <span className="flex-1" />
             : <>
               <div className="hud-box bg-paper" data-low={hud.left <= 5 && hud.phase === 'play'}><b>{hud.left}</b><small>ด่าน {hud.stage + 1}/{STAGES.length}</small></div>
               <div className="hud-box bg-gold" data-done={hud.earned >= lv.goal}><b>{hud.earned}</b><small>เป้า {lv.goal}</small></div>
@@ -247,7 +254,8 @@ export function GameBoard({ scene, practice = false, taught = false, onEnd, onPr
           {lv.cut && <button type="button" className="do-shoo" data-hot={hud.cut > 0} {...act(() => run(() => game.shoo()))}><SpatulaIcon /><b>{hud.hits > 1 ? `ไล่ ×${hud.hits}` : 'ไล่ป้า!'}</b><kbd>F</kbd></button>}
         </div>
       </section>
-      {(practice || hud.lesson) && <svg ref={ghost} className="link" aria-hidden="true"><path data-line="" /><g data-a=""><circle r="24" /><text y="1">1</text></g><g data-b=""><circle r="24" /><text y="1">2</text></g><text data-word="" /></svg>}
+      {(practice || hud.lesson) && <svg ref={ghost} className="link" aria-hidden="true"><path data-line="" /><g data-a=""><circle r="24" /><text y="1">1</text></g><g data-b=""><circle r="24" /><text y="1">2</text></g></svg>}
+      {(practice || hud.lesson) && <div ref={tip} hidden className="pork-tip" role="status"><small /><b /></div>}
       {!practice && !hud.lesson && hud.phase === 'banner' && brief === null && <div className="stage-card" role="status"><p><small>ด่าน {hud.stage + 1}/{STAGES.length}</small><b>{lv.name}</b><span>ใหม่: {lv.news}</span></p></div>}
       {hud.phase === 'fail' && <div className="stage-card fail" role="alertdialog" aria-label="ยังไม่ถึงเป้า"><p><small>ด่าน {hud.stage + 1}/{STAGES.length} ยังไม่ผ่าน</small><b>ขาดอีก {lv.goal - hud.earned} บาท</b><span>ขายได้ {hud.earned} จากเป้า {lv.goal}</span><button type="button" className="chunk-btn" onClick={() => { bgm(true); run(() => game.retry()); }}>เล่นด่านนี้ใหม่</button><button type="button" className="fail-home" onClick={onQuit}>กลับหน้าแรก</button></p></div>}
       {hud.phase === 'clear' && <div className="stage-card fail" role="alertdialog" aria-label="ผ่านด่าน"><p><small>ด่าน {hud.stage + 1}/{STAGES.length}</small><b>ผ่าน!</b><span>ขายได้ {hud.earned} จากเป้า {lv.goal}</span><button type="button" className="chunk-btn" onClick={() => { bgm(true); run(() => game.next()); }}>ไปด่าน {hud.stage + 2}</button><button type="button" className="fail-home" onClick={onQuit}>กลับหน้าแรก</button></p></div>}

@@ -1,16 +1,15 @@
 // ฉากร้านหมูปิ้งปากซอย: วาดตามสถานะเกมอย่างเดียว ไม่ตัดสินอะไร
 // z บวก = ฝั่งแม่ค้า (มุมตอนเล่น) z ลบ = ฝั่งถนน (มุมหน้าแรก)
 import * as THREE from 'three';
-import { LOOK, mat } from '@dolls';
+import { LOOK, mat, makeCat, makeDog, CAT_COATS } from '@dolls';
 import { Figure, G, PANTS, part, type Pose } from '@seat/scene/figure.ts';
-import { ASSETS, AUNTIE_SHEET, BURN, SLOTS, asset, type Title } from '../data/gameData.ts';
-import { doneness, type Game, type Stick } from '../game/engine.ts';
+import { ASSETS, AUNTIE_SHEET, WARN, asset, type GuestKind, type Title } from '../data/gameData.ts';
+import { heatOf, type Game, type Stick } from '../game/engine.ts';
 import { SIGN, drawSign, fonts } from '../utils/sign.ts';
 
 const { cube, ball, cyl } = G, V = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z);
 export type Mood = Title['mood'];
-export interface Intro { t: number; /** วินาทีที่กดไล่ (-1 = ยังไม่กด) */ hit: number }
-type View = { name: 'start' } | { name: 'intro'; intro: Intro } | { name: 'play'; game: Game } | { name: 'result'; mood: Mood };
+type View = { name: 'start' } | { name: 'play'; game: Game } | { name: 'result'; mood: Mood };
 
 // แม่ค้าของเรา: มวยผม ผ้าโพกแดง เสื้อม่วง ผ้ากันเปื้อนเขียว กระเป๋าคาดเงินทอน
 PANTS.seller = '#3b4a63';
@@ -20,7 +19,14 @@ LOOK.seller = { skin: '#eab892', cloth: () => mat('#6d35a8'), fat: 0.94, extra(h
   [-1, 1].forEach(s => part(h, ball, '#f39a90', [s * 0.31, -0.14, 0.42], [0.1, 0.07, 0.04]));
   part(b, cube, '#2f9e4b', [0, 0.52, 0.44], [0.78, 0.98, 0.08], [-0.05, 0, 0]); part(b, cube, '#ffc929', [0, 0.42, 0.5], [0.42, 0.3, 0.04], [-0.05, 0, 0]); [-1, 1].forEach(s => part(b, cube, '#2f9e4b', [s * 0.27, 1.2, 0.38], [0.09, 0.55, 0.05], [-0.3, 0, 0]));
 } };
+// พระบิณฑบาต: ศีรษะโกน จีวรเฉียง อุ้มบาตร ยืนสงบ
+PANTS.monk = '#c96a12';
+LOOK.monk = { skin: '#c99068', cloth: () => mat('#e07d14'), fat: 0.96, extra(_h, b) {
+  part(b, cube, '#b85f08', [-0.12, 0.95, 0.5], [0.3, 1.25, 0.06], [-0.1, 0, -0.55]);
+  part(b, ball, mat('#20232a', { metalness: 0.45, roughness: 0.35 }), [0, 0.45, 0.72], [0.4, 0.36, 0.4]); part(b, cyl, '#c9d0d6', [0, 0.76, 0.72], [0.3, 0.05, 0.3]);
+} };
 const AUNTS = ['auntie', 'auntie2', 'gossip'] as const;
+const WALKERS = ['lung', 'runner', 'guard', 'kid', 'grandma', 'engineer'] as const;
 
 /** ก้อนหมูครึ่งบนครึ่งล่าง บิดเบี้ยวเหมือนหมูพับเสียบไม้ ใช้ฟังก์ชันเดียวกันขอบเลยต่อกันสนิท */
 function lump(seed: number, half: 0 | 1) {
@@ -28,51 +34,62 @@ function lump(seed: number, half: 0 | 1) {
   for (let i = 0; i < p.count; i++) { const x = p.getX(i), y = p.getY(i), z = p.getZ(i), n = 1 + Math.sin(x * 4.1 + seed * 2.3) * 0.13 + Math.sin(z * 5.3 + seed * 1.7 + x * 2) * 0.12 + Math.sin(y * 6 + x * 5 + seed) * 0.07; p.setXYZ(i, x * n, y * n, z * n); } g.computeVertexNormals(); return g;
 }
 const LUMPS = [0, 1, 2, 3].map(s => [lump(s, 0), lump(s, 1)] as const);
-const TONE = { meat: ['#f4aaa4', '#c9742c', '#93471a', '#1a1210'], fat: ['#fbe3dc', '#eeb765', '#c98a35', '#2a1d17'] }, INKS = Object.fromEntries(Object.entries(TONE).map(([k, v]) => [k, v.map(c => new THREE.Color(c))])) as Record<'meat' | 'fat', THREE.Color[]>;
-function paint(m: THREE.MeshStandardMaterial, kind: 'meat' | 'fat', cook: number) {
-  const c = INKS[kind], mid = 1 + (BURN - 1) * 0.55; if (cook < 1) m.color.lerpColors(c[0]!, c[1]!, cook ** 1.5); else if (cook < mid) m.color.lerpColors(c[1]!, c[2]!, (cook - 1) / (mid - 1) * 0.6); else m.color.lerpColors(c[2]!, c[3]!, Math.min(1, (cook - mid) / (BURN - mid)));
-  m.roughness = cook < 0.7 ? 0.62 : cook < BURN ? 0.24 : 0.95;
+// [ดิบ, สุกทอง, เตือนก่อนไหม้, ไหม้] หมูไม่มันแดงเข้ม หมูมันชมพูกับแถบมันขาว
+const TONE = { meat: ['#e06a68', '#c46a22', '#7a3612', '#1a1210'], fat: ['#fff0e4', '#ffd98a', '#b9822f', '#2a1d17'] }, INKS = Object.fromEntries(Object.entries(TONE).map(([k, v]) => [k, v.map(c => new THREE.Color(c))])) as Record<'meat' | 'fat', THREE.Color[]>;
+const GLOW = new THREE.Color('#ff9a1a'), OFF = new THREE.Color('#000000');
+/** ความสุก 0 = ดิบสด, 1 = เริ่มทอง, 2 = เริ่มไหม้, 3 = ดำเกรียม */
+const ripe = (s: Stick) => (s.t < s.raw ? (s.t / s.raw) ** 1.6 : s.t < s.raw + s.gold ? 1 : s.t < s.raw + s.gold + WARN ? 1 + (s.t - s.raw - s.gold) / WARN : 3);
+function paint(m: THREE.MeshStandardMaterial, kind: 'meat' | 'fat', s: Stick, t: number) {
+  const c = INKS[kind], k = ripe(s), h = heatOf(s);
+  if (k <= 1) m.color.lerpColors(c[0]!, c[1]!, k); else if (k < 2) m.color.lerpColors(c[1]!, c[2]!, k - 1); else m.color.copy(c[h === 'burnt' ? 3 : 2]!);
+  m.roughness = h === 'burnt' ? 0.95 : h === 'raw' ? (kind === 'fat' ? 0.3 : 0.55) : kind === 'fat' ? 0.1 : 0.22;
+  m.emissive.copy(h === 'good' ? GLOW : OFF); m.emissiveIntensity = 0.16 + Math.sin(t * 7) * 0.1;
 }
 class Skewer {
-  root = new THREE.Group(); roll = 0; drop = 0; id = -1;
+  root = new THREE.Group(); drop = 0; id = -1;
   private spin = new THREE.Group(); private mats = ([0, 1] as const).map(() => ({ meat: new THREE.MeshStandardMaterial(), fat: new THREE.MeshStandardMaterial() })); private chars: THREE.MeshStandardMaterial[]; private fatty: THREE.Group; private plain: THREE.Group; private plate?: THREE.Mesh<THREE.PlaneGeometry, THREE.MeshBasicMaterial>;
   constructor(seed: number) {
     this.root.add(this.spin); part(this.spin, cyl, '#e6c98f', [0, 0, 0.55], [0.035, 2.5, 0.035], [Math.PI / 2, 0, 0]); this.chars = [0, 1].map(() => new THREE.MeshStandardMaterial({ color: '#2a130a', transparent: true, opacity: 0, roughness: 0.8 }));
     const build = (fat: boolean) => { const g = new THREE.Group(); for (let i = 0; i < 5; i++) for (const half of [0, 1] as const) {
       const z = -0.55 + i * 0.29, x = (i % 2 ? 1 : -1) * 0.035, wide = 0.33 + ((i + seed) % 3) * 0.025, fatty = fat && i % 2 === 1;
-      part(g, LUMPS[(i + seed) % 4]![half], this.mats[half ? 0 : 1]![fatty ? 'fat' : 'meat'], [x, 0, z], [wide, 0.17, 0.2], [0, ((i + seed) % 3 - 1) * 0.2, 0]);
-      if (fat && !fatty) part(g, LUMPS[(i + 1) % 4]![half], this.mats[half ? 0 : 1]!.fat, [x + (i % 4 ? 0.18 : -0.18), 0, z], [0.15, 0.176, 0.15]);
+      part(g, LUMPS[(i + seed) % 4]![half], this.mats[half ? 0 : 1]![fatty ? 'fat' : 'meat'], [x, 0, z], [fatty ? wide * 0.9 : wide, fatty ? 0.15 : 0.18, fatty ? 0.135 : fat ? 0.175 : 0.2], [0, ((i + seed) % 3 - 1) * 0.2, 0]);
     } this.spin.add(g); return g; }; this.plain = build(false); this.fatty = build(true);
     // รอยเกรียมตามตะแกรง โผล่เมื่อเริ่มสุก
     for (const half of [0, 1] as const) for (let i = 0; i < 4; i++) { const m = part(this.spin, ball, this.chars[half ? 0 : 1]!, [(i % 2 ? 0.12 : -0.13), half ? -0.145 : 0.145, -0.44 + i * 0.29], [0.13, 0.035, 0.045], [0, 0.5, 0]); m.castShadow = false; }
     if (ASSETS.porkRaw || ASSETS.porkGood || ASSETS.porkBurnt) { this.plate = new THREE.Mesh(new THREE.PlaneGeometry(0.95, 2.5), new THREE.MeshBasicMaterial({ transparent: true, alphaTest: 0.05 })); this.plate.rotation.x = -Math.PI / 2; this.plate.position.set(0, 0.2, 0.5); this.root.add(this.plate); }
   }
-  show(s: Stick, dt: number) {
-    if (this.id !== s.id) { this.id = s.id; this.roll = s.down * Math.PI; this.drop = 1; }
-    this.root.visible = true; const to = s.down * Math.PI, k = 1 - Math.exp(-13 * dt), flying = Math.abs(to - this.roll); this.roll += (to - this.roll) * k; this.drop = Math.max(0, this.drop - dt * 5); this.spin.rotation.z = this.roll; this.root.position.y = 2.78 + Math.sin(Math.min(1, flying / Math.PI) * Math.PI) * 0.75 + this.drop ** 2 * 1.1;
-    this.plain.visible = !s.fat; this.fatty.visible = s.fat; for (const side of [0, 1] as const) { const c = s.cook[side]; paint(this.mats[side]!.meat, 'meat', c); paint(this.mats[side]!.fat, 'fat', c); if (Math.max(...s.cook) >= BURN) for (const m of [this.mats[side]!.meat, this.mats[side]!.fat]) m.color.lerp(INKS.meat[3]!, 0.72); this.chars[side]!.opacity = THREE.MathUtils.smoothstep(c, 0.7, 1.15) * 0.75; }
-    if (this.plate) { const src = PORK[doneness(s)]; this.spin.visible = !src; this.plate.visible = !!src; if (src && this.plate.material.map !== src) { this.plate.material.map = src; this.plate.material.needsUpdate = true; } }
+  show(s: Stick, dt: number, x: number, t: number) {
+    if (this.id !== s.id) { this.id = s.id; this.drop = 1; this.root.position.x = x; }
+    this.root.visible = true; this.drop = Math.max(0, this.drop - dt * 5);
+    const h = heatOf(s), warn = h === 'warn'; this.root.position.x += (x - this.root.position.x) * (1 - Math.exp(-12 * dt)); this.spin.position.x = warn ? Math.sin(t * 47 + s.id) * 0.05 : 0; this.spin.rotation.z = warn ? Math.sin(t * 39 + s.id) * 0.09 : 0; this.root.position.y = 2.78 + this.drop ** 2 * 1.1;
+    this.plain.visible = s.kind === 'lean'; this.fatty.visible = s.kind === 'fat'; const char = THREE.MathUtils.smoothstep(ripe(s), 0.7, 2.2) * 0.8;
+    for (const side of [0, 1] as const) { paint(this.mats[side]!.meat, 'meat', s, t); paint(this.mats[side]!.fat, 'fat', s, t); this.chars[side]!.opacity = char; }
+    if (this.plate) { const src = PORK[h === 'warn' ? 'good' : h]; this.spin.visible = !src; this.plate.visible = !!src; if (src && this.plate.material.map !== src) { this.plate.material.map = src; this.plate.material.needsUpdate = true; } }
   }
 }
 const load = (src: string) => { if (!src) return null; const t = new THREE.TextureLoader().load(src); t.colorSpace = THREE.SRGBColorSpace; return t; };
 const PORK = { raw: load(asset('porkRaw')), good: load(asset('porkGood')), burnt: load(asset('porkBurnt')) };
 const canvasTex = (w: number, h: number, draw: (c: CanvasRenderingContext2D) => void) => { const cv = document.createElement('canvas'); cv.width = w; cv.height = h; const t = new THREE.CanvasTexture(cv), go = () => { draw(cv.getContext('2d')!); t.needsUpdate = true; }; t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; go(); void fonts().then(go); return t; };
-interface Gone { doll: string; t: number; happy: boolean }
+interface Gone { doll: string; t: number; happy: boolean; x: number }
 interface Puff { s: THREE.Sprite; life: number; max: number; vx: number; size: number }
 
 export class StallScene {
   onFrame?: (dt: number) => void; shake = 0;
   private r: THREE.WebGLRenderer; private s = new THREE.Scene(); private cam = new THREE.PerspectiveCamera(30, 1, 0.1, 160); private host: HTMLElement; private ro: ResizeObserver; private raf = 0; private last = 0; private t = 0;
   private w = 1; private h = 1; private box = { left: 0, right: 1, top: 0, bottom: 1 }; private view: View = { name: 'start' };
-  private folk = new Map<string, Figure>(); private seen = new Set<string>(); private gone: Gone[] = []; private skewers: Skewer[]; private puffs: Puff[] = []; private puffAt = 0; private coal: THREE.MeshBasicMaterial; private spatula = new THREE.Group(); private aunt = 0; private auntGone: { t: number; loot: boolean } | null = null; private smack = 0; private demo: Stick[];
+  private folk = new Map<string, Figure>(); private seen = new Set<string>(); private gone: Gone[] = []; private skewers: Skewer[];
+  /** ป้ายกับเสาในฉาก ซ่อนตอนเล่น จะได้ไม่ซ้ำกับป้ายบนจอและเหลือที่ให้เตา */
+  private sign = new THREE.Group();
+  private dog = makeDog(2); private cat = makeCat(CAT_COATS[0]); private truckCar = new THREE.Group(); private truckAt = -1; private guestLast: GuestKind | null = null; private guestOut = 9; private puffs: Puff[] = []; private puffAt = 0; private coal: THREE.MeshBasicMaterial; private spatula = new THREE.Group(); private aunt = 0; private auntGone: { t: number; loot: boolean } | null = null; private smack = 0; private demo: Stick[];
 
   constructor(host: HTMLElement) {
     this.host = host; const r = this.r = new THREE.WebGLRenderer({ antialias: true }); r.setPixelRatio(Math.min(devicePixelRatio, 2)); r.shadowMap.enabled = true; r.toneMapping = THREE.ACESFilmicToneMapping; r.toneMappingExposure = 1.12; host.append(r.domElement); r.domElement.style.display = 'block';
     const S = this.s; S.background = canvasTex(8, 512, c => { const g = c.createLinearGradient(0, 0, 0, 512); g.addColorStop(0, '#7cc4ea'); g.addColorStop(0.55, '#ffe2b0'); g.addColorStop(1, '#ffc58a'); c.fillStyle = g; c.fillRect(0, 0, 8, 512); });
     S.add(new THREE.HemisphereLight('#fff4e0', '#a08468', 2.1)); const sun = new THREE.DirectionalLight('#ffe0ac', 2.3); sun.position.set(-7, 11, 1.5); sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048); sun.shadow.normalBias = 0.03; Object.assign(sun.shadow.camera, { left: -10, right: 10, top: 10, bottom: -8, far: 32 }); S.add(sun);
     this.street(); this.soi(); this.coal = this.cart();
-    this.skewers = Array.from({ length: SLOTS }, (_, i) => { const k = new Skewer(i); k.root.position.set(slotX(i), 2.78, 1.1); S.add(k.root); return k; });
-    this.demo = [1.2, 1.35, 1.1, 0.5, 1.3, 1.15].map((c, i) => ({ id: 900 + i, fat: i % 2 === 1, cook: [c, c], down: 0, flipped: true }));
+    this.skewers = Array.from({ length: 6 }, (_, i) => { const k = new Skewer(i); k.root.position.set(slotX(i, 6), 2.78, 1.1); S.add(k.root); return k; });
+    this.dog.scale.setScalar(0.85); this.cat.scale.setScalar(0.95); [this.dog, this.cat].forEach(o => { o.visible = false; S.add(o); }); this.truck3d();
+    this.demo = [1.1, 1.4, 1.2, 0.5, 1.6, 1.3].map((c, i) => ({ id: 900 + i, kind: i % 2 ? 'fat' : 'lean', t: c * 4, raw: 4, gold: 6 }));
     // ตะหลิวในมือแม่ค้า
     part(this.spatula, cyl, '#7a4520', [0, 0, 0], [0.07, 0.7, 0.07]); part(this.spatula, cyl, '#c9d0d6', [0, 0.75, 0], [0.04, 0.9, 0.04]); part(this.spatula, cube, mat('#d5dbe0', { metalness: 0.5, roughness: 0.3 }), [0, 1.4, 0], [0.55, 0.62, 0.05]); this.person('seller').root.add(this.spatula);
     const puff = canvasTex(64, 64, c => { c.clearRect(0, 0, 64, 64); const g = c.createRadialGradient(32, 32, 2, 32, 32, 31); g.addColorStop(0, '#ffffffcc'); g.addColorStop(1, '#ffffff00'); c.fillStyle = g; c.fillRect(0, 0, 64, 64); });
@@ -126,14 +143,24 @@ export class StallScene {
     const kratip = (x: number) => { part(S, cyl, '#d9a75b', [x, 2.2, -0.35], [0.34, 0.5, 0.34]); [2.05, 2.2, 2.35].forEach(y => part(S, new THREE.TorusGeometry(0.345, 0.025, 6, 24), '#a8752f', [x, y, -0.35], 1, [Math.PI / 2, 0, 0])); part(S, cyl, '#c98f42', [x, 2.52, -0.35], [0.38, 0.16, 0.38]); }; kratip(-2.9); kratip(-2.15);
     part(S, cyl, '#7a2a12', [2.2, 2.15, -0.35], [0.26, 0.4, 0.26]); part(S, cyl, '#ffe14d', [2.2, 2.4, -0.35], [0.28, 0.1, 0.28]); part(S, cyl, '#4a200e', [2.95, 2.15, -0.35], [0.26, 0.4, 0.26]); part(S, cyl, '#7be05a', [2.95, 2.4, -0.35], [0.28, 0.1, 0.28]);
     // เสากับป้ายไวนิลสองหน้า
-    [-1, 1].forEach(s => part(S, cyl, '#c9d0d6', [s * 3.45, 4.4, -0.5], [0.08, 5.1, 0.08])); const own = load(asset('sign')), tex = own ?? canvasTex(SIGN.w, SIGN.h, c => drawSign(c)), vinyl = new THREE.MeshBasicMaterial({ map: tex, toneMapped: false }); [0, Math.PI].forEach(y => { part(S, new THREE.PlaneGeometry(7.1, 2.04), vinyl, [0, 6.35, y ? -0.62 : -0.46], 1, [0, y, 0]).castShadow = false; }); part(S, cube, '#ffe14d', [0, 6.35, -0.54], [7.2, 2.14, 0.12]);
+    S.add(this.sign); [-1, 1].forEach(s => part(this.sign, cyl, '#c9d0d6', [s * 3.45, 4.4, -0.5], [0.08, 5.1, 0.08])); const own = load(asset('sign')), tex = own ?? canvasTex(SIGN.w, SIGN.h, c => drawSign(c)), vinyl = new THREE.MeshBasicMaterial({ map: tex, toneMapped: false }); [0, Math.PI].forEach(y => { part(this.sign, new THREE.PlaneGeometry(7.1, 2.04), vinyl, [0, 6.35, y ? -0.62 : -0.46], 1, [0, y, 0]).castShadow = false; }); part(this.sign, cube, '#ffe14d', [0, 6.35, -0.54], [7.2, 2.14, 0.12]);
     for (let i = 0; i < 9; i++) { const m = part(S, ball, new THREE.MeshBasicMaterial({ color: '#fff3b0' }), [-3.4 + i * 0.85, 5.18 - Math.sin(i / 8 * Math.PI) * 0.16, -0.5], 0.1); m.castShadow = false; }
     return coal;
   }
 
-  setView(v: View) { this.view = v; this.gone = []; this.auntGone = null; if (v.name !== 'play' || !v.game.cutter) this.aunt = Math.floor(Math.random() * 3); this.folk.forEach(f => { f.fresh = true; f.root.visible = false; }); this.skewers.forEach(k => { k.id = -1; k.root.visible = false; }); requestAnimationFrame(() => this.measure()); this.measure(); }
+  setView(v: View) { this.view = v; this.gone = []; this.auntGone = null; this.guestLast = null; this.truckAt = -1; if (v.name !== 'play' || !v.game.cutter) this.aunt = Math.floor(Math.random() * 3); this.folk.forEach(f => { f.fresh = true; f.root.visible = false; }); this.skewers.forEach(k => { k.id = -1; k.root.visible = false; }); requestAnimationFrame(() => this.measure()); this.measure(); }
+  /** รถพุ่มพวงวิ่งผ่านหลังร้าน */
+  truck() { this.truckAt = 0; }
+  private truck3d() {
+    const g = this.truckCar, wheel = new THREE.TorusGeometry(0.42, 0.14, 8, 20); g.visible = false; this.s.add(g);
+    part(g, cube, '#2f8fd0', [0, 1.05, 0], [3.6, 0.6, 1.5]); part(g, cube, '#2f8fd0', [1.45, 1.85, 0], [1, 1.1, 1.45]); part(g, cube, '#bfe6ff', [1.98, 2.05, 0], [0.06, 0.6, 1.2]);
+    for (const x of [-1.6, 0.6]) for (const z of [-0.65, 0.65]) part(g, cyl, '#c9d0d6', [x, 2.2, z], [0.05, 1.7, 0.05]); part(g, cube, '#2f9e4b', [-0.5, 3.1, 0], [2.6, 0.18, 1.7]);
+    for (let i = 0; i < 16; i++) part(g, ball, ['#e2342f', '#53c22b', '#ffc929', '#8a4fb8', '#f47b20'][i % 5]!, [-1.55 + (i % 8) * 0.29, 2.75 - (i % 3) * 0.3, i < 8 ? 0.7 : -0.7], [0.17, 0.24, 0.17]);
+    for (let i = 0; i < 9; i++) part(g, ball, i % 2 ? '#3f9a52' : '#f2a33a', [-1.5 + i * 0.24, 1.5, (i % 3 - 1) * 0.35], 0.22);
+    part(g, cube, '#e8ecef', [1.45, 2.55, 0], [0.5, 0.25, 0.4]); [-1.2, 1.35].forEach(x => [-0.78, 0.78].forEach(z => part(g, wheel, '#17191c', [x, 0.55, z])));
+  }
   /** ลูกค้าคนที่เพิ่งออกจากแถว เดินออกไปทางขวา */
-  bye(doll: string, happy: boolean) { this.gone.push({ doll, t: 0, happy }); }
+  bye(doll: string, happy: boolean, x: number) { this.gone.push({ doll, t: 0, happy, x }); }
   /** ป้าไปแล้ว: ปลิว (โดนไล่) หรือวิ่งหนีพร้อมของ */
   auntOff(loot: boolean) { this.auntGone = { t: 0, loot }; if (!loot) this.smack = 0.25; }
   auntNext() { this.aunt = (this.aunt + 1) % AUNTS.length; this.auntGone = null; const f = this.person(AUNTS[this.aunt]!); f.fresh = true; f.root.position.set(7.5, 0, -1.2); }
@@ -148,53 +175,64 @@ export class StallScene {
     if (this.shake > 0.01) { cam.position.x += Math.sin(this.t * 71) * this.shake * 0.22; cam.position.y += Math.sin(this.t * 57) * this.shake * 0.16; } cam.setViewOffset(w, h, w / 2 - (b.left + b.right) / 2, h / 2 - (b.top + b.bottom) / 2, w, h); cam.updateMatrixWorld();
   }
   private project(p: THREE.Vector3) { const q = p.project(this.cam); return { x: (q.x + 1) / 2 * this.w, y: (1 - q.y) / 2 * this.h }; }
-  /** กรอบของไม้ช่องที่ i บนจอ ไว้วางปุ่มทับ */
-  slot(i: number) { const x = slotX(i), a = this.project(V(x - 0.52, 2.8, 0.25)), b = this.project(V(x + 0.52, 2.8, 2.45)), c = this.project(V(x + 0.52, 2.8, 0.25)), d = this.project(V(x - 0.52, 2.8, 2.45)), l = Math.min(a.x, d.x), r = Math.max(b.x, c.x), wide = this.project(V(1.04, 2.8, 1.3)).x - this.project(V(0, 2.8, 1.3)).x, mid = (l + r) / 2; return { x: mid - wide / 2, y: a.y, w: wide, h: d.y - a.y }; }
-  /** ปากคนพูด: ชื่อตัวละคร, 'auntie' หรือ 'me' */
-  mouth(who: string) { if (who === 'me') { const p = this.project(V(0, 1.9, 4)); return { x: p.x, y: Math.min(p.y, this.box.bottom - 8) }; } const f = this.folk.get(who === 'auntie' ? AUNTS[this.aunt]! : who); if (!f?.root.visible) return null; const p = f.root.position; return this.project(V(p.x, p.y + f.headY() + 0.25, p.z)); }
+  /** กรอบของไม้ช่องที่ i จากทั้งหมด n ช่องบนจอ ไว้วางปุ่มทับ */
+  slot(i: number, n: number) { const x = slotX(i, n), g = slotGap(n) / 2 - 0.01, a = this.project(V(x - g, 2.8, 0.25)), b = this.project(V(x + g, 2.8, 2.45)), c = this.project(V(x + g, 2.8, 0.25)), d = this.project(V(x - g, 2.8, 2.45)), l = Math.min(a.x, d.x), r = Math.max(b.x, c.x), wide = this.project(V(g * 2, 2.8, 1.3)).x - this.project(V(0, 2.8, 1.3)).x, mid = (l + r) / 2; return { x: mid - wide / 2, y: a.y, w: wide, h: d.y - a.y }; }
+  /** หัวของแขกขาจรบนจอ ไว้ลอยปุ่มแบ่งหมู */
+  guestAt() { const k = this.view.name === 'play' ? this.view.game.guest?.kind : null; if (!k) return null; const f = this.folk.get('monk'); if (k === 'monk') return f?.root.visible ? this.project(V(f.root.position.x, f.headY() + 0.3, f.root.position.z)) : null; const o = k === 'dog' ? this.dog : this.cat; return this.project(V(o.position.x, o.position.y + (k === 'dog' ? 2.2 : 1.75), o.position.z)); }
 
-  private person(doll: string) {
-    let f = this.folk.get(doll); if (!f) { const aunt = (AUNTS as readonly string[]).includes(doll), src = aunt ? asset('auntie') : ''; f = new Figure({ doll, scale: doll === 'kid' ? 0.8 : 1, ...(src && { sprite: { src, ...AUNTIE_SHEET } }) }, this.folk.size * 1.7 + 0.4); f.root.visible = false; this.folk.set(doll, f); this.s.add(f.root); } return f;
+  /** key แยกคนเดินผ่านออกจากลูกค้าที่ใช้โมเดลเดียวกัน */
+  private person(doll: string, key = doll) {
+    let f = this.folk.get(key); if (!f) { const aunt = (AUNTS as readonly string[]).includes(doll), src = aunt ? asset('auntie') : ''; f = new Figure({ doll, scale: doll === 'kid' ? 0.8 : 1, ...(src && { sprite: { src, ...AUNTIE_SHEET } }) }, this.folk.size * 1.7 + 0.4); f.root.visible = false; this.folk.set(key, f); this.s.add(f.root); } return f;
   }
-  private put(doll: string, dt: number, pose: Pose, from?: [number, number]) { const f = this.person(doll); if (!f.root.visible) { f.root.visible = true; f.root.position.set(from?.[0] ?? pose.x, 0, from?.[1] ?? pose.z); f.fresh = true; } f.update(dt, this.t, pose); this.seen.add(doll); return f; }
+  private put(doll: string, dt: number, pose: Pose, from?: [number, number], key = doll) { const f = this.person(doll, key); if (!f.root.visible) { f.root.visible = true; f.root.position.set(from?.[0] ?? pose.x, 0, from?.[1] ?? pose.z); f.fresh = true; } f.update(dt, this.t, pose); this.seen.add(key); return f; }
 
   private frame = (now: number) => { this.raf = requestAnimationFrame(this.frame); const dt = Math.min(0.05, (now - (this.last || now)) / 1000); this.last = now; this.t += dt; this.shake *= Math.exp(-9 * dt); this.smack = Math.max(0, this.smack - dt); this.onFrame?.(dt); this.draw(dt); this.r.render(this.s, this.cam); };
 
   private draw(dt: number) {
-    const { view: v, t } = this; this.seen.clear(); this.coal.color.setHSL(0.055 + Math.sin(t * 5) * 0.008, 1, 0.5 + Math.sin(t * 3.1) * 0.05); const street = v.name === 'start' || v.name === 'result'; this.pots.forEach(p => { p.visible = street; }); this.bench.visible = !street;
-    const sticks = v.name === 'play' ? v.game.slots : this.demo; this.skewers.forEach((k, i) => { const s = sticks[i]; if (s) k.show(s, dt); else { k.root.visible = false; k.id = -1; } }); this.smoke(dt, sticks);
-    if (v.name === 'play') this.drawPlay(dt, v.game); else if (v.name === 'intro') this.drawIntro(dt, v.intro); else this.drawFront(dt, v.name === 'result' ? v.mood : null);
+    const { view: v, t } = this; this.seen.clear(); this.coal.color.setHSL(0.055 + Math.sin(t * 5) * 0.008, 1, 0.5 + Math.sin(t * 3.1) * 0.05); const street = v.name !== 'play'; this.pots.forEach(p => { p.visible = street; }); this.bench.visible = !street;
+    const sticks = v.name === 'play' ? v.game.slots : this.demo; this.skewers.forEach((k, i) => { const s = sticks[i]; if (s) k.show(s, dt, slotX(i, sticks.length), t); else { k.root.visible = false; k.id = -1; } }); this.smoke(dt, sticks);
+    if (v.name === 'play') this.drawPlay(dt, v.game); else { this.dog.visible = this.cat.visible = this.truckCar.visible = false; this.drawFront(dt, v.name === 'result' ? v.mood : null); }
     for (const [id, f] of this.folk) if (!this.seen.has(id)) f.root.visible = false;
   }
 
   private smoke(dt: number, sticks: (Stick | null)[]) {
-    this.puffAt -= dt; const hot = sticks.map((s, i) => ({ s, i })).filter(x => x.s) as { s: Stick; i: number }[];
-    if (this.puffAt <= 0) { this.puffAt = hot.length ? 0.34 / Math.min(3, 1 + hot.length * 0.3) : 0.5; const pick = hot.length ? hot.map(h => ({ ...h, k: Math.random() * (h.s.fat ? 2 : 1) * (Math.max(...h.s.cook) > BURN ? 3 : 1) })).sort((a, b) => b.k - a.k)[0]! : null, p = this.puffs.find(q => q.life >= q.max);
-      if (p) { const burnt = !!pick && Math.max(...pick.s.cook) > BURN; p.life = 0; p.max = 1.5 + Math.random() * 0.7; p.vx = (Math.random() - 0.3) * 0.5; p.size = (pick?.s.fat ? 1.25 : 0.85) * (burnt ? 1.2 : 1); p.s.visible = true; p.s.position.set(pick ? slotX(pick.i) : (Math.random() - 0.5) * 6, 2.95, 0.9 - Math.random() * 0.8); p.s.material.color.set(burnt ? '#2a2526' : '#ffffff'); } }
-    for (const p of this.puffs) { if (p.life >= p.max) { p.s.visible = false; continue; } p.life += dt; const u = Math.min(1, p.life / p.max); p.s.position.y += dt * (1.3 - u * 0.5); p.s.position.x += dt * p.vx; p.s.scale.setScalar(p.size * (0.4 + u * 1.5)); p.s.material.opacity = Math.sin(Math.min(1, u * 1.15 + 0.05) * Math.PI) * (p.s.material.color.r < 0.5 ? 0.72 : 0.42); }
+    this.puffAt -= dt; const hot = sticks.map((s, i) => ({ s, i })).filter(x => x.s) as { s: Stick; i: number }[], loud = (s: Stick) => ({ raw: 0.6, good: 1.4, warn: 7, burnt: 3 })[heatOf(s)] * (s.kind === 'fat' ? 1.6 : 1);
+    if (this.puffAt <= 0) { const warn = hot.some(h => heatOf(h.s) === 'warn'); this.puffAt = warn ? 0.08 : hot.length ? 0.34 / Math.min(3, 1 + hot.length * 0.3) : 0.5; const pick = hot.length ? hot.map(h => ({ ...h, k: Math.random() * loud(h.s) })).sort((a, b) => b.k - a.k)[0]! : null, p = this.puffs.find(q => q.life >= q.max);
+      if (p) { const heat = pick ? heatOf(pick.s) : 'raw', dark = heat === 'warn' || heat === 'burnt'; p.life = 0; p.max = 1.3 + Math.random() * 0.7; p.vx = (Math.random() - 0.3) * 0.5; p.size = (pick?.s.kind === 'fat' ? 1.15 : 0.8) * (dark ? 1.1 : 1); p.s.visible = true; p.s.position.set(pick ? slotX(pick.i, sticks.length) : (Math.random() - 0.5) * 6, 2.95, 0.9 - Math.random() * 0.8); p.s.material.color.set(dark ? '#1c1819' : '#ffffff'); } }
+    for (const p of this.puffs) { if (p.life >= p.max) { p.s.visible = false; continue; } p.life += dt; const u = Math.min(1, p.life / p.max); p.s.position.y += dt * (1.3 - u * 0.5); p.s.position.x += dt * p.vx; p.s.scale.setScalar(p.size * (0.4 + u * 1.5)); p.s.material.opacity = Math.sin(Math.min(1, u * 1.15 + 0.05) * Math.PI) * (p.s.material.color.r < 0.5 ? 0.66 : 0.36); }
   }
 
   private drawPlay(dt: number, g: Game) {
-    const { t } = this, k = g.cutter, inFront = !!k && k.state === 'front', cam = V(0, 6, 8);
-    g.queue.forEach((c, i) => { const mad = i ? 0 : 1 - c.wait / c.max, x = i ? -0.5 - i * 1.45 : k ? -1.25 : 0, z = i ? -2.1 - i * 0.75 : k ? -1.9 : -1.25;
-      this.put(c.doll, dt, { x, z, speed: 5, look: k ? V(1, 3.5, -1) : i ? V(0, 3, 0) : cam, mood: i ? 0.2 : k ? 1 : mad > 0.6 ? 1 : mad * 1.2 - 0.3, open: mad > 0.6 ? 0.5 + Math.sin(t * 9) * 0.4 : 0.1, shake: mad > 0.6 ? 0.6 : 0, hands: i || mad <= 0.6 ? undefined : [0, 2.6, 0.9] }, [-9, -4.5]); });
-    this.gone = this.gone.filter(o => o.t < 2.2 && !g.queue.some(c => c.doll === o.doll)); for (const o of this.gone) { o.t += dt; const stay = o.t < 0.95; this.put(o.doll, dt, { x: stay ? 1.75 : 9, z: stay ? -1.5 : -2.4, speed: stay ? 7 : 1.7, turn: stay ? 0 : 1.2, look: stay ? cam : V(12, 3, -2), open: o.happy ? 0.7 : 0.9, mood: o.happy ? -0.4 : 1, wave: o.happy && stay, shake: o.happy ? 0 : 0.8 }); }
-    const id = AUNTS[this.aunt]!; if (k) this.put(id, dt, { x: inFront ? 0.45 : 1.6, z: inFront ? -1.0 : -1.3, speed: inFront ? 9 : 4.5, turn: inFront ? 0 : -1, lean: inFront ? 0.25 : 0.12, look: V(0.4, 2.6, 2), mood: 0.9, open: 0.4 + Math.sin(t * 11) * 0.35, hands: inFront ? [0, 2.9 + Math.sin(t * 7) * 0.2, 1.35] : undefined }, [7.5, -1.2]);
+    this.sign.visible = false;
+    const { t } = this, k = g.cutter, inFront = !!k && k.state === 'front', cam = V(0, 6, 8), n = g.cards.length, at = (i: number) => (i - (n - 1) / 2) * 2;
+    g.cards.forEach((c, i) => { const mad = 1 - c.wait / c.max, on = i === g.sel, mood = k ? 1 : mad > 0.65 ? 1 : mad - 0.3;
+      this.put(c.doll, dt, { x: at(i), z: on ? -1.15 : -1.5, speed: 4, look: k ? V(1, 3.5, -1) : cam, mood, open: mad > 0.65 ? 0.5 + Math.sin(t * 9 + i) * 0.4 : 0.1, shake: mad > 0.65 ? 0.6 : 0, lean: on ? 0.12 : 0, hands: on && !k ? [0, 2.55, 0.95] : undefined }, [i < n / 2 ? -9 : 9, -4.5]); });
+    this.gone = this.gone.filter(o => o.t < 1.8 && !g.cards.some(c => c.doll === o.doll)); for (const o of this.gone) { o.t += dt; const stay = o.t < 0.45, x = at(o.x); this.put(o.doll, dt, { x: stay ? x : 10, z: stay ? -1.6 : -3, speed: stay ? 7 : 1.5, turn: stay ? 0 : 1.2, look: stay ? cam : V(12, 3, -2), open: o.happy ? 0.7 : 0.9, mood: o.happy ? -0.4 : 1, wave: o.happy && stay, shake: o.happy ? 0 : 0.8 }); }
+    const id = AUNTS[this.aunt]!; if (k) this.put(id, dt, { x: inFront ? 1 : 2.4, z: inFront ? -0.95 : -1.3, speed: inFront ? 9 : 4.5, turn: inFront ? 0 : -1, lean: inFront ? 0.25 : 0.12, look: V(0.4, 2.6, 2), mood: 0.9, open: 0.4 + Math.sin(t * 11) * 0.35, hands: inFront ? [0, 2.9 + Math.sin(t * 7) * 0.2, 1.35] : undefined }, [7.5, -1.2]);
     else if (this.auntGone) { const a = this.auntGone; a.t += dt; if (a.t > 1.1) this.auntGone = null; else this.put(id, dt, a.loot ? { x: 9, z: -2.6, speed: 2.4, turn: 1.3, look: V(12, 3, -2), wave: true, open: 1, mood: -0.4 } : { x: 9.5, z: -2.2, y: Math.sin(Math.min(1, a.t / 0.9) * Math.PI) * 1.4, speed: 3.6, roll: -1.1, dizzy: 1, open: 1, mood: -1, wave: true }); }
+    this.street3d(dt, g);
     this.playCam(1, 1);
   }
-  /** มุมแม่ค้า ก้มมองเตา k: 0 = ถอยไกลตอนฉากเปิด */
-  private playCam(k: number, look: number) { const b = this.box, wide = (b.right - b.left) / (b.bottom - b.top) > 1.15; this.aim(V(0, 3.75 + (1 - k) * 0.4, 0.4 - (1 - k) * 2.2), V((1 - k) * -3.5, 9.4 - (1 - k) * 1.5, 11.2 + (1 - k) * 2), (wide ? 4.2 : 3.62) + (1 - k) * 1.9, (wide ? (this.h > 520 ? 3.65 : 3.1) : 3.3) * look); }
-
-  private drawIntro(dt: number, o: Intro) {
-    const { t } = this, hit = o.hit >= 0, cut = o.t > 1.5, after = hit ? o.t - o.hit : 0, line = ['office', 'nurse', 'uni', 'mom', 'engineer'];
-    line.forEach((d, i) => { const shoved = cut && !hit; this.put(d, dt, { x: i ? -0.5 - i * 1.45 : shoved ? -1.3 : 0, z: i ? -2.1 - i * 0.6 : shoved ? -2 : -1.25, speed: 7, look: cut && !hit ? V(1, 3.5, -1) : hit ? V(5, 3, -2) : V(0, 4, 8), mood: shoved ? 1 : 0, open: shoved ? 0.9 : hit ? 0.8 : 0.1, wave: hit && i % 2 === 0, hands: !hit && i % 2 ? [0, 2.4, 0.9] : undefined }); });
-    const id = AUNTS[0]; this.aunt = 0; if (cut && !hit) this.put(id, dt, { x: 0.5, z: -1, speed: 7, lean: 0.25, look: V(0.4, 3, 6), mood: 0.9, open: 0.5 + Math.sin(t * 11) * 0.4, hands: [0, 3 + Math.sin(t * 8) * 0.25, 1.35] }, [7.5, -1.2]); else if (hit && after < 1.2) this.put(id, dt, { x: 9.5, z: -2.2, y: Math.sin(Math.min(1, after / 0.9) * Math.PI) * 1.5, speed: 3.4, roll: -1.1, dizzy: 1, open: 1, mood: -1, wave: true });
-    const k = THREE.MathUtils.smoothstep(o.t, 0.2, 3.4); this.playCam(k, 1);
+  /** ชีวิตหลังร้าน: คนเดินผ่าน รถพุ่มพวง พระ หมา แมว */
+  private street3d(dt: number, g: Game) {
+    const { t } = this;
+    // คนเดินไปมาบนฟุตบาทหลังลูกค้า สลับทิศ สลับจังหวะ
+    [0, 1].forEach(i => { const lap = t * (i ? 0.085 : 0.06) + i * 0.55, u = lap % 1, dir = i ? -1 : 1; this.put(WALKERS[(Math.floor(lap) * 2 + i) % WALKERS.length]!, dt, { x: dir * (u * 22 - 11), z: -4.4 - i * 1.4, speed: 30, turn: dir * Math.PI / 2, look: V(dir * 20, 3, -5) }, undefined, 'walk' + i); });
+    if (this.truckAt >= 0) { this.truckAt += dt; this.truckCar.position.set(-13 + this.truckAt * 3.4, Math.abs(Math.sin(t * 13)) * 0.04, -7.6); if (this.truckCar.position.x > 13) this.truckAt = -1; }
+    this.truckCar.visible = this.truckAt >= 0;
+    const who = g.guest?.kind ?? null; if (who) { if (who !== this.guestLast) this.guestOut = 0; this.guestLast = who; this.guestOut = 0; } else this.guestOut += dt;
+    const show = who ?? (this.guestOut < 1.6 ? this.guestLast : null), leave = !who;
+    if (show === 'monk') this.put('monk', dt, { x: leave ? -10 : 3.05, z: leave ? -2.4 : -1.2, speed: leave ? 1.1 : 2.2, turn: leave ? -Math.PI / 2 : -0.25, look: leave ? V(-12, 3, -2) : V(1, 3, 8) }, [9, -1.6]);
+    const pet = (o: THREE.Group & { tail?: THREE.Object3D; head?: THREE.Object3D }, on: boolean, x: number, y: number, z: number, from: number) => { if (!on) { o.visible = false; return; } if (!o.visible) { o.visible = true; o.position.set(from, y, z); } o.position.x += ((leave ? from * 2 : x) - o.position.x) * (1 - Math.exp(-(leave ? 1.6 : 4) * dt)); o.position.y = y + Math.abs(Math.sin(t * 4)) * 0.03; o.position.z = z; };
+    pet(this.dog, show === 'dog', -2.95, 2.25, -0.3, -7); if (this.dog.visible && this.dog.tail) this.dog.tail.rotation.x = Math.sin(t * 16) * 0.7;
+    pet(this.cat, show === 'cat', 2.85, 2.6, -0.4, 6); if (this.cat.visible && this.cat.head) this.cat.head.rotation.z = Math.sin(t * 2.2) * 0.16;
   }
+  /** มุมแม่ค้า ก้มมองเตา k: 0 = ถอยไกลตอนฉากเปิด */
+  private playCam(k: number, look: number) { const b = this.box, wide = (b.right - b.left) / (b.bottom - b.top) > 1.15; /* เล่นจริงก้มเข้าหาเตา จอแนวนอนเตี้ยๆ เล็งที่ตัวเตาเลย */ if (this.view.name === 'play') { const low = wide && this.h <= 520; this.aim(V(0, low ? 2.85 : 3.05, low ? 0.9 : 0.6), V(0, 11.4, 10.6), 3.5, low ? 1.7 : wide ? 2.75 : 2.5); return; } this.aim(V(0, 3.75 + (1 - k) * 0.4, 0.4 - (1 - k) * 2.2), V((1 - k) * -3.5, 9.4 - (1 - k) * 1.5, 11.2 + (1 - k) * 2), (wide ? 4.2 : 3.62) + (1 - k) * 1.9, (wide ? (this.h > 520 ? 3.65 : 3.1) : 3.3) * look); }
 
   /** มุมหน้าร้านจากฝั่งถนน */
   private drawFront(dt: number, mood: Mood | null) {
+    this.sign.visible = true;
     const { t } = this, PI = Math.PI, cam = V(0, 4, -16), swing = Math.sin(t * 2.6);
     const face: Record<Mood, Partial<Pose>> = { proud: { open: 1, mood: 0.2, one: [1, 1.1, 4.9 + swing * 0.12, 0.5] }, happy: { open: 0.7, mood: -0.1, one: [1, 1.05, 4.6 + swing * 0.12, 0.5] }, meh: { open: 0.1, mood: 0.6, one: [1, 0.95, 3.4, 0.7] }, cry: { open: 1, mood: -1, shake: 0.5, one: [1, 0.95, 3.4, 0.7] } };
     const me = this.put('seller', dt, { x: 0, z: 3.4, y: 0.45, turn: PI, look: cam, ...face[mood ?? 'happy'] }); { const h = me.arms?.[1]?.hand ?? me.arms?.[0]?.hand; if (h) { const p = h.getWorldPosition(new THREE.Vector3()); me.root.worldToLocal(p); this.spatula.position.set(p.x, p.y + 0.15, p.z + 0.05); this.spatula.rotation.z = -0.25 + swing * 0.12; } }
@@ -209,4 +247,5 @@ export class StallScene {
   }
   dispose() { cancelAnimationFrame(this.raf); this.ro.disconnect(); this.r.dispose(); this.r.domElement.remove(); }
 }
-const slotX = (i: number) => (i - (SLOTS - 1) / 2) * 1.05;
+/** เตา 4 ช่องวางห่างกว่า ช่องใหญ่แตะง่าย */
+const slotGap = (n: number) => (n > 4 ? 1.05 : 1.5), slotX = (i: number, n: number) => (i - (n - 1) / 2) * slotGap(n);

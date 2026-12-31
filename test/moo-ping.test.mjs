@@ -208,3 +208,11 @@ test('ใส่บาตรได้บุญหนุน: ออเดอร์
   assert.equal(sell(g).bless, 0);
   g.guest = { kind: 'dog', t: 0 }; g.tray = [stick('lean', 'good', false)]; g.treat(); assert.equal(sell(g).bless, 0);
 });
+
+test('คำแซวตอนแบ่งหมู: ทุกแขกมีหลายประโยค สั้นพออ่านบนมือถือ และไม่ออกซ้ำติดกัน', async () => {
+  const { TREAT_LINES, treatLine } = await import('../apps/moo-ping/src/data/gameData.ts');
+  for (const kind of ['monk', 'dog', 'cat']) {
+    const list = TREAT_LINES[kind]; assert.ok(list.length >= 6, kind); for (const [who, text] of list) assert.ok(who && text.length <= 34, text);
+    let prev; const rng = () => 0; for (let i = 0; i < 4; i++) { const l = treatLine(kind, rng); assert.notEqual(l, prev); prev = l; }
+  }
+});

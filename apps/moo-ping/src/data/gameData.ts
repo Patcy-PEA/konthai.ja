@@ -42,11 +42,33 @@ export const GOAL = 300;
 /** แขกขาจร มาทีละราย: มาครั้งแรกเมื่อเล่นไปกี่วิ เว้นกี่วิ และรออยู่นานแค่ไหน */
 export const GUESTS = { order: ['monk', 'dog', 'cat'] as const, first: 9, gap: [10, 14] as [number, number], stay: 7 };
 export type GuestKind = (typeof GUESTS.order)[number];
-export const GUEST_TEXT: Record<GuestKind, { come: string; button: string; thanks: string; left: string }> = {
-  monk: { come: 'พระบิณฑบาตเดินผ่าน', button: '🙏 ใส่บาตร', thanks: 'สาธุ ใจเย็นลงเยอะ', left: '' },
-  dog: { come: 'หมาจรมานั่งมองตาละห้อย', button: '🐕 ให้หมาชิม', thanks: 'หมากระดิกหางให้ห้าดาว', left: 'หมาน้อยใจ เดินคอตกไปแล้ว' },
-  cat: { come: 'แมวจรย่องมาข้างเตา', button: '🐈 ให้แมวชิม', thanks: 'แมวรับไปแบบไม่ขอบคุณ', left: 'แมวจัดให้ตัวเองแล้ว!' },
+export const GUEST_TEXT: Record<GuestKind, { come: string; button: string; left: string }> = {
+  monk: { come: 'พระบิณฑบาตเดินผ่าน', button: '🙏 ใส่บาตร', left: '' },
+  dog: { come: 'หมาจรมานั่งมองตาละห้อย', button: '🐕 ให้หมาชิม', left: 'หมาน้อยใจ เดินคอตกไปแล้ว' },
+  cat: { come: 'แมวจรย่องมาข้างเตา', button: '🐈 ให้แมวชิม', left: 'แมวจัดให้ตัวเองแล้ว!' },
 };
+
+/** คำแซวตอนแบ่งหมู [คนพูด, ประโยค] หลายประโยคยกมาจากเกมอื่นของเรา แซวคนขายกับคนแถวนั้น ไม่แซวพระ */
+export const TREAT_LINES: Record<GuestKind, [string, string][]> = {
+  monk: [
+    ['ป้า', 'ใจบุญมาก หมูหายไปหนึ่งไม้'], ['ป้า', 'บุญก็อยากได้ คิวก็อยากแซง'], ['ลุงข้างบ้าน', 'คนดีศรีปากซอย'], ['พี่วิน', 'ทำถึง! สายบุญตัวตึง'],
+    ['น้องมหาลัย', 'ออร่าบุญจับ จึ้งมาก'], ['พี่ออฟฟิศ', 'คนน่ารักให้เทอเลย'], ['ยูทูบเบอร์', 'ขอถ่ายลงสตอรี่แป๊บ'], ['คุณแม่', 'ใจดีจัง 🥹'],
+  ],
+  dog: [
+    ['น้องหนู', 'น้อนนนน'], ['ลุงข้างบ้าน', 'อ้วนกว่าลุงอีก'], ['คุณแม่', 'ใครเลี้ยงลูกเนี่ย'], ['ยูทูบเบอร์', 'ขอถ่ายลงสตอรี่แป๊บ'],
+    ['ป้า', 'หมาได้กินก่อนป้าอีก!'], ['พี่วิน', 'ทาสหมาปากซอย'],
+  ],
+  cat: [
+    ['แมว', 'รับไปแบบไม่ขอบคุณ'], ['ป้า', 'แมวแซงคิวได้ ป้าแซงไม่ได้?'], ['น้องมหาลัย', 'ทาสแมวขั้นเสียงาน'], ['คุณยาย', 'สามมื้อแล้วนะตัวนี้'],
+    ['พี่ออฟฟิศ', 'นั่นเจ้าของร้านตัวจริง'], ['เชฟคู่แข่ง', 'ลูกค้าประจำที่ไม่เคยจ่าย'],
+  ],
+};
+const lastLine: Partial<Record<GuestKind, number>> = {};
+export function treatLine(kind: GuestKind, rng: () => number = Math.random): [string, string] {
+  const list = TREAT_LINES[kind], prev = lastLine[kind];
+  let i = Math.floor(rng() * (prev === undefined ? list.length : list.length - 1)); if (prev !== undefined && i >= prev) i++;
+  return list[lastLine[kind] = i]!;
+}
 
 export const PAUSE_NOTE = 'เตาหรี่ไฟไว้ให้แล้ว';
 

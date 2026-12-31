@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { MuteButton } from '@seat/components/Corner.tsx';
 import { PauseDialog } from '@seat/components/PauseDialog.tsx';
-import { PRICE, DENY, GUEST_TEXT, GUESTS, HECKLES, LINES, NAMES, PAUSE_NOTE, STAGES, TRAY, TRUCK, WARN, GOAL, type GuestKind, type Kind, type LineKey, type Stats } from '../data/gameData.ts';
+import { treatLine, PRICE, DENY, GUEST_TEXT, GUESTS, HECKLES, LINES, NAMES, PAUSE_NOTE, STAGES, TRAY, TRUCK, WARN, GOAL, type GuestKind, type Kind, type LineKey, type Stats } from '../data/gameData.ts';
 import { complete, createGame, heatOf, porked, type GameEvent, type Heat, type Topping } from '../game/engine.ts';
 import { bagUrl } from '../utils/porkArt.ts';
 import type { StallScene } from '../scene/stall.ts';
@@ -103,7 +103,7 @@ export function GameBoard({ scene, practice = false, taught = false, onEnd, onPr
         case 'whiff': sfx.whiff(); say('me', 'whiff'); break;
         case 'steal': scene.auntOff(true); sfx.bong(); shake(0.7); say('auntie', 'steal', 'bad', e.n ? `คว้าไป ${e.n} ไม้ · ` : ''); break;
         case 'guest': banner('', GUEST_TEXT[e.kind].come); if (e.kind === 'monk') sfx.temple(); else if (e.kind === 'dog') sfx.woof(); else sfx.meow(); break;
-        case 'treat': sfx.pling(); if (e.kind === 'dog') sfx.woof(); if (e.kind === 'cat') sfx.meow(); if (e.kind === 'monk') sfx.temple(); banner('', `${GUEST_TEXT[e.kind].thanks}${e.money ? ` +${e.money}฿` : ''}${e.kind === 'monk' ? ` ออเดอร์หน้า +${PRICE.bless}฿` : ''}`, 'good'); break;
+        case 'treat': sfx.pling(); if (e.kind === 'dog') sfx.woof(); if (e.kind === 'cat') sfx.meow(); if (e.kind === 'monk') sfx.temple(); const [who, text] = treatLine(e.kind); banner(who, `${text}${e.money ? ` +${e.money}฿` : ` · ออเดอร์หน้า +${PRICE.bless}฿`}`, 'good'); break;
         case 'guestLeft': { const text = e.kind === 'cat' && !e.swiped ? 'แมวเชิดใส่แล้วเดินจากไป' : GUEST_TEXT[e.kind].left; if (text) banner('', text); break; }
         case 'end':
           sizzle(0); bgm(false);

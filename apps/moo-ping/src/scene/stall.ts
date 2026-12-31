@@ -3,13 +3,16 @@
 import * as THREE from 'three';
 import { LOOK, mat, makeCat, makeDog, CAT_COATS } from '@dolls';
 import { Figure, G, PANTS, part, type Pose } from '@seat/scene/figure.ts';
-import { ASSETS, AUNTIE_SHEET, WARN, asset, type GuestKind, type Title } from '../data/gameData.ts';
+import { ASSETS, INTRO, introBeat, AUNTIE_SHEET, WARN, asset, type GuestKind, type Title } from '../data/gameData.ts';
+import { BAG, drawBag } from '../utils/porkArt.ts';
 import { heatOf, type Game, type Stick } from '../game/engine.ts';
 import { SIGN, drawSign, fonts } from '../utils/sign.ts';
 
 const { cube, ball, cyl } = G, V = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z);
 export type Mood = Title['mood'];
-type View = { name: 'start' } | { name: 'play'; game: Game } | { name: 'result'; mood: Mood };
+/** เวลาของคลิปเปิดร้าน: t = วินาที, hit = วินาทีที่ตบป้า (-1 = ยัง) */
+export interface Film { t: number; hit: number; calm: boolean }
+type View = { name: 'start' } | { name: 'intro'; film: Film } | { name: 'play'; game: Game } | { name: 'result'; mood: Mood };
 
 // แม่ค้าของเรา: มวยผม ผ้าโพกแดง เสื้อม่วง ผ้ากันเปื้อนเขียว กระเป๋าคาดเงินทอน
 PANTS.seller = '#3b4a63';
@@ -89,6 +92,7 @@ export class StallScene {
   private folk = new Map<string, Figure>(); private seen = new Set<string>(); private gone: Gone[] = []; private skewers: Skewer[];
   /** ป้ายกับเสาในฉาก ซ่อนตอนเล่น จะได้ไม่ซ้ำกับป้ายบนจอและเหลือที่ให้เตา */
   private sign = new THREE.Group();
+  private props = new THREE.Group(); private bag?: THREE.Mesh<THREE.PlaneGeometry, THREE.MeshBasicMaterial>; private bagArt: THREE.CanvasTexture[] = []; private stream?: THREE.Mesh; private ladle = new THREE.Group(); private beat = -1; private struck = false;
   private cutDoll = ''; private dog = makeDog(2); private cat = makeCat(CAT_COATS[0]); private truckCar = new THREE.Group(); private truckAt = -1; private guestLast: GuestKind | null = null; private guestOut = 9; private puffs: Puff[] = []; private puffAt = 0; private coal: THREE.MeshBasicMaterial; private spatula = new THREE.Group(); private aunt = 0; private auntGone: { t: number; loot: boolean } | null = null; private smack = 0; private demo: Stick[];
 
   constructor(host: HTMLElement) {
@@ -97,7 +101,7 @@ export class StallScene {
     S.add(new THREE.HemisphereLight('#fff4e0', '#a08468', 2.1)); const sun = new THREE.DirectionalLight('#ffe0ac', 2.3); sun.position.set(-7, 11, 1.5); sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048); sun.shadow.normalBias = 0.03; Object.assign(sun.shadow.camera, { left: -10, right: 10, top: 10, bottom: -8, far: 32 }); S.add(sun);
     this.street(); this.soi(); this.coal = this.cart();
     this.skewers = Array.from({ length: 6 }, (_, i) => { const k = new Skewer(i); k.root.position.set(slotX(i, 6), 2.78, 1.1); S.add(k.root); return k; });
-    this.dog.scale.setScalar(0.85); this.cat.scale.setScalar(0.95); [this.dog, this.cat].forEach(o => { o.visible = false; S.add(o); }); this.truck3d();
+    this.dog.scale.setScalar(0.85); this.cat.scale.setScalar(0.95); [this.dog, this.cat].forEach(o => { o.visible = false; S.add(o); }); this.truck3d(); this.introProps();
     this.demo = [1.1, 1.4, 1.2, 0.5, 1.6, 1.3].map((c, i) => ({ id: 900 + i, kind: i % 2 ? 'fat' : 'lean', t: c * 4, raw: 4, gold: 6 }));
     // ตะหลิวในมือแม่ค้า
     part(this.spatula, cyl, '#7a4520', [0, 0, 0], [0.07, 0.7, 0.07]); part(this.spatula, cyl, '#c9d0d6', [0, 0.75, 0], [0.04, 0.9, 0.04]); part(this.spatula, cube, mat('#d5dbe0', { metalness: 0.5, roughness: 0.3 }), [0, 1.4, 0], [0.55, 0.62, 0.05]); this.person('seller').root.add(this.spatula);
@@ -200,7 +204,7 @@ export class StallScene {
   private draw(dt: number) {
     const { view: v, t } = this; this.seen.clear(); this.coal.color.setHSL(0.055 + Math.sin(t * 5) * 0.008, 1, 0.5 + Math.sin(t * 3.1) * 0.05); const street = v.name !== 'play'; this.pots.forEach(p => { p.visible = street; }); this.bench.visible = !street;
     const sticks = v.name === 'play' ? v.game.slots : this.demo; this.skewers.forEach((k, i) => { const s = sticks[i]; if (s) k.show(s, dt, slotX(i, sticks.length), t); else { k.root.visible = false; k.id = -1; } }); this.smoke(dt, sticks);
-    if (v.name === 'play') this.drawPlay(dt, v.game); else { this.dog.visible = this.cat.visible = this.truckCar.visible = false; this.drawFront(dt, v.name === 'result' ? v.mood : null); }
+    this.props.visible = false; if (v.name === 'play') this.drawPlay(dt, v.game); else if (v.name === 'intro') { this.dog.visible = this.cat.visible = this.truckCar.visible = false; this.drawIntro(dt, v.film); } else { this.dog.visible = this.cat.visible = this.truckCar.visible = false; this.drawFront(dt, v.name === 'result' ? v.mood : null); }
     for (const [id, f] of this.folk) if (!this.seen.has(id)) f.root.visible = false;
   }
 
@@ -246,9 +250,50 @@ export class StallScene {
     this.sign.visible = true;
     const { t } = this, PI = Math.PI, cam = V(0, 4, -16), swing = Math.sin(t * 2.6);
     const face: Record<Mood, Partial<Pose>> = { proud: { open: 1, mood: 0.2, one: [1, 1.1, 4.9 + swing * 0.12, 0.5] }, happy: { open: 0.7, mood: -0.1, one: [1, 1.05, 4.6 + swing * 0.12, 0.5] }, meh: { open: 0.1, mood: 0.6, one: [1, 0.95, 3.4, 0.7] }, cry: { open: 1, mood: -1, shake: 0.5, one: [1, 0.95, 3.4, 0.7] } };
-    const me = this.put('seller', dt, { x: 0, z: 3.4, y: 0.45, turn: PI, look: cam, ...face[mood ?? 'happy'] }); { const h = me.arms?.[1]?.hand ?? me.arms?.[0]?.hand; if (h) { const p = h.getWorldPosition(new THREE.Vector3()); me.root.worldToLocal(p); this.spatula.position.set(p.x, p.y + 0.15, p.z + 0.05); this.spatula.rotation.z = -0.25 + swing * 0.12; } }
+    const me = this.put('seller', dt, { x: 0, z: 3.4, y: 0.45, turn: PI, look: cam, ...face[mood ?? 'happy'] }); this.holdSpatula(me, -0.25 + swing * 0.12);
     if (!mood) { this.put('auntie', dt, { x: -2.55, z: -2.3, turn: PI - 0.5, look: cam, mood: 0.9, open: 0.3 + Math.max(0, Math.sin(t * 5)) * 0.5, lean: 0.12, hands: [0, 3 + swing * 0.15, 1.2] }); this.put('office', dt, { x: 2.75, z: -2.1, turn: PI + 0.35, look: V(-2.6, 3, -2.3), mood: 1, open: 0.7, shake: 0.4, hands: [0, 3.3, 0.7] }); }
     if (mood) this.aim(V(0, 4.9, 0), V(0, 5, -17), 3.9, 2.75); else this.aim(V(0, 3.75, 0), V(0, 4.6, -18), 3.95, 3.75);
+  }
+
+  private holdSpatula(me: Figure, tilt: number) {
+    const h = me.arms?.[1]?.hand ?? me.arms?.[0]?.hand; if (!h) return; const p = h.getWorldPosition(new THREE.Vector3()); me.root.worldToLocal(p); this.spatula.position.set(p.x, p.y + 0.15, p.z + 0.05); this.spatula.rotation.z = tilt;
+  }
+  /** ถุงใส กระบวย และสายน้ำราด ใช้เฉพาะในคลิปเปิดร้าน */
+  private introProps() {
+    const sticks = [{ kind: 'fat', heat: 'good' }, { kind: 'lean', heat: 'good' }, { kind: 'fat', heat: 'good' }] as const;
+    this.bagArt = [false, true].map(sauce => canvasTex(BAG.w * 3, BAG.h * 3, c => { c.clearRect(0, 0, BAG.w * 3, BAG.h * 3); c.save(); c.scale(3, 3); drawBag(c, { sticks: [...sticks], rice: 1, jaew: false, sauce }); c.restore(); }));
+    this.bag = new THREE.Mesh(new THREE.PlaneGeometry(1.6, 2), new THREE.MeshBasicMaterial({ map: this.bagArt[0]!, transparent: true, alphaTest: 0.05, side: THREE.DoubleSide, toneMapped: false })); this.bag.rotation.y = Math.PI;
+    const steel = mat('#d5dbe0', { metalness: 0.5, roughness: 0.3 }); part(this.ladle, new THREE.SphereGeometry(0.34, 20, 10, 0, Math.PI * 2, Math.PI / 2, Math.PI / 2), steel, [0, 0, 0]); part(this.ladle, cyl, steel, [-0.7, 0.18, 0], [0.05, 1.1, 0.05], [0, 0, Math.PI / 2 - 0.3]); part(this.ladle, cyl, '#a8480c', [0, -0.02, 0], [0.31, 0.04, 0.31]);
+    this.stream = part(this.props, cyl, new THREE.MeshStandardMaterial({ color: '#b4500d', roughness: 0.2 }), [0, 0, 0], [0.09, 1, 0.09]); this.props.add(this.bag, this.ladle); this.props.visible = false; this.s.add(this.props);
+  }
+  /** คลิปเปิดร้านด้วยตัวละครในเกม: ย่าง ราดส่งถุง ป้ามหาภัยบุก แล้วประจันหน้ากันหน้าเตา */
+  private drawIntro(dt: number, film: Film) {
+    const PI = Math.PI, { t } = this, beat = introBeat(film.t), u = film.t - INTRO.at[beat]!, hit = film.hit < 0 ? -1 : film.t - film.hit, front = V(0, 4, -16);
+    if (beat !== this.beat) { this.beat = beat; if (beat === 2) this.shake = 1; } if (hit >= 0 && !this.struck) this.shake = 1.4; this.struck = hit >= 0;
+    if (film.calm) this.shake = 0; // ลดการเคลื่อนไหว: ไม่สั่น ไม่เลื่อนกล้อง
+    this.sign.visible = beat >= 2; /* สองช่วงแรกซ่อนป้าย ไม่ให้บังเตากับถุง */ this.props.visible = beat === 1;
+    const said = hit < 0 ? INTRO.duel.reduce<(typeof INTRO.duel)[number] | null>((a, l) => (film.t >= l.at ? l : a), null) : null, talk = (who: boolean) => (said && said.aunt === who && film.t - said.at < 0.9 ? 0.5 + Math.sin(t * 17) * 0.5 : 0.05);
+    if (beat < 2) { // แม่ค้าหลังเตา ลูกค้ายืนรอหน้าร้าน
+      const give = THREE.MathUtils.smoothstep(beat === 1 ? u : 0, 1, 1.7);
+      const me = this.put('seller', dt, { x: beat === 1 ? 0.6 : 0, z: 3.4, y: 0.45, turn: PI, look: front, mood: -0.3, open: 0.5, hands: beat === 1 ? [0, 2.9, 1.3] : [0.2, 2.8 + Math.sin(t * 6) * 0.15, 1.1] }); this.holdSpatula(me, -0.3);
+      this.put('office', dt, { x: 2.3, z: -1.7, turn: -1.25, look: V(0, 4, 2), mood: -0.2, open: 0.2 + give * 0.6, hands: give > 0.6 ? [0, 2.9, 1.2] : undefined });
+      if (beat === 1) {
+        const pouring = u > 0.15 && u < 1; this.bag!.material.map = this.bagArt[u > 0.55 ? 1 : 0]!; this.bag!.position.set(-0.9 + give * 2.5, 3.4 - give * 0.2, -0.9 - give * 0.5);
+        this.ladle.visible = u < 1.1; this.ladle.position.set(-1.1, 5.3, -0.9); this.ladle.rotation.z = -THREE.MathUtils.smoothstep(u, 0, 0.3) * 0.9; this.stream!.visible = pouring; this.stream!.position.set(-0.9, 4.6, -0.92); this.stream!.scale.set(0.09 + Math.sin(t * 30) * 0.015, 1.4, 0.09);
+      }
+      const d = film.calm ? 0.8 : u;
+      if (beat === 0) this.aim(V(0, 3.1, 1.4), V(2 - d * 0.5, 7.2, -5.5 + d * 0.5), 2.9 - d * 0.25, 2.5 - d * 0.2); else this.aim(V(0.5, 3.9, -0.6), V(0, 5, -15), 2.7, 2.4);
+      return;
+    }
+    // ป้าบุกจากขวาจอ ชนลูกค้ากระเด็น แม่ค้าออกมาขวางหน้าร้าน
+    const rush = beat === 2 ? THREE.MathUtils.smoothstep(u, 0, 0.8) : 1, gone = beat === 2 ? u : 9;
+    if (gone < 1.2) this.put('office', dt, { x: 0.4 + gone * 6, z: -1.9, speed: 14, roll: -Math.min(1.2, gone * 1.6), dizzy: 1, open: 1, mood: -1, wave: true, turn: -0.4 });
+    const fly = hit < 0 ? 0 : hit, aunt = this.put('bully', dt, { x: -7 + rush * 5.5 - fly * 7, y: fly ? Math.sin(Math.min(1, fly / 0.9) * PI) * 2.4 : 0, z: -1.9, speed: 16, turn: fly ? fly * 9 : PI / 2 + 0.55, roll: fly ? fly * 2.6 : 0, lean: fly ? 0 : 0.3, look: V(1.5, 4.2, -2.4), mood: 0.9, open: fly ? 1 : beat === 2 ? 0.8 : talk(true), dizzy: fly ? 1 : 0, shake: talk(true) > 0.1 ? 0.35 : 0, hands: fly ? undefined : [0, 3, 1.15] }, [-7, -1.9]);
+    const me = this.put('seller', dt, { x: 1.5 - (hit >= 0 && hit < 0.25 ? 0.7 : 0), z: -1.9, speed: 12, turn: -PI / 2 - 0.55, look: V(aunt.root.position.x, 4.2, -2.4), lean: hit >= 0 ? 0.35 : beat === 3 ? 0.26 : 0, mood: 0.9, open: hit >= 0 ? 0.9 : talk(false), wave: hit >= 0, hands: beat === 3 && hit < 0 ? [0.3, 3.3, 1] : undefined }, [3.6, 1.5]);
+    this.holdSpatula(me, hit >= 0 ? -1.6 + Math.min(1, hit * 5) * 2.4 : -0.5 + Math.sin(t * 9) * 0.06);
+    const close = beat !== 3 ? 0 : hit < 0 ? THREE.MathUtils.smoothstep(u, 0, 0.5) : 0.5, to = said ? (said.aunt ? -0.35 : 0.35) : 0;
+    const mid = this.w > this.h ? 2.9 : 3.3; // จอแนวนอนเตี้ย เล็งที่หน้าคน จอตั้งเห็นทั้งตัว
+    this.aim(V(to * close, mid, -1.9), V(to * close * 2, mid - 0.1, -13), 3 - close * 0.55, 2.7 - close * 0.5);
   }
 
   /** ภาพหน้าร้านสำหรับใบสรุป */

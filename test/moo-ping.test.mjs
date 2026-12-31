@@ -232,3 +232,11 @@ test('ด่าน 5 ป้าปลอมตัวเป็นไรเดอ�
   for (const i of [0, 1, 2, 3]) { const e = open(i); e.nextCut = 0; e.tick(1 / 60); assert.equal(e.cutter.disguised, false); }
 });
 test('ด่าน 5 รอบลอง: ส่งออเดอร์ไรเดอร์แล้วลองจับป้าปลอมตัว', () => { const g = lessonAt(4); fillCard(g); assert.deepEqual([g.lesson, g.cutter.disguised, g.cutter.hits], [true, true, 2]); g.shoo(); g.shooCd = 0; g.shoo(); afterLesson(g, 4); });
+
+test('คลิปเปิดร้าน: ย่าง ส่งถุง ป้าบุก แล้วประจันหน้าผลัดกันพูด', async () => {
+  const { INTRO, introBeat } = await import('../apps/moo-ping/src/data/gameData.ts');
+  assert.deepEqual([0, 2, 3.8, 5.2].map(t => introBeat(t)), [0, 1, 2, 3]);
+  const who = INTRO.duel.map(l => l.aunt); assert.ok(who.length >= 4); who.forEach((a, i) => i && assert.notEqual(a, who[i - 1], 'ผลัดกันพูด'));
+  INTRO.duel.forEach((l, i) => { assert.ok(l.at >= INTRO.at[3] && l.at < INTRO.auto); if (i) assert.ok(l.at - INTRO.duel[i - 1].at >= 1, 'อ่านทัน'); });
+  assert.ok(INTRO.auto <= 10, 'ไม่ยาวเกิน กดข้ามได้อยู่แล้ว');
+});

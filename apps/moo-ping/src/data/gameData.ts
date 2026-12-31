@@ -145,9 +145,20 @@ export const LINES = {
 export type LineKey = keyof typeof LINES;
 export const DENY = { auntie: 'ป้าขวางอยู่ ไล่ก่อน!', short: 'หมูยังไม่ครบ', full: 'เตาเต็มแล้ว', tray: 'ถาดพักเต็มแล้ว', clean: 'ยังไม่มีของต้องทิ้ง เก่งมาก', tooraw: 'ใจเย็น ยังดิบอยู่', nofit: 'ออเดอร์นี้ไม่ต้องการไม้นี้', nofood: 'ยังไม่มีหมูสุกให้แบ่ง' } as const;
 export const INTRO = {
-  shots: ['หมูปิ้งเตาถ่าน หอมไปถึงหน้าปากซอย', 'ราดฉ่ำๆ ไม่หวงน้ำราด', 'ฉ่า-ซ่า-ปิ๊ง! รับแล้วอย่าลืมจ่ายนะจ๊ะ'],
-  cut: 'เดี๋ยว! ป้าแซงคิว!!', button: 'ตบตะหลิวไล่คิว!', shooed: 'สาดไปครับสมาชิก! เปิดร้าน!',
+  /** วินาทีที่แต่ละช่วงเริ่ม: ย่าง, ราดส่งถุง, ป้าบุก, ประจันหน้า */
+  at: [0, 1.7, 3.6, 4.9],
+  shots: ['หมูปิ้งเตาถ่าน หอมไปถึงหน้าปากซอย', 'ราดฉ่ำๆ ไม่หวงน้ำราด', 'หลบไป! ของฉัน'],
+  duel: [
+    { at: 4.9, aunt: true, line: 'รู้มั้ยฉันเป็นใคร' },
+    { at: 6.1, aunt: false, line: 'รู้ค่ะ คนไม่ต่อคิว' },
+    { at: 7.3, aunt: true, line: 'ชั้นจองแล้วย่ะ!' },
+    { at: 8.5, aunt: false, line: 'จองกับใคร ตะหลิวยังไม่รู้เลย' },
+  ],
+  /** ไม่กดเองแม่ค้าตบให้ตอนนี้ */
+  auto: 9.9,
+  button: 'ตบตะหลิวไล่คิว!', shooed: 'สาดไปครับสมาชิก! เปิดร้าน!', who: { aunt: 'ป้ามหาภัย', me: 'แม่ค้า' },
 } as const;
+export const introBeat = (t: number) => INTRO.at.reduce<number>((n, at, i) => (t >= at ? i : n), 0);
 
 // ---------- ฉายา ----------
 export interface Stats { score: number; served: number; perfect: number; goodSticks: number; rawSticks: number; burntSticks: number; shooed: number; stolen: number; left: number; bestCombo: number; binned: number; blown: boolean; /** ผ่านมากี่ด่าน */ stage: number; riders: number; /** ใส่บาตรกับเลี้ยงหมาแมวกี่ครั้ง */ treated: number; passed: boolean }

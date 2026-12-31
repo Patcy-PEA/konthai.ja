@@ -121,11 +121,11 @@ export function GameBoard({ scene, practice = false, taught = false, onEnd, onPr
     const place = () => {
       const n = game.slots.length, sr = board.current?.getBoundingClientRect(); if (!sr) return;
       for (let i = 0; i < n; i++) { const b = cells.current[i], r = scene.slot(i, n), s = game.slots[i]; if (!b) continue; b.style.transform = `translate(${r.x}px, ${r.y}px)`; b.style.width = r.w + 'px'; b.style.height = r.h + 'px'; if (s) b.style.setProperty('--v', String(Math.min(1, s.t / (s.raw + s.gold + WARN)))); }
-      const at = scene.guestAt(), gb = guest.current; if (gb) { gb.hidden = !at; if (at) { const half = gb.offsetWidth / 2 + 6; gb.style.transform = `translate(${Math.max(half, Math.min(sr.width - half, at.x))}px, ${Math.max(at.y, (document.querySelector('.quip')?.getBoundingClientRect().bottom ?? 0) + gb.offsetHeight + 2)}px)`; /* ไม่ให้ปุ่มไปหลบใต้การ์ดหรือทับข้อความแซว */ } }
       // ป้ายออเดอร์ลอยเหนือหัวลูกค้าของตัวเอง
       const tags = [...document.querySelectorAll<HTMLElement>('.cards [data-card]')].flatMap(el => { const doll = game.cards[Number(el.dataset.card)]?.doll, p = doll && scene.headAt(doll); return p ? [{ el, p }] : []; });
       const xs = spread(tags.map(t => t.p.x), tags.map(t => t.el.offsetWidth), 2, sr.width - 2, 3); // ป้ายไม่บังกัน
       tags.forEach(({ el, p }, i) => { const row = el.parentElement!.getBoundingClientRect(), base = el.offsetParent!.getBoundingClientRect(), y = Math.max(row.top + el.offsetHeight, p.y - 6); el.style.transform = `translate(${xs[i]! - el.offsetWidth / 2 - base.left - el.offsetLeft}px, ${y - el.offsetHeight - base.top - el.offsetTop}px)`; });
+      const at = scene.guestAt(), gb = guest.current; if (gb) { gb.hidden = !at; if (at) { const half = gb.offsetWidth / 2 + 6; gb.style.transform = `translate(${Math.max(half, Math.min(sr.width - half, at.x))}px, ${Math.max(at.y, (document.querySelector('.quip')?.getBoundingClientRect().bottom ?? 0) + gb.offsetHeight + 2, ...tags.map(({ el }) => { const r = el.getBoundingClientRect(), x = Math.max(half, Math.min(sr.width - half, at.x)); return Math.abs(r.left + r.width / 2 - x) < r.width / 2 + half && at.y - gb.offsetHeight < r.bottom ? r.bottom + gb.offsetHeight + 4 : 0; }))}px)`; /* ไม่ให้ปุ่มไปหลบใต้การ์ดหรือทับข้อความแซว */ } }
       if (practice) drawLink(); else drawTarget();
     };
     /** ป้ายเหลืองตัวใหญ่ติดของที่ต้องแตะ: ของบนเตาวางใต้ (ไม่บังลูกค้า) ของด้านล่างวางเหนือ */

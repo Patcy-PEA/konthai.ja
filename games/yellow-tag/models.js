@@ -289,7 +289,11 @@ export function makeStore() {
   // ประตูอัตโนมัติ มองเห็นซอย
   const soi = lit(new THREE.MeshBasicMaterial({ map: nightSoi() })); add(g, new THREE.PlaneGeometry(6.6, 6.6), soi, 0, 2.9, -6.35).castShadow = false;
   const frame = '#d9e2df', pane = mat('#bfe6ea', { transparent: true, opacity: 0.16, roughness: 0.05 }); [-3.3, 3.3].forEach(x => add(g, new THREE.BoxGeometry(0.26, 6.8, 0.3), frame, x, 2.9, -6.2)); add(g, new THREE.BoxGeometry(6.8, 0.34, 0.4), frame, 0, 6.2, -6.2);
-  g.doors = [-1, 1].map(s => { const d = new THREE.Group(); d.position.set(s * 1.6, 2.9, -6.1); g.add(d); add(d, new THREE.BoxGeometry(3.1, 6.4, 0.04), pane).castShadow = false; [-1.52, 1.52].forEach(x => add(d, new THREE.BoxGeometry(0.1, 6.4, 0.1), frame, x)); return d; });
+  g.doors = [-1, 1].map(s => { const d = new THREE.Group(); d.position.set(s * 1.6, 2.9, -6.1); g.add(d); add(d, new THREE.BoxGeometry(3.1, 6.4, 0.04), pane).castShadow = false; [-1.52, 1.52].forEach(x => add(d, new THREE.BoxGeometry(0.1, 6.4, 0.1), frame, x));
+    add(d, new THREE.BoxGeometry(3, 0.16, 0.05), '#2a9d8f', 0, 0.25, 0.04); add(d, new THREE.BoxGeometry(3, 0.1, 0.05), '#e4572e', 0, 0.02, 0.04); add(d, new THREE.BoxGeometry(3, 0.1, 0.05), '#ffd60a', 0, 0.48, 0.04);
+    add(d, new THREE.BoxGeometry(0.12, 1.5, 0.12), '#f7f7f2', -s * 1.3, 0.3, 0.14); [-0.45, 0.45].forEach(y => add(d, new THREE.BoxGeometry(0.1, 0.1, 0.14), '#30424a', -s * 1.3, 0.3 + y, 0.07));
+    const sign = add(d, new THREE.PlaneGeometry(1.5, 0.6), lit(banner(s < 0 ? 'ยินดีต้อนรับ' : 'เปิด 24 ชม.', '#fffdf6', s < 0 ? '#1f7a5c' : '#d4141c')), 0, 1.35, 0.06); sign.castShadow = false;
+    return d; });
   // บันไดหน้าร้าน หมาโผล่ขึ้นมาจากตรงนี้ (เห็นเฉพาะจอแนวตั้ง)
   g.step = new THREE.Group(); g.add(g.step); add(g.step, new THREE.BoxGeometry(6.34, 2.9, 0.2), '#a9a6a0', 0, 0.85, -4.95); add(g.step, new THREE.BoxGeometry(6.34, 0.12, 0.26), '#ffd60a', 0, 2.3, -4.95);
   // ตู้แช่น้ำสองข้าง

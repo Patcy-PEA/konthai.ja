@@ -12,8 +12,8 @@ export function unlock() {
   if (ac.state !== 'running') ac.resume();
 }
 export function toggleMute() { muted = !muted; localStorage.setItem('thaionly:mute', muted ? '1' : '0'); if (master) master.gain.value = muted ? 0 : 0.8; if (muted) window.speechSynthesis?.cancel(); return muted; }
-function clip(dur) {
-  if (!barkBuf) return; barkSrc?.stop(); barkSrc = ac.createBufferSource(); barkSrc.buffer = barkBuf; barkSrc.connect(master); barkSrc.start(0, 0, dur);
+function clip(dur, vol = 1) {
+  if (!barkBuf) return; barkSrc?.stop(); barkSrc = ac.createBufferSource(); barkSrc.buffer = barkBuf; const g = ac.createGain(); g.gain.value = vol; barkSrc.connect(g).connect(master); barkSrc.start(0, 0, dur);
 }
 function tone(f0, f1, dur, { type = 'sine', vol = 0.3, at = 0, out = master } = {}) {
   if (!ac) return; const t = ac.currentTime + at, o = ac.createOscillator(), g = ac.createGain();
@@ -43,6 +43,7 @@ export const sfx = {
   cat() { tone(520, 980, 0.18, { type: 'sawtooth', vol: 0.14 }); tone(980, 430, 0.4, { type: 'sawtooth', vol: 0.14, at: 0.17 }); },
   scratch() { hiss(5200, 0.5, { vol: 0.9, q: 0.6 }); tone(700, 1500, 0.16, { type: 'sawtooth', vol: 0.22 }); tone(1500, 500, 0.4, { type: 'sawtooth', vol: 0.2, at: 0.15 }); [0.34, 0.42, 0.5].forEach(at => hiss(3200, 0.09, { vol: 1, q: 2, at })); },
   bark() { clip(0.75); }, // ชี้หมา: บ๊อกเดียว
+  yip() { clip(0.75, 0.3); }, // หมาเล่นกับป้า: บ๊อกเบาๆ
   woof() { clip(); },     // หมาเซเว่นโผล่: เสียงหมาจริง 2 วิ
   promo() { [523, 659, 784, 1047, 784, 1047].forEach((f, i) => tone(f, f, 0.13, { type: 'square', vol: 0.16, at: i * 0.08 })); hiss(5000, 0.4, { vol: 0.3, at: 0.4 }); },
   slap() { [0, 0.13, 0.25, 0.36].forEach((at, i) => { hiss(2600 - i * 150, 0.08, { vol: 1 - i * 0.18, q: 0.7, at }); tone(700, 120, 0.07, { type: 'square', vol: 0.2 - i * 0.04, at }); }); },

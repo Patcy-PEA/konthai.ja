@@ -83,6 +83,11 @@ test('3 ด่าน: ง่ายไม่มีแก๊งป้า ยาก
   assert.deepEqual(pickOutfit(s, 1), { ...s, points: 10, owned: [0, 1], wear: 1 }); assert.equal(pickOutfit(s, 2), s);
 });
 
+test('ชุดใหม่ต่อท้าย ของที่ผู้เล่นซื้อไว้ไม่เลื่อน', async () => {
+  const { OUTFITS } = await import('../apps/main-shot/src/data/gameData.ts');
+  assert.deepEqual(OUTFITS.map(o => o.id), ['crop', 'skirt', 'cami', 'dress', 'leather', 'princess', 'bride', 'doll']);
+});
+
 test('เมนตามด่าน 1/2/4 คน เก้าอี้ป้า คนเป็นลม และพลังติ่ง', () => {
   assert.deepEqual([0, 1, 2, 3].map(l => createGame(() => 0.5, 0, Infinity, l).stars().length), [1, 2, 4, 4]);
   const g = createGame(() => 0.5, 0, 3, 1); g.hearts = 3; while (g.round < 2) { g.hearts = 3; g.tick(0.05, still); } g.hearts = 3; assert.equal(g.canHelp(), false);

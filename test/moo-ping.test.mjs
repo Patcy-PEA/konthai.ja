@@ -281,3 +281,12 @@ test('จบทีละด่าน: ยอดของด่านเริ่
   run(g, 3); assert.equal(g.phase, 'clear', 'ไม่เลื่อนเอง');
   g.next(); assert.equal(g.stage, 1); assert.equal(g.phase, 'banner'); assert.equal(g.earned(), 0); assert.equal(g.stats.score, STAGES[0].goal + 5, 'ยอดรวมยังสะสมไว้สรุปตอนจบ');
 });
+
+test('ป้ายออเดอร์ไม่บังกัน: ดันออกข้างกัน อยู่ในจอ และใกล้หัวเจ้าของที่สุด', async () => {
+  const { spread } = await import('../apps/moo-ping/src/utils/spread.ts');
+  const ok = (xs, ws, lo, hi) => { const order = xs.map((x, i) => i).sort((a, b) => xs[a] - xs[b]); order.forEach((i, n) => { assert.ok(xs[i] - ws[i] / 2 >= lo - 0.01 && xs[i] + ws[i] / 2 <= hi + 0.01, `อยู่ในจอ ${xs}`); if (n) { const p = order[n - 1]; assert.ok(xs[i] - ws[i] / 2 >= xs[p] + ws[p] / 2 + 3 - 0.01, `ไม่ซ้อน ${xs}`); } }); return order; };
+  assert.deepEqual(spread([80, 250], [100, 100], 2, 410, 3), [80, 250], 'ไม่ชนกันก็อยู่ตรงหัวเดิม');
+  const a = spread([200, 210, 220], [110, 90, 90], 2, 410, 3); assert.deepEqual(ok(a, [110, 90, 90], 2, 410), [0, 1, 2], 'ลำดับซ้ายขวาเหมือนเดิม');
+  ok(spread([390, 405, 400], [100, 100, 100], 2, 318, 3), [100, 100, 100], 2, 318);
+  ok(spread([-200, 20, 600], [100, 100, 100], 2, 318, 3), [100, 100, 100], 2, 318);
+});

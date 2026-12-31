@@ -4,6 +4,7 @@ import { PauseDialog } from '@seat/components/PauseDialog.tsx';
 import { treatLine, PRICE, DENY, GUEST_TEXT, GUESTS, HECKLES, LINES, NAMES, PAUSE_NOTE, STAGES, TRAY, TRUCK, WARN, type GuestKind, type Kind, type LineKey, type Stats } from '../data/gameData.ts';
 import { createGame, heatOf, porked, type GameEvent, type Heat, type Topping } from '../game/engine.ts';
 import { bagUrl } from '../utils/porkArt.ts';
+import { spread } from '../utils/spread.ts';
 import type { StallScene } from '../scene/stall.ts';
 import { drawSign, fonts, SIGN } from '../utils/sign.ts';
 import { markStage, seenStage } from '../utils/save.ts';
@@ -58,6 +59,8 @@ export function GameBoard({ scene, practice = false, taught = false, onEnd, onPr
     ghostStick.animate([{ transform: 'none' }, { transform: `translate(${to.left + to.width / 2 - a.left - a.width / 2}px, ${to.top + to.height / 2 - a.top - a.height / 2}px) rotate(12deg) scale(.8)`, opacity: 0.4 }], { duration: 230, easing: 'cubic-bezier(.3,.7,.4,1)' }).onfinish = () => ghostStick.remove();
   }, []);
   const launch = useRef<HTMLElement | undefined>(undefined);
+  const head = useRef<HTMLElement>(null);
+  useEffect(() => { const ro = new ResizeObserver(() => scene.measure()); ro.observe(head.current!); return () => ro.disconnect(); }, [scene]);
 
   useEffect(() => {
     let stop = 0, age = 9, id = 0, shown = '', tail = 0, beep = 99, chatter = 6, truck = TRUCK.first as number; const last = new Map<string, string>(), calm = matchMedia('(prefers-reduced-motion: reduce)').matches; scene.setView({ name: 'play', game }); bgm(true); hold(false);
@@ -120,7 +123,9 @@ export function GameBoard({ scene, practice = false, taught = false, onEnd, onPr
       for (let i = 0; i < n; i++) { const b = cells.current[i], r = scene.slot(i, n), s = game.slots[i]; if (!b) continue; b.style.transform = `translate(${r.x}px, ${r.y}px)`; b.style.width = r.w + 'px'; b.style.height = r.h + 'px'; if (s) b.style.setProperty('--v', String(Math.min(1, s.t / (s.raw + s.gold + WARN)))); }
       const at = scene.guestAt(), gb = guest.current; if (gb) { gb.hidden = !at; if (at) { const half = gb.offsetWidth / 2 + 6; gb.style.transform = `translate(${Math.max(half, Math.min(sr.width - half, at.x))}px, ${Math.max(at.y, (document.querySelector('.quip')?.getBoundingClientRect().bottom ?? 0) + gb.offsetHeight + 2)}px)`; /* ไม่ให้ปุ่มไปหลบใต้การ์ดหรือทับข้อความแซว */ } }
       // ป้ายออเดอร์ลอยเหนือหัวลูกค้าของตัวเอง
-      document.querySelectorAll<HTMLElement>('.cards [data-card]').forEach(el => { const doll = game.cards[Number(el.dataset.card)]?.doll, p = doll && scene.headAt(doll), row = el.parentElement!.getBoundingClientRect(); if (!p) return; const half = el.offsetWidth / 2, x = Math.max(half + 2, Math.min(innerWidth - half - 2, p.x)), y = Math.max(row.top + el.offsetHeight - 34, p.y - 6); /* จอเตี้ยยอมทับแถวคำแซว ดีกว่าทับหน้าลูกค้า */ const base = el.offsetParent!.getBoundingClientRect(); el.style.transform = `translate(${x - half - base.left - el.offsetLeft}px, ${y - el.offsetHeight - base.top - el.offsetTop}px)`; });
+      const tags = [...document.querySelectorAll<HTMLElement>('.cards [data-card]')].flatMap(el => { const doll = game.cards[Number(el.dataset.card)]?.doll, p = doll && scene.headAt(doll); return p ? [{ el, p }] : []; });
+      const xs = spread(tags.map(t => t.p.x), tags.map(t => t.el.offsetWidth), 2, sr.width - 2, 3); // ป้ายไม่บังกัน
+      tags.forEach(({ el, p }, i) => { const row = el.parentElement!.getBoundingClientRect(), base = el.offsetParent!.getBoundingClientRect(), y = Math.max(row.top + el.offsetHeight, p.y - 6); el.style.transform = `translate(${xs[i]! - el.offsetWidth / 2 - base.left - el.offsetLeft}px, ${y - el.offsetHeight - base.top - el.offsetTop}px)`; });
       if (practice) drawLink(); else drawTarget();
     };
     /** รอบลอง: วงเดียวกับคำสั้นๆ เกาะของที่ต้องแตะ */
@@ -200,13 +205,13 @@ export function GameBoard({ scene, practice = false, taught = false, onEnd, onPr
           </button>))}
         <button ref={guest} hidden type="button" className="guest" {...act(() => run(() => game.treat()))}>{hud.guest ? GUEST_TEXT[hud.guest].button : ''}<i style={{ animationDuration: `${GUESTS.stay}s` }} key={hud.guest} /></button>
       </div>
-      <header data-inset="top" className="pointer-events-none absolute inset-x-0 top-0 z-20 mx-auto max-w-[760px] px-2 pt-[max(6px,env(safe-area-inset-top))]">
-        {!practice && <Banner />}
+      <header ref={head} data-inset="top" className="pointer-events-none absolute inset-x-0 top-0 z-20 mx-auto max-w-[760px] px-2 pt-[max(6px,env(safe-area-inset-top))]">
+        {!practice && !hud.lesson && <Banner />}
         <div className="pork-hud">
           {hud.lesson
-            ? <div className="coach" role="status"><small>ลองก่อน ไม่จับเวลา</small><b>{LESSON[hud.stage]?.[0]}</b><span>{LESSON[hud.stage]?.[1]}</span></div>
+            ? <div className="pork-coach" role="status"><small>ลองก่อน ไม่จับเวลา</small><b>{LESSON[hud.stage]?.[0]}</b><span>{LESSON[hud.stage]?.[1]}</span></div>
             : practice
-            ? <div className="coach" role="status"><small>สอนเล่น {hud.coach}/4</small><b>{COACH[hud.coach]?.[0]}</b><span>{COACH[hud.coach]?.[1]}</span></div>
+            ? <div className="pork-coach" role="status"><small>สอนเล่น {hud.coach}/4</small><b>{COACH[hud.coach]?.[0]}</b><span>{COACH[hud.coach]?.[1]}</span></div>
             : <>
               <div className="hud-box bg-paper" data-low={hud.left <= 5 && hud.phase === 'play'}><b>{hud.left}</b><small>ด่าน {hud.stage + 1}/{STAGES.length}</small></div>
               <div className="hud-box bg-gold" data-done={hud.earned >= lv.goal}><b>{hud.earned}</b><small>เป้า {lv.goal}</small></div>

@@ -22,7 +22,7 @@ export function GameBoard({ scene, boost, level, practice = false, onEnd, onPlay
   const thanks = useRef<HTMLButtonElement>(null), ults = useRef<HTMLButtonElement>(null), medic = useRef<HTMLButtonElement>(null);
   const [hud, setHud] = useState<Hud>({ want: game.want, now: game.poseNow(), next: game.poseNext(), lesson: game.lesson, round: 0, score: 0, left: 5, hot: false, sign: 0, warn: 0, thank: 0, hearts: LEVELS[level]!.hearts, medic: false, pals: FRIEND_USES, cool: false, posing: false, ult: SPECIAL_USES, snap: null }), [ult, setUlt] = useState(''), [talk, setTalk] = useState({ id: 0, text: '' }), [flash, setFlash] = useState(0);
   const stage = useRef<HTMLDivElement>(null), finder = useRef<HTMLDivElement>(null), bubble = useRef<HTMLDivElement>(null), knob = useRef<HTMLElement>(null);
-  const keys = useRef(new Set<string>()), stick = useRef({ id: -1, ox: 0, oy: 0, x: 0, z: 0 });
+  const keys = useRef(new Set<string>()), stick = useRef({ id: -1, ox: 0, oy: 0, x: 0, z: 0 }), look = useRef({ id: -1, x: 0 });
   useEffect(() => { done.current = onEnd; });
   const [face] = useState(() => scene.portrait().toDataURL());
   useEffect(() => { void playMusic(pickSong(PLAY)); }, []);
@@ -53,7 +53,7 @@ export function GameBoard({ scene, boost, level, practice = false, onEnd, onPlay
       if (pausedRef.current) return;
       if (stop > 0) { stop -= dt; return; }
       const k = keys.current, s = stick.current, on = (...c: string[]) => c.some(x => k.has(x)) ? 1 : 0, x = on('KeyD', 'ArrowRight') - on('KeyA', 'ArrowLeft'), z = on('KeyS', 'ArrowDown') - on('KeyW', 'ArrowUp');
-      game.tick(dt, x || z ? { x, z } : { x: s.x, z: s.z }); game.drain().forEach(handle); if (game.phase === 'done') return;
+      /* หมุนกล้องแล้ว ดันจอยไปทางไหนก็ยังเดินไปทางนั้นบนจอ */ const mx = x || z ? x : s.x, mz = x || z ? z : s.z, cos = Math.cos(scene.yaw), sin = Math.sin(scene.yaw); game.tick(dt, { x: mx * cos + mz * sin, z: mz * cos - mx * sin }); game.drain().forEach(handle); if (game.phase === 'done') return;
       age += dt; idle += dt; if (age > 1.6 && age - dt <= 1.6) setTalk({ id: ++id, text: '' });
       if (!game.lesson && idle > 6 && age > 2 && game.phase === 'count' && game.rivals[0].stun <= 0) { idle = 0; if (Math.random() < 0.5 && game.rivals[2].on) say('bomb', pick(RIVAL_LINES.bomb)); else say('auntie', pick(AUNTIE_IDLE)); }
       const f = finder.current, r = scene.finder(game.c, game.mode()); if (f) { f.style.transform = `translate(${r.x}px, ${r.y}px)`; f.style.width = r.w + 'px'; f.style.height = r.h + 'px'; }
@@ -72,16 +72,17 @@ export function GameBoard({ scene, boost, level, practice = false, onEnd, onPlay
     return () => { removeEventListener('keydown', down); removeEventListener('keyup', up); removeEventListener('blur', blur); document.removeEventListener('visibilitychange', hide); };
   }, [game, pause]);
 
-  // ลากนิ้วตรงไหนก็ได้บนจอ จุดแรกที่แตะคือศูนย์กลางจอย
+  // ลากเหนือหัวเมนคือหมุนมุมกล้อง ลากต่ำกว่านั้นหรือที่จอยคือเดิน จุดแรกที่แตะคือศูนย์กลางจอย
   const REACH = 46, move = useCallback((e: PointerEvent) => { const s = stick.current; if (e.pointerId !== s.id) return; let x = (e.clientX - s.ox) / REACH, z = (e.clientY - s.oy) / REACH; const d = Math.hypot(x, z); if (d > 1) { x /= d; z /= d; } s.x = d < 0.18 ? 0 : x; s.z = d < 0.18 ? 0 : z; if (knob.current) knob.current.style.transform = `translate(${x * 30}px, ${z * 30}px)`; }, []);
   const grab = (e: PointerEvent) => { const s = stick.current; if (s.id !== -1) return; e.currentTarget.setPointerCapture(e.pointerId); Object.assign(s, { id: e.pointerId, ox: e.clientX, oy: e.clientY, x: 0, z: 0 }); };
   const drop = (e: PointerEvent) => { const s = stick.current; if (e.pointerId !== s.id) return; Object.assign(s, { id: -1, x: 0, z: 0 }); if (knob.current) knob.current.style.transform = ''; };
+  const lift = (e: PointerEvent) => { if (e.pointerId === look.current.id) look.current.id = -1; else drop(e); };
   const act = (fn: () => void) => ({ onPointerDown: (e: PointerEvent) => { e.preventDefault(); fn(); }, onClick: (e: { detail: number }) => { if (e.detail === 0) fn(); } });
   const lesson = hud.lesson, posed = hud.posing && hud.now === hud.want, mode = ROUNDS[hud.round].mode, group = mode === 'group', stars = LEVELS[level]!.stars[mode].length, snap = hud.snap;
 
   return (
     <>
-      <div className="absolute inset-0 z-10 touch-none" onPointerDown={grab} onPointerMove={move} onPointerUp={drop} onPointerCancel={drop} />
+      <div className="absolute inset-0 z-10 touch-none" onPointerDown={e => { const r = scene.finder(game.c, game.mode()); if (e.clientY > r.y + r.h * 0.15) return grab(e); e.currentTarget.setPointerCapture(e.pointerId); look.current = { id: e.pointerId, x: e.clientX }; }} onPointerMove={e => { const l = look.current; if (e.pointerId !== l.id) return move(e); scene.turn(e.clientX - l.x); l.x = e.clientX; }} onPointerUp={lift} onPointerCancel={lift} />
       <div ref={stage} className="pointer-events-none absolute inset-0 z-10 overflow-hidden">
         <div ref={finder} className="finder" data-hot={hud.hot} data-lesson={practice} hidden={!!snap}><i /><i /><i /><i /><small><b />REC</small><strong key={hud.left} className="chunky">{hud.left}</strong></div>
         <div className="xl-sign" data-on={hud.sign !== 0} data-side={hud.sign || undefined} aria-hidden="true"><div><img src={face} alt="" /><span>{XL_SIGN}</span></div><i /></div>
@@ -112,7 +113,7 @@ export function GameBoard({ scene, boost, level, practice = false, onEnd, onPlay
       {hud.medic && !snap && <button ref={medic} type="button" {...act(() => game.help())} className="thank-btn medic-btn"><svg viewBox="0 0 24 24" aria-hidden="true"><path className="tri" d="M12 2.500 22.500 21h-21z" /><path d="M10.700 8.500h2.600l-.5 6.500h-1.600zM12 16.300a1.500 1.500 0 1 1 0 3 1.500 1.500 0 0 1 0-3z" /></svg><b>เรียก staff ด่วน!</b><kbd>G</kbd></button>}
       {hud.thank !== 0 && !hud.medic && !snap && <button ref={thanks} type="button" {...act(() => game.thank())} aria-disabled={hud.thank === 1} className="thank-btn"><b>{hud.thank === 2 ? '🙏 กดขอบคุณ +1' : 'เข้าใกล้พี่ staff'}</b><kbd>F</kbd></button>}
       <footer data-inset="bottom" className="shot-deck">
-        <div className="joy" aria-hidden="true"><i ref={knob} /><small>ลากเดิน</small><kbd>WASD</kbd></div>
+        <div className="joy" aria-hidden="true" onPointerDown={grab} onPointerMove={move} onPointerUp={drop} onPointerCancel={drop}><i ref={knob} /><small>ลากเดิน</small><kbd>WASD</kbd></div>
         <button type="button" {...act(() => game.pose())} data-hot={hud.hot && !hud.posing && !snap} className="key key-round key-pose"><PoseIcon /><b>โพสท่า!</b><small>{POSE_NAMES[hud.next]}</small><kbd>E</kbd></button>
         <button type="button" {...act(() => game.push())} aria-disabled={hud.cool} style={{ '--cd': `${PUSH_CD}s` } as React.CSSProperties} className="key key-round key-push"><PushIcon /><b>เบียด!</b><kbd>Space</kbd></button>
       </footer>

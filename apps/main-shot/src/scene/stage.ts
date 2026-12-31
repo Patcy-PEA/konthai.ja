@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 import { mat } from '@dolls';
 import { Figure, part, type Pose } from '@seat/scene/figure.ts';
-import { BACKDROP, BOSS_SIGN, DUO_NAMES, LEVELS, FAN_SIGNS, SPRINT_TIME, type ActorId, type Cell, type Mode as ShotMode, type OutfitId } from '../data/gameData.ts';
+import { BACKDROP, BAND_NAME, BOSS_SIGN, DUO_NAMES, LEVELS, FAN_SIGNS, SPRINT_TIME, type ActorId, type Cell, type Mode as ShotMode, type OutfitId } from '../data/gameData.ts';
 import { HALF, LENS, type Game, type Rival } from '../game/engine.ts';
 import { Bonus } from './bonus.ts';
 import { room } from './room.ts';
@@ -32,7 +32,7 @@ export class StageScene {
   private r: THREE.WebGLRenderer; private s = new THREE.Scene(); private cam = new THREE.PerspectiveCamera(30, 1, 0.1, 140); private lens = new THREE.PerspectiveCamera(30, 4 / 3, 0.1, 80);
   private view: View = { name: 'start' }; private actors = new Map<ActorId, Actor>(); private guard: Figure; private crowd: { f: Figure; stick: THREE.Group; at: number }[] = []; private side: { f: Figure; x: number; z: number }[] = [];
   private host: HTMLElement; private ro: ResizeObserver; private raf = 0; private last = 0; private t = 0; private w = 1; private h = 1; private top = 0; private bottom = 0; private sun: THREE.DirectionalLight;
-  private guide = new THREE.Group(); private zone: THREE.Mesh; private edge: THREE.Mesh; private spot: THREE.Mesh; private cone: THREE.Mesh; private pool: THREE.Mesh; private arrow: THREE.Mesh; private heart = new THREE.Group(); private name: THREE.Group; private tripod = new THREE.Group(); private ground: THREE.Mesh; private tiles: THREE.Mesh[] = []; private signs: { auntie: THREE.Group; auntie2: THREE.Group; auntie3: THREE.Group; phone: THREE.Group; zoom: THREE.Group }; private stars: THREE.Mesh[] = []; private beams: THREE.Group[] = []; private chairs: THREE.Group[] = []; private palT = 0; private pals = false; private decor: THREE.Group[] = []; private titles: THREE.Group[] = []; private confetti: THREE.Mesh[] = []; private tier = 2;
+  private guide = new THREE.Group(); private zone: THREE.Mesh; private edge: THREE.Mesh; private spot: THREE.Mesh; private cone: THREE.Mesh; private pool: THREE.Mesh; private arrow: THREE.Mesh; private heart = new THREE.Group(); private name: THREE.Group; private tripod = new THREE.Group(); private ground: THREE.Mesh; private tiles: THREE.Mesh[] = []; private signs: { auntie: THREE.Group; auntie2: THREE.Group; auntie3: THREE.Group; phone: THREE.Group; zoom: THREE.Group }; private stars: THREE.Mesh[] = []; private beams: THREE.Group[] = []; private chairs: THREE.Group[] = []; private palT = 0; private pals = false; private decor: THREE.Group[] = []; private titles: THREE.Group[] = []; private signsName: { duo: THREE.Group; band: THREE.Group }[] = []; private confetti: THREE.Mesh[] = []; private tier = 2;
   private auntSign!: THREE.Group; private bossSign!: THREE.Group; private run = 0; private eye = 0; private push = 0; private pushAt = 0;
 
   constructor(host: HTMLElement) {
@@ -74,7 +74,7 @@ export class StageScene {
     // เก้าอี้พลาสติกแดงของแก๊งป้า
     this.chairs = [0, 1].map(() => { const c = new THREE.Group(); part(c, cube, '#e2342f', [0, 0.86, 0], [1, 0.1, 0.85]); [-1, 1].forEach(x => [-1, 1].forEach(z => part(c, cube, '#c2202f', [x * 0.4, 0.42, z * 0.32], [0.1, 0.84, 0.1]))); c.visible = false; S.add(c); return c; });
     const ink = [['#fffdf6', '#d23b2f', '#3aa0d8'], ['#0f2444', '#eaf6ff', '#c9d3de'], ['#14090d', '#ffd873', '#d9a93a'], ['#120a2e', '#8ff0ff', '#c58bff']] as const; this.name = new THREE.Group(); S.add(this.name);
-    this.titles = BACKDROP.map((b, i) => { const [bg, fg, edge] = ink[i]!, g = new THREE.Group(), /* ชื่อเมนตัวใหญ่สุดบนเวที ชื่องานอยู่ป้ายเล็กข้างล่าง งานแรกมีเมนคนเดียว */ name = board(`★ ${i ? DUO_NAMES[0].join(' × ') : DUO_NAMES[0][0]} ★`, i >= 2 ? 8.2 : 7, 1.7, '#ff2e7e', '#fffdf6', '#ffd60a'), sub = board(b.title, 4.6, 0.75, bg, fg, edge); name.position.set(0, 5.55, i === 0 ? -2.25 : -2.05); sub.position.set(0, 4.3, i === 0 ? -2.25 : -2.05); g.add(name, sub); this.name.add(g); return g; });
+    this.titles = BACKDROP.map((b, i) => { const [bg, fg, edge] = ink[i]!, g = new THREE.Group(), /* ชื่อเมนตัวใหญ่สุดบนเวที ชื่องานอยู่ป้ายเล็กข้างล่าง งานแรกมีเมนคนเดียว */ name = board(`★ ${i ? DUO_NAMES[0].join(' × ') : DUO_NAMES[0][0]} ★`, i >= 2 ? 8.2 : 7, 1.7, '#ff2e7e', '#fffdf6', '#ffd60a'), sub = board(b.title, 4.6, 0.75, bg, fg, edge); name.position.set(0, 5.55, i === 0 ? -2.25 : -2.05); /* ตอนเป็นวง ป้ายขึ้นชื่อวงให้ตรงกับแถบด้านบน */ const band = board(`★ ${BAND_NAME} ★`, i >= 2 ? 8.2 : 7, 1.7, '#ff2e7e', '#fffdf6', '#ffd60a'); band.position.copy(name.position); band.visible = false; g.add(band); this.signsName[i] = { duo: name, band }; sub.position.set(0, 4.3, i === 0 ? -2.25 : -2.05); g.add(name, sub); this.name.add(g); return g; });
     for (let i = 0; i < 13; i++) { const m = part(S, ball, new THREE.MeshBasicMaterial({ color: ['#ffd873', '#fff6dc'][i % 2] }), [-7.6 + i * 1.27, 0.2, -1.95], 0.11); m.castShadow = false; this.stars.push(m); }
     [-1, 1].forEach(s => { for (let i = 0; i < 5; i++) part(S, ball, ['#ff9ccc', '#ffc929', '#b98be0'][i % 3], [s * (6.6 + (i % 2) * 0.7), 0.6 + i * 1.05, -1.7], 0.62); part(S, cube, '#8d8896', [s * 7.6, 0.95, 3], [0.1, 0.12, 9]); for (let i = 0; i < 4; i++) part(S, cyl, '#8d8896', [s * 7.6, 0.48, -0.6 + i * 2.4], [0.06, 0.95, 0.06]); });
     // กรอบกล้องบนพื้น แคบลงเมื่อเข้าใกล้เลนส์
@@ -107,7 +107,8 @@ export class StageScene {
   }
 
   /** แต่งเวทีตามด่าน 0 ธรรมดา 1 ดูดี 2 ขึ้นไปแกรนด์ ป้ายชื่อกับป้าตัวแม่แยกตามด่าน */
-  private dress(level: number) { const tier = this.tier = Math.min(level, 2); this.decor.forEach((g, i) => { g.visible = i === tier; }); this.titles.forEach((g, i) => { g.visible = i === level; }); const boss = !!LEVELS[level]!.boss; this.actors.get('auntie')!.grow = boss ? 1.22 : 1; this.signs.auntie = boss ? this.bossSign : this.auntSign; this.actors.get('auntie')!.root.add(this.signs.auntie); (boss ? this.auntSign : this.bossSign).removeFromParent(); this.beams.forEach((g, i) => { g.visible = tier === 2 || (tier === 1 && (i === 1 || i === 2)); }); }
+  private dress(level: number) { this.bandSign(level, false); const tier = this.tier = Math.min(level, 2); this.decor.forEach((g, i) => { g.visible = i === tier; }); this.titles.forEach((g, i) => { g.visible = i === level; }); const boss = !!LEVELS[level]!.boss; this.actors.get('auntie')!.grow = boss ? 1.22 : 1; this.signs.auntie = boss ? this.bossSign : this.auntSign; this.actors.get('auntie')!.root.add(this.signs.auntie); (boss ? this.auntSign : this.bossSign).removeFromParent(); this.beams.forEach((g, i) => { g.visible = tier === 2 || (tier === 1 && (i === 1 || i === 2)); }); }
+  private bandSign(level: number, on: boolean) { const s = this.signsName[level]!; s.duo.visible = !on; s.band.visible = on; }
   setView(v: View) { this.view = v; if (v.name === 'start') this.dress(2); if (v.name === 'play') this.dress(v.game.level); if (v.name === 'sprint') { this.run = TRACK; const m = this.actors.get('me')!; m.root.position.set(TRACK, 0, 1); m.fig.fresh = true; } if (v.name === 'play') this.actors.forEach(a => { a.fig.fresh = true; }); requestAnimationFrame(() => this.measure()); this.measure(); }
   /** แขนเราพุ่งออกไปตอนผลัก */
   shove(dir: number) { this.push = 0.28; this.pushAt = dir; }
@@ -166,7 +167,7 @@ export class StageScene {
   }
 
   private drawGame(dt: number, g: Game, lens: THREE.Vector3) {
-    const { t } = this, mode = g.mode(), me = g.me, snap = g.phase !== 'count', shot = snap ? g.shots.at(-1)! : null, ready = snap || g.left < 1.2, spots = g.stars(), ids = spots.length > 2 ? BAND : spots.length === 2 && g.swapped ? [DUO[1], DUO[0]] : DUO, moving = Math.abs(g.to - g.c) > 0.05; lens = V(g.c, 3.4, 12);
+    const { t } = this, mode = g.mode(), me = g.me, snap = g.phase !== 'count', shot = snap ? g.shots.at(-1)! : null, ready = snap || g.left < 1.2, spots = g.stars(), ids = spots.length > 2 ? BAND : spots.length === 2 && g.swapped ? [DUO[1], DUO[0]] : DUO, moving = Math.abs(g.to - g.c) > 0.05; this.bandSign(g.level, spots.length > 2); lens = V(g.c, 3.4, 12);
     const looks: [Cell, Partial<Pose>][] = mode === 'duo' ? [['heart', { hands: [0, 3.1, 1.05], open: 0.4 }], ['peace', { pole: true, open: 0.4 }], ['cool', { hands: [0, 2.3, 0.8], lean: -0.08 }]] : [['point', { pole: true, open: 0.6 }], ['spot', { wave: true, open: 0.8 }], ['laugh', { hands: [0, 2.4, 0.9], open: 1 }]];
     spots.forEach((x, i) => { const [cell, pose] = looks[(g.round + (spots.length > 2 ? i : 0)) % looks.length], shocked = shot && (shot.penalty || shot.fault === 'hidden');
       const c: Cell = moving ? (g.to < g.c ? (mode === 'duo' ? 'left' : 'leanL') : mode === 'duo' ? 'right' : 'leanR') : shocked && mode === 'duo' ? 'shock' : ready ? (mode === 'duo' && g.round === 5 ? 'encore' : mode === 'group' && g.round === 6 ? 'end' : cell) : mode === 'duo' ? 'idle' : g.left > 3 ? 'line' : 'dance';

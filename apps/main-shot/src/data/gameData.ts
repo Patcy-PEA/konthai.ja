@@ -99,7 +99,7 @@ export type ActorId = keyof typeof SHEETS;
 
 // ---------- ตัวละคร (สมมติทั้งหมด) ----------
 export const DUO_NAMES = [['ต๋อต๋อ', 'ปี๋']] as const;
-export const BAND_NAME = 'วงไข่ดาวไม่สุก';
+export const BAND_NAME = 'วง XXX';
 export const RIVALS = [{ id: 'auntie', name: 'ป้าหน้าอีเวนต์' }, { id: 'lens', name: 'ติ่งเลนส์ซูม' }, { id: 'bomb', name: 'สายโฟโต้บอมบ์' }] as const;
 /** ป้ายไฟในมือป้าและในฝูงชน */
 export const FAN_SIGNS = ['เมนป้า\nป้ารัก', 'ลาป่วย\nมาหาเมน', 'เมนฉัน\nใครอย่าแตะ', 'กู้มา\nดูคอน', 'แม่จ๋า\nหนูอยู่นี่', 'สามีแห่งชาติ\nของฉันคนเดียว'];

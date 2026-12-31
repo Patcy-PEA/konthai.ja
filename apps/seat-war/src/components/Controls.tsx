@@ -22,8 +22,9 @@ export function Controls({ seated, asleep, offer, visitor, doors, prank, help, h
   const newWarn = useFirstTime(prank, 'seatwar:seen-warn'), newHelp = useFirstTime(!!help, 'seatwar:seen-help');
   return (
     <div className="deck">
-      <button type="button" hidden={!doors} {...act(getOff)} aria-label="ลงรถที่นี่" className="key key-exit key-off">
+      <button type="button" hidden={!doors} {...act(getOff)} aria-label="ลงรถที่นี่" className="key key-exit key-off key-say">
         <ExitIcon />
+        <b>ลงสถานี</b>
         <kbd>F</kbd>
       </button>
       <button type="button" hidden={!prank} {...act(warn)} aria-label={seated ? 'ลุกไปเตือนตัวป่วน' : 'เตือนตัวป่วน'} className="key key-exit key-warn key-help" data-hot={newWarn}>

@@ -27,8 +27,8 @@ export function StartScreen({ scene, level, onReset, onPlay, onLearn }: { scene:
         <button type="button" className="how-more" onClick={onLearn}>ลองฝึกเล่นอีกรอบ</button>
       </section>
       <HubLink compact />
-      <MuteButton className="float-mute right" />
-      <AlbumButton className="float-mute right album-icon" icon />
+      <MuteButton className="float-mute right say say-sound" />
+      <AlbumButton className="float-mute right album-icon say say-album" icon />
       <PlayButton onClick={onPlay}>{level > 1 ? `เริ่มด่าน ${level}` : 'เริ่มเลย'}</PlayButton>
     </>
   );

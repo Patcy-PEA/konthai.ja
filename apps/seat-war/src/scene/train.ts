@@ -210,8 +210,8 @@ export class TrainScene {
         else if (s.by === 'visitor') put('p' + s.who, PRIORITY[s.who], { ...riderPose(i), speed: 7, open: 0.4, mood: -0.4, look: touched ? meAt : front }, from);
       });
       // คู่แข่ง: คนที่ยังไม่ได้นั่งยืนรอ พอเบาะว่างจะมีคนหนึ่งเดินเข้าหา ยิ่งช้ายิ่งใกล้
-      const wait = this.portrait ? [[-4.7, 1.8], [4.7, 2.2]] : [[-7.1, 0.5], [-8.4, 1.5], [-9.6, 0.6], [-10.6, 1.6]], idle = RIDERS.map((_, i) => i).filter(i => !game.seats.some(s => s.by === 'rider' && s.who === i)), o = game.offer;
-      idle.filter(i => i !== o?.rival).slice(0, wait.length).forEach((who, k) => { const [x, z] = wait[k]; put('r' + who, RIDERS[who], { x, z, turn: 0.35, speed: 2.6, phone: !glare && k === 1, look: glare ? meAt : o ? V(seatX(o.seat), 2, 0) : front, mood: glare || o ? 0.8 : 0, open: kicked || curse ? 1 : 0, wave: kicked || curse }, V(-12, 0, z)); });
+      const wait = this.portrait ? [[-4.7, 1.8], [4.7, 2.2], [-3.9, 3.5], [3.7, 3.9]] : [[-7.1, 0.5], [-8.4, 1.5], [-9.6, 0.6], [-10.6, 1.6], [-7.6, 2.8], [6.1, 2.9]], idle = RIDERS.map((_, i) => i).filter(i => !game.seats.some(s => s.by === 'rider' && s.who === i)), o = game.offer;
+      idle.filter(i => i !== o?.rival).slice(0, wait.length).forEach((who, k) => { const [x, z] = wait[k]; put('r' + who, RIDERS[who], { x, z, turn: 0.35, speed: 2.6, phone: !glare && k % 2 === 1, look: glare ? meAt : o ? V(seatX(o.seat), 2, 0) : front, mood: glare || o ? 0.8 : 0, open: kicked || curse ? 1 : 0, wave: kicked || curse }, V(-12, 0, z)); });
       if (o) { const side = o.seat < SEATS / 2 ? -1 : 1, k = Math.min(1, o.t / o.ttl), from = V(side * (this.portrait ? 5.4 : 6.4), 0, 2), to = seatX(o.seat) + side * 0.6; const go: Pose = { x: from.x + (to - from.x) * k, z: 2 - k * 0.7, turn: -side * 0.7, speed: 6, look: V(seatX(o.seat), 1.5, 0), mood: 1, open: 0.5, lean: 0.25, hands: [0, 2.6, 1.1] };
         // สายโหน: ห้อยราวเหวี่ยงตัวมา
         put('r' + o.rival, RIDERS[o.rival], RIDERS[o.rival].act === 'hang' ? { ...go, y: 1.9 + Math.abs(Math.sin(t * 6)) * 0.35, roll: Math.sin(t * 6) * 0.5, lean: 0, hands: undefined, wave: true, open: 1 } : go, from); }
@@ -268,7 +268,7 @@ export class TrainScene {
     }
 
     // ตัวประกอบ: จอตั้งยืนด้านหน้าเหนือปุ่ม จอกว้างยืนหน้าประตูสองฝั่ง
-    const spots = mode.name === 'platform' || mode.name === 'board' ? [] : this.portrait ? [] : [[5.5, 0.6, -0.25], [6.8, 1.4, -0.4], [8.1, 0.6, -0.5], [9.4, 1.4, -0.5], ...(game ? [] : [[-5.6, 0.7, 0.3], [-7, 1.2, 0.4]])];
+    const spots = mode.name === 'platform' || mode.name === 'board' ? [] : this.portrait ? (game ? [[-4.3, 0.7, 0.35], [4.3, 0.8, -0.35], [2.5, 3.4, -0.25]] : []) : [[5.5, 0.6, -0.25], [6.8, 1.4, -0.4], [8.1, 0.6, -0.5], [9.4, 1.4, -0.5], ...(game ? [] : [[-5.6, 0.7, 0.3], [-7, 1.2, 0.4]])];
     spots.forEach(([x, z, turn], i) => {
       const crowd = STATIONS[game?.station ?? 2].crowd, who = [...crowd, ...EXTRAS.map(e => e.doll).filter(d => !crowd.includes(d))][i], n = EXTRAS.findIndex(e => e.doll === who), e = EXTRAS[n]; if (!e) return; const shy = this.cursed > 0 || this.pass < 0.8 || mode.name === 'kicked';
       put('x' + n, e, { x, z, turn, speed: 2.4, phone: e.act === 'phone' && !shy, asleep: e.act === 'sleep' && !shy, open: shy ? 1 : e.act === 'gaze' ? 0.4 : 0, look: shy ? meAt : V(x + Math.sin(t * 0.6 + n) * 5, 5, 9) }, V(game ? (x < 0 ? -11 : 11) : x, 0, z));

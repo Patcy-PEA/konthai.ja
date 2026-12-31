@@ -146,16 +146,20 @@ export type LineKey = keyof typeof LINES;
 export const DENY = { auntie: 'ป้าขวางอยู่ ไล่ก่อน!', short: 'หมูยังไม่ครบ', full: 'เตาเต็มแล้ว', tray: 'ถาดพักเต็มแล้ว', clean: 'ยังไม่มีของต้องทิ้ง เก่งมาก', tooraw: 'ใจเย็น ยังดิบอยู่', nofit: 'ออเดอร์นี้ไม่ต้องการไม้นี้', nofood: 'ยังไม่มีหมูสุกให้แบ่ง' } as const;
 export const INTRO = {
   /** วินาทีที่แต่ละช่วงเริ่ม: ย่าง, ราดส่งถุง, ป้าบุก, ประจันหน้า */
-  at: [0, 1.7, 3.6, 4.9],
+  at: [0, 1.4, 3.1, 5],
+  /** คนต่อคิวโวยระหว่างป้าบุก */
+  crowd: { at: 4.1, who: 'คนต่อคิว', line: 'เอ้า! ต่อคิวสิป้า!' },
+  /** ถอยกล้องเห็นทั้งคู่ก่อนตบ */
+  wide: 9.35,
   shots: ['หมูปิ้งเตาถ่าน หอมไปถึงหน้าปากซอย', 'ราดฉ่ำๆ ไม่หวงน้ำราด', 'หลบไป! ของฉัน'],
   duel: [
-    { at: 4.9, aunt: true, line: 'รู้มั้ยฉันเป็นใคร' },
-    { at: 6.1, aunt: false, line: 'รู้ค่ะ คนไม่ต่อคิว' },
+    { at: 5, aunt: true, line: 'รู้มั้ยฉันเป็นใคร' },
+    { at: 6.15, aunt: false, line: 'รู้ค่ะ คนไม่ต่อคิว' },
     { at: 7.3, aunt: true, line: 'ชั้นจองแล้วย่ะ!' },
-    { at: 8.5, aunt: false, line: 'จองกับใคร ตะหลิวยังไม่รู้เลย' },
+    { at: 8.45, aunt: false, line: 'จองกับใคร ตะหลิวยังไม่รู้เลย' },
   ],
   /** ไม่กดเองแม่ค้าตบให้ตอนนี้ */
-  auto: 9.9,
+  auto: 11,
   button: 'ตบตะหลิวไล่คิว!', shooed: 'สาดไปครับสมาชิก! เปิดร้าน!', who: { aunt: 'ป้ามหาภัย', me: 'แม่ค้า' },
 } as const;
 export const introBeat = (t: number) => INTRO.at.reduce<number>((n, at, i) => (t >= at ? i : n), 0);
@@ -180,3 +184,6 @@ export const TITLES: readonly Title[] = [
 export const titleFor = (s: Stats) => TITLES.find(t => t.when(s))!;
 export const COMMENTS = { pass: ['พรุ่งนี้เอาแบบเดิม 20 ไม้', 'อร่อยจนป้ายอมต่อแถว', 'ร้านนี้ต้องลับ อย่าไปบอกใคร'], fail: ['หิวกว่าก่อนมาซื้ออีก', 'ให้ห้าดาว ดาวบนท้องฟ้านะ', 'ไปซื้อไส้กรอกก็ได้'], blown: ['ฟิวส์ขาดทั้งซอย ตามช่างไฟด่วน', 'โมโหหิวส์ของจริง ไม่ใช่สแตนด์อิน'] } as const;
 export const SHARE = (s: Stats, title: string, url: string) => `ป้าอย่าแซง โมโหหิวส์\nขายได้ ${s.score} บาท ผ่าน ${s.stage}/${STAGES.length} ด่าน\nฉายา "${title}"\nเสิร์ฟ ${s.goodSticks + s.rawSticks + s.burntSticks} ไม้ ไล่ป้า ${s.shooed} คน\nมาแก้มือให้หน่อย ${url}`;
+
+/** มุมกล้องช่วงประจันหน้า: โคลสอัพคนที่กำลังพูด แล้วถอยกว้าง (null = ยังไม่ถึง) */
+export const introShot = (t: number): 'aunt' | 'me' | 'wide' | null => (t < INTRO.at[3] ? null : t >= INTRO.wide ? 'wide' : INTRO.duel.reduce<boolean>((a, l) => (t >= l.at ? l.aunt : a), true) ? 'aunt' : 'me');

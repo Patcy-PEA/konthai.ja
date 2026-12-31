@@ -238,5 +238,13 @@ test('คลิปเปิดร้าน: ย่าง ส่งถุง ป�
   assert.deepEqual([0, 2, 3.8, 5.2].map(t => introBeat(t)), [0, 1, 2, 3]);
   const who = INTRO.duel.map(l => l.aunt); assert.ok(who.length >= 4); who.forEach((a, i) => i && assert.notEqual(a, who[i - 1], 'ผลัดกันพูด'));
   INTRO.duel.forEach((l, i) => { assert.ok(l.at >= INTRO.at[3] && l.at < INTRO.auto); if (i) assert.ok(l.at - INTRO.duel[i - 1].at >= 1, 'อ่านทัน'); });
-  assert.ok(INTRO.auto <= 10, 'ไม่ยาวเกิน กดข้ามได้อยู่แล้ว');
+  assert.ok(INTRO.auto <= 11, 'ไม่ยาวเกิน กดข้ามได้อยู่แล้ว');
+});
+
+test('คลิปประจันหน้า: โคลสอัพคนพูดทีละคน แล้วถอยกว้าง และคนต่อคิวโวยตอนป้าแซง', async () => {
+  const { INTRO, introBeat, introShot } = await import('../apps/moo-ping/src/data/gameData.ts');
+  assert.equal(introShot(INTRO.at[3] - 0.1), null);
+  INTRO.duel.forEach(l => assert.equal(introShot(l.at + 0.3), l.aunt ? 'aunt' : 'me'));
+  assert.equal(introShot(INTRO.wide), 'wide'); assert.ok(INTRO.wide >= INTRO.duel.at(-1).at + 0.8 && INTRO.auto - INTRO.wide >= 1.5, 'ช็อตคู่ค้างนานพอให้เห็น');
+  assert.equal(introBeat(INTRO.crowd.at), 2, 'โวยระหว่างป้าบุก'); assert.ok(INTRO.at[3] - INTRO.crowd.at >= 0.8, 'อ่านทัน');
 });

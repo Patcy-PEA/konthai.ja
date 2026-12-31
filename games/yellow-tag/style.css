@@ -311,7 +311,7 @@ body.soft #score,body.soft #scoreMax,body.soft .tags{display:none}
 #briefBack,#skipTut,#clipSkip{min-height:44px}
 #clip{position:fixed;inset:0;z-index:9;cursor:pointer}
 #clipSkip{position:absolute;right:14px;top:max(14px,env(safe-area-inset-top))}
-#clip p{position:absolute;left:14px;right:14px;bottom:max(24px,env(safe-area-inset-bottom));background:var(--ink);border:3px solid var(--tag);padding:14px;text-align:center;font-size:1.3rem;font-weight:800}
+#clip p{position:absolute;left:14px;right:14px;bottom:calc(max(24px,env(safe-area-inset-bottom)) + 9vh);background:var(--ink);border:3px solid var(--tag);padding:14px;text-align:center;font-size:1.3rem;font-weight:800}
 #clip small{display:block;font-size:.85rem;font-weight:500;opacity:.8}
 body.reading nav{display:none}
 #tut{position:fixed;left:12px;right:12px;top:max(12px,env(safe-area-inset-top));z-index:5;display:flex;flex-direction:column;align-items:center;gap:8px;pointer-events:none}

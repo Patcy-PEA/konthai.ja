@@ -1,7 +1,7 @@
 // ฉากงานแฟนมีต: วาดตามสถานะเกมอย่างเดียว ไม่ตัดสินคะแนน
 import * as THREE from 'three';
 import { mat } from '@dolls';
-import { Figure, part, type Pose } from '@seat/scene/figure.ts';
+import { G, Figure, part, type Pose } from '@seat/scene/figure.ts';
 import { BACKDROP, BAND_NAME, BOSS_SIGN, DUO_NAMES, LEVELS, FAN_SIGNS, SPRINT_TIME, type ActorId, type Cell, type Mode as ShotMode, type OutfitId } from '../data/gameData.ts';
 import { HALF, LENS, type Game, type Rival } from '../game/engine.ts';
 import { Bonus } from './bonus.ts';
@@ -31,7 +31,14 @@ export class StageScene {
   shake = 0;
   /** มุมกล้องที่ผู้เล่นลากหมุนเอง (เรเดียน) */
   yaw = 0;
-  private introAt = 0;
+  private introAt = 0; private glitter = new THREE.Group(); private loveEyes: THREE.Group[] = [];
+  /** ประกายทองกับตาหัวใจของแฟนคลับ ใช้เฉพาะคลิปเปิด */
+  private sparkle() {
+    const star = new THREE.OctahedronGeometry(1), gold = ['#ffd23f', '#fff6c4'].map(color => new THREE.MeshBasicMaterial({ color }));
+    for (let i = 0; i < 26; i++) { const m = new THREE.Mesh(star, gold[i % 2]); this.glitter.add(m); } this.glitter.visible = false; this.s.add(this.glitter);
+    const red = new THREE.MeshBasicMaterial({ color: '#ff2e63' });
+    this.crowd.slice(0, 6).forEach(({ f }) => [-1, 1].forEach(s => { const h = new THREE.Group(); [-1, 1].forEach(x => part(h, G.ball, red, [x * 0.07, 0.05, 0], [0.09, 0.09, 0.05])); part(h, new THREE.ConeGeometry(1, 1, 5), red, [0, -0.07, 0], [0.14, 0.16, 0.05], [Math.PI, 0, 0]); h.position.set(s * 0.2, 0.06, 0.58); h.visible = false; f.head?.add(h); this.loveEyes.push(h); }));
+  }
   turn(px: number) { this.yaw = THREE.MathUtils.clamp(this.yaw - px * 0.005, -0.6, 0.6); }
   private r: THREE.WebGLRenderer; private s = new THREE.Scene(); private cam = new THREE.PerspectiveCamera(30, 1, 0.1, 140); private lens = new THREE.PerspectiveCamera(30, 4 / 3, 0.1, 80);
   private view: View = { name: 'start' }; private actors = new Map<ActorId, Actor>(); private guard: Figure; private crowd: { f: Figure; stick: THREE.Group; at: number }[] = []; private side: { f: Figure; x: number; z: number }[] = [];
@@ -101,7 +108,7 @@ export class StageScene {
     fans.slice(0, 6).forEach((doll, i) => { const f = new Figure({ doll, scale: 0.95 }, i * 2.3); S.add(f.root); this.stick(f, i); this.side.push({ f, x: (i % 2 ? 1 : -1) * (8.5 + (i % 3) * 0.3), z: 0.2 + (i >> 1) * 2.1 }); });
     fans.forEach((doll, i) => { const f = new Figure({ doll, scale: doll === 'kid' ? 0.7 : 0.95 }, i * 1.9 + 1); S.add(f.root); f.root.visible = false; this.crowd.push({ f, stick: this.stick(f, i, i % 2 === 0 ? FAN_SIGNS[(i / 2 + 1) % FAN_SIGNS.length] : ''), at: i * 2.5 }); });
     for (let i = 0; i < 8; i++) this.tiles.push(part(S, cube, i % 2 ? '#ffc929' : '#fffaf0', [0, 0.02, 1.9], [1.5, 0.03, 0.22]));
-    this.ro = new ResizeObserver(() => this.measure()); this.ro.observe(host); this.measure(); this.raf = requestAnimationFrame(this.frame);
+    this.sparkle(); this.ro = new ResizeObserver(() => this.measure()); this.ro.observe(host); this.measure(); this.raf = requestAnimationFrame(this.frame);
   }
 
   /** แท่งไฟหรือป้ายไฟเหนือหัว */
@@ -146,7 +153,7 @@ export class StageScene {
 
   private draw(dt: number) {
     const { view: v, t } = this, lensAt = V(0, 3.4, 13); this.seen.clear(); const sprint = v.name === 'sprint', game = v.name === 'play' ? v.game : null;
-    this.guide.visible = !!game && game.phase === 'count'; this.arrow.visible = !!game; this.tripod.visible = !!game; this.cone.visible = this.pool.visible = !!game && game.mode() === 'group'; this.guard.root.visible = false; this.heart.visible = false; for (const c of this.chairs) c.visible = false; this.signs.auntie.visible = !sprint; this.name.visible = !!game || v.name === 'intro';
+    this.glitter.visible = false; for (const h of this.loveEyes) h.visible = false; this.guide.visible = !!game && game.phase === 'count'; this.arrow.visible = !!game; this.tripod.visible = !!game; this.cone.visible = this.pool.visible = !!game && game.mode() === 'group'; this.guard.root.visible = false; this.heart.visible = false; for (const c of this.chairs) c.visible = false; this.signs.auntie.visible = !sprint; this.name.visible = !!game || v.name === 'intro';
     this.side.forEach(({ f, x, z }, i) => { f.root.visible = !sprint; if (!sprint) f.update(dt, t, { x, z, y: Math.abs(Math.sin(t * 5 + i)) * 0.2, turn: x < 0 ? 0.7 : -0.7, wave: i % 3 !== 0, open: 0.8, look: V(0, 3, 0) }); }); this.crowd.forEach(c => { c.f.root.visible = sprint; }); this.tiles.forEach(m => { m.visible = sprint; });
     this.beams.forEach((g, i) => { g.rotation.z = Math.sin(t * 0.8 + i * 1.9) * 0.34; g.rotation.x = -0.12 + Math.sin(t * 0.6 + i) * 0.1; });
     const look = sprint ? ['#2b2026', '#1c1018'] : [['#b9966b', '#9fd0ea'], ['#39434f', '#101a2b'], ['#2b2026', '#1c1018'], ['#1d1533', '#0a0620']][game?.level ?? this.tier]!; (this.ground.material as THREE.MeshStandardMaterial).color.set(look[0]!); (this.s.background as THREE.Color).set(look[1]!);
@@ -165,11 +172,27 @@ export class StageScene {
   /** คลิปเปิด: ส่องป้ายชื่อ → เมนเดินออกมา → ป้าสามคนพุ่งตัดหน้า → เรากระโดดเข้ากลางเฟรม */
   private drawIntro(dt: number, lens: THREE.Vector3) {
     /* นับตามนาฬิกาจริง เครื่องช้าภาพจะยังตรงกับคำบรรยาย */ const k = (performance.now() - this.introAt) / 1000, ease = (from: number, to: number) => { const x = THREE.MathUtils.clamp((k - from) / (to - from), 0, 1); return x * x * (3 - 2 * x); };
-    const walk = ease(2.2, 4.2), rush = ease(4.8, 6.6), jump = ease(6.6, 7.4), step = Math.sin(this.t * 14) > 0 ? 'run1' : 'run2';
+    this.bandSign(1, k >= 4.6 && k < 9.8);
+    // โคลสอัพทีละคนในวง มีประกายทองวิ้งๆ รอบหน้า
+    if (k >= 4.6 && k < 9.8) {
+      const n = Math.min(3, Math.floor((k - 4.6) / 1.3)), at = (i: number) => -2.7 + i * 1.8, zoom = ease(4.6 + n * 1.3, 4.6 + n * 1.3 + 1.2);
+      const poses: Partial<Pose>[] = [{ wave: true }, { pole: true, roll: -0.1 }, { hands: [0, 2.6, 1], lean: -0.06 }, { wave: true, roll: 0.12 }], cells: Cell[] = ['spot', 'point', 'laugh', 'dance'];
+      BAND.forEach((id, i) => this.put(id, dt, { x: at(i), z: 0, look: lens, open: i === n ? 0.9 : 0.3, speed: 40, ...poses[i] }, cells[i]!));
+      const a = this.actors.get(BAND[n]!)!, face = a.fig.headY() * a.root.scale.y - 0.45;
+      this.glitter.visible = true; this.glitter.children.forEach((m, i) => { const ang = i * 2.4 + k * 0.6, r = 0.75 + (i % 5) * 0.17; m.position.set(at(n) + Math.cos(ang) * r, face + Math.sin(ang) * r * 1.25, 0.7 + (i % 3) * 0.2); m.scale.setScalar(Math.max(0, Math.sin(k * 7 + i * 1.9)) * (i % 4 ? 0.07 : 0.13)); m.rotation.y = k * 3; });
+      this.aim(V(at(n), face - 0.15, 0), V(at(n), face + 0.2, 10 - zoom * 1.2), 1.15 - zoom * 0.15, 1.5); return;
+    }
+    // แฟนคลับกรี๊ด ชูป้ายไฟ ตาเป็นหัวใจ
+    if (k >= 9.8 && k < 12.2) {
+      this.crowd.slice(0, 6).forEach((c, i) => { c.f.root.visible = true; const x = (i - 2.5) * 1.35, z = 3 - (i % 2) * 1.4; if (Math.abs(c.f.root.position.x - x) > 1) { c.f.root.position.set(x, 0, z); c.f.fresh = true; } c.f.update(dt, this.t, { x, z, y: Math.abs(Math.sin(this.t * 9 + i * 1.3)) * 0.35, wave: true, open: 1, mood: 1, speed: 40, look: V(0, 4, 14) }); });
+      for (const h of this.loveEyes) { h.visible = true; h.scale.setScalar(1 + Math.max(0, Math.sin(this.t * 10)) * 0.25); }
+      this.aim(V(0, 3.5, 2.4), V(0, 4.3, 15), 4.2, 3.4); return;
+    }
+    const walk = ease(2.2, 4.2), rush = ease(12.2, 13.8), jump = ease(13.8, 14.6), step = Math.sin(this.t * 14) > 0 ? 'run1' : 'run2';
     if (k > 2.2) [-1, 1].forEach((s, i) => this.put(DUO[i]!, dt, { x: s * (6 - 4.65 * walk), z: 0, speed: 30, turn: walk < 1 ? -s * 1.2 : 0, look: lens, wave: walk >= 1, open: 0.5 }, walk < 1 ? (i ? 'leanL' as Cell : 'left') : 'heart'));
-    if (k > 4.8) (['auntie', 'auntie2', 'auntie3'] as const).forEach((id, i) => {
+    if (k > 12.2) (['auntie', 'auntie2', 'auntie3'] as const).forEach((id, i) => {
       const x = 7 + i * 1.6 - rush * (7 + i * 1.6 - (i - 1) * 2.5); this.put(id, dt, { x, z: 2 + (i % 2) * 0.7, speed: 40, turn: rush < 1 ? -1.3 : 0, look: lens, lean: rush < 1 ? 0.3 : 0, mood: 0.9, open: 0.7, hands: [0, 3.1, 1.05] }, rush < 1 ? 'lean' : 'sign'); this.hold(this.signs[id], 1); });
-    if (k > 6.6) this.put('me', dt, { x: -5 + 5 * jump, z: 3.2, y: Math.sin(Math.PI * jump) * 1.6, speed: 60, turn: jump < 1 ? 1 : 0, look: lens, open: 1, mood: 1, pole: jump >= 1 }, jump < 1 ? step : 'peace');
+    if (k > 13.8) this.put('me', dt, { x: -5 + 5 * jump, z: 3.2, y: Math.sin(Math.PI * jump) * 1.6, speed: 60, turn: jump < 1 ? 1 : 0, look: lens, open: 1, mood: 1, pole: jump >= 1 }, jump < 1 ? step : 'peace');
     const pull = ease(1.6, 3.4); this.aim(V(0, 4.9 - 2.6 * pull, -1.5 + 2.3 * pull), V(0, 4.9 - 1 * pull, 13 + 3 * pull), 4.4 - 0.5 * pull, 1.5 + 2 * pull);
   }
 

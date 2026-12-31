@@ -215,6 +215,3 @@ header .want { max-width: calc(100% - 124px); margin-top: 12px; white-space: now
 }
 @media (min-height: 621px) and (max-width: 420px) { .ult-btn { bottom: calc(max(56px, env(safe-area-inset-bottom)) + 166px); } }
 @media (min-height: 621px) and (max-width: 360px) { .ult-btn { bottom: calc(max(56px, env(safe-area-inset-bottom)) + 154px); } }
-
-/* จอยรับนิ้วเอง (กล่องม่วงส่วนอื่นยังปล่อยผ่าน) */
-.joy { pointer-events: auto; touch-action: none; }

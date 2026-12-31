@@ -29,9 +29,6 @@ export class StageScene {
   onFrame?: (dt: number) => void;
   /** ความแรงสั่นกล้อง ลดเอง */
   shake = 0;
-  /** มุมกล้องที่ผู้เล่นลากหมุนเอง (เรเดียน) */
-  yaw = 0;
-  turn(px: number) { this.yaw = THREE.MathUtils.clamp(this.yaw - px * 0.005, -0.6, 0.6); }
   private r: THREE.WebGLRenderer; private s = new THREE.Scene(); private cam = new THREE.PerspectiveCamera(30, 1, 0.1, 140); private lens = new THREE.PerspectiveCamera(30, 4 / 3, 0.1, 80);
   private view: View = { name: 'start' }; private actors = new Map<ActorId, Actor>(); private guard: Figure; private crowd: { f: Figure; stick: THREE.Group; at: number }[] = []; private side: { f: Figure; x: number; z: number }[] = [];
   private host: HTMLElement; private ro: ResizeObserver; private raf = 0; private last = 0; private t = 0; private w = 1; private h = 1; private top = 0; private bottom = 0; private sun: THREE.DirectionalLight;
@@ -112,7 +109,7 @@ export class StageScene {
   /** แต่งเวทีตามด่าน 0 ธรรมดา 1 ดูดี 2 ขึ้นไปแกรนด์ ป้ายชื่อกับป้าตัวแม่แยกตามด่าน */
   private dress(level: number) { this.bandSign(level, false); const tier = this.tier = Math.min(level, 2); this.decor.forEach((g, i) => { g.visible = i === tier; }); this.titles.forEach((g, i) => { g.visible = i === level; }); const boss = !!LEVELS[level]!.boss; this.actors.get('auntie')!.grow = boss ? 1.22 : 1; this.signs.auntie = boss ? this.bossSign : this.auntSign; this.actors.get('auntie')!.root.add(this.signs.auntie); (boss ? this.auntSign : this.bossSign).removeFromParent(); this.beams.forEach((g, i) => { g.visible = tier === 2 || (tier === 1 && (i === 1 || i === 2)); }); }
   private bandSign(level: number, on: boolean) { const s = this.signsName[level]!; s.duo.visible = !on; s.band.visible = on; }
-  setView(v: View) { this.view = v; this.yaw = 0; if (v.name === 'start') this.dress(2); if (v.name === 'play') this.dress(v.game.level); if (v.name === 'sprint') { this.run = TRACK; const m = this.actors.get('me')!; m.root.position.set(TRACK, 0, 1); m.fig.fresh = true; } if (v.name === 'play') this.actors.forEach(a => { a.fig.fresh = true; }); requestAnimationFrame(() => this.measure()); this.measure(); }
+  setView(v: View) { this.view = v; if (v.name === 'start') this.dress(2); if (v.name === 'play') this.dress(v.game.level); if (v.name === 'sprint') { this.run = TRACK; const m = this.actors.get('me')!; m.root.position.set(TRACK, 0, 1); m.fig.fresh = true; } if (v.name === 'play') this.actors.forEach(a => { a.fig.fresh = true; }); requestAnimationFrame(() => this.measure()); this.measure(); }
   /** แขนเราพุ่งออกไปตอนผลัก */
   shove(dir: number) { this.push = 0.28; this.pushAt = dir; }
 
@@ -128,7 +125,7 @@ export class StageScene {
   }
   project(p: THREE.Vector3) { const q = p.clone().project(this.cam); return { x: (q.x + 1) / 2 * this.w, y: (1 - q.y) / 2 * this.h }; }
   /** กรอบช่องมองภาพบนจอ */
-  finder(c: number, mode: ShotMode) { const q = [-1, 1].flatMap(s => [0, 4.7].map(y => this.project(V(c + s * HALF[mode], y, 0)))), xs = q.map(p => p.x), ys = q.map(p => p.y), x = Math.min(...xs), y = Math.min(...ys); return { x, y, w: Math.max(...xs) - x, h: Math.max(...ys) - y }; }
+  finder(c: number, mode: ShotMode) { const a = this.project(V(c - HALF[mode], 4.7, 0)), b = this.project(V(c + HALF[mode], 0, 0)); return { x: a.x, y: a.y, w: b.x - a.x, h: b.y - a.y }; }
   mouth(id: ActorId | 'guard') { const f = id === 'guard' ? this.guard : this.actors.get(id)!.fig; if (!f.root.visible) return null; const p = f.root.position; return this.project(V(p.x, p.y + f.headY() * f.root.scale.y + 0.7, p.z)); }
 
   /** จุดเหนือกลางตัวคนที่ล้มนอนอยู่ ใช้ลอยปุ่มเรียก staff */
@@ -199,7 +196,7 @@ export class StageScene {
     // กรอบ จุดยืน ลำแสง กล้อง
     const half = HALF[mode]; this.guide.position.x = g.c; this.zone.scale.x = this.edge.scale.x = half; this.spot.visible = mode === 'duo'; this.spot.scale.setScalar(1 + Math.sin(t * 7) * 0.12); this.cone.position.x = this.pool.position.x = g.beam; this.tripod.position.set(g.c, 0, 6.7);
     // จอตั้ง: ซูมเข้าแล้วแพนตามเฟรม คนจะได้ตัวใหญ่
-    const tall = this.w < (this.bottom - this.top) * 1.25, half2 = tall ? 4.75 : 6.1; this.eye += ((tall ? g.c * 0.6 : 0) - this.eye) * (1 - Math.exp(-6 * dt)); /* แท็บเล็ตจอเตี้ยกว่าสัดส่วนมือถือ เผื่อด้านบนให้ป้ายชื่อเมนพ้นแถบคะแนน */ const tab = this.w >= 700 && this.h >= 700; const reach = 15.2 - 1.7; this.aim(V(this.eye, tab ? 2.15 : 1.55, 1.7), V(this.eye + Math.sin(this.yaw) * reach, tab ? 9.8 : 9.2, 1.7 + Math.cos(this.yaw) * reach), half2, tab ? 4.45 : 3.75);
+    const tall = this.w < (this.bottom - this.top) * 1.25, half2 = tall ? 4.75 : 6.1; this.eye += ((tall ? g.c * 0.6 : 0) - this.eye) * (1 - Math.exp(-6 * dt)); /* แท็บเล็ตจอเตี้ยกว่าสัดส่วนมือถือ เผื่อด้านบนให้ป้ายชื่อเมนพ้นแถบคะแนน */ const tab = this.w >= 700 && this.h >= 700; this.aim(V(this.eye, tab ? 2.15 : 1.55, 1.7), V(this.eye, tab ? 9.8 : 9.2, 15.2), half2, tab ? 4.45 : 3.75);
   }
 
   private drawRival(dt: number, r: Rival, me: { x: number; z: number }, lens: THREE.Vector3, snap: boolean) {

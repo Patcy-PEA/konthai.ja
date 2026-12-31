@@ -25,6 +25,13 @@
 <p id="coach" hidden></p>
 <div id="now" role="status" hidden><b></b><span></span><i></i></div>
 <div id="ghost" hidden><i></i></div>
+<svg id="link" aria-hidden="true" hidden>
+  <defs><marker id="tip" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="4" markerHeight="4" orient="auto"><path d="M0 0L10 5L0 10z"/></marker></defs>
+  <path id="linkLine" marker-end="url(#tip)"/>
+  <g id="linkA"><circle r="26"/><text y="1">1</text></g>
+  <g id="linkB"><circle r="26"/><text y="1">2</text></g>
+  <text id="linkWord"></text>
+</svg>
 <button id="bell" hidden disabled aria-label="กดกระดิ่ง ให้ทุกคนหันหลัง">
   <i><svg viewBox="0 0 64 64" aria-hidden="true"><path d="M32 6a5 5 0 0 1 5 5v1.6C46 15 51 22 51 32v11l6 7v3H7v-3l6-7V32c0-10 5-17 14-19.4V11a5 5 0 0 1 5-5zM24 55h16a8 8 0 0 1-16 0z"/></svg></i>
   <span id="bellText"></span>
@@ -60,6 +67,7 @@
   <div id="briefIcon" aria-hidden="true"></div>
   <h2 id="briefName"></h2>
   <p id="briefTip"></p>
+  <ol id="briefSteps" aria-live="polite"></ol>
   <p id="briefGoal"></p>
   <button id="briefGo" class="tag">ลุย!</button>
   <button id="briefBack" class="plain">กลับ</button>

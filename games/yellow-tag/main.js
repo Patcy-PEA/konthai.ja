@@ -179,14 +179,34 @@ function startShift() {
 }
 
 /* ---------- การ์ดก่อนเข้าคืน ---------- */
+// ของใหม่ของแต่ละคืน: [รูป, ทำอะไร, แล้วเกิดอะไร]
+const STEPS = {
+  1: [['👆', 'กดค้างที่ของ', 'ป้ายื่นมือมาหา'], ['🟢', 'วงเป็นสีเขียว ลากหนี', 'ป้าตามไม่ทัน'], ['🏷️', 'ปล่อยที่อีกชิ้น', 'ป้ายติด!']],
+  2: [['💸', 'ป้ายลดเยอะ', 'คะแนนคูณเยอะ'], ['👵👵', 'ล่อให้หลายคนยื่นมือ', 'แล้วค่อยลากหนี'], ['💰', 'หลอกได้หลายคน', 'คะแนนพุ่ง!']],
+  3: [['🐈', 'แมวมานอนในตะกร้า', 'ตะกร้านั้นห้ามยุ่ง'], ['🚫', 'อย่าปล่อยป้ายใส่แมว', 'แปะชิ้นอื่นแทน'], ['🐾', 'เผลอแปะ โดนข่วน', 'หัก 500']],
+  4: [['👟', 'ป้าเดินมาชกของ', 'มีจุดเหลืองบนตัว'], ['👆', 'กดค้างที่จุดเหลือง', 'แล้วลากเหวี่ยงออก'], ['💨', 'ทันก่อนถึงของ', '+1,000']],
+  5: [['👵', 'หลอกสะสมครบ 8 คน', 'กระดิ่งจะสว่าง'], ['🔔', 'กดกระดิ่ง', 'ป้าหันหลังหมด'], ['🏷️', 'แปะรัวๆ', 'ไม่มีใครฉก']],
+  6: [['💗', 'คนจำเป็นมายืนข้างโต๊ะ', 'มีกรอบชมพู'], ['👵', 'ล่อป้าไปแถวอื่น', 'ให้แถวชมพูว่าง'], ['🎁', 'แปะในกรอบชมพู', '+1,500']],
+  7: [['📣', 'PROMOTION!', 'ป้ายขึ้นทั้งแผง'], ['🖐️', 'ป้ารุมฉกทีละมือ', 'ตบมือให้ทัน'], ['👋', 'ตบรัวๆ', '+200 ต่อมือ']],
+  8: [['🔥', 'มาครบแก๊ง', 'แมว ป้าชก โปร'], ['🌀', 'หัวมีโรลม้วนผม', 'คือตัวปลอม'], ['✋', 'อย่าแปะให้ตัวปลอม', 'โดนหัก']],
+};
+let step = 0;
+function showSteps(all) {
+  const list = STEPS[night.n] ?? [], box = $('briefSteps'); $('briefTip').hidden = !!list.length; box.hidden = !list.length; step = all ? list.length : Math.min(1, list.length);
+  box.replaceChildren(...list.map(([icon, what, then], i) => { const li = document.createElement('li'); li.className = i < step ? 'on' : ''; li.innerHTML = `<i aria-hidden="true">${icon}</i><b>${what}</b><span>${then}</span>`; return li; }));
+  stepButton();
+}
+function stepButton() { const n = STEPS[night.n]?.length ?? 0; $('briefGo').textContent = step < n ? `ต่อไป ${step}/${n}` : 'ลุย!'; }
+function nextStep() { const li = $('briefSteps').children[step]; if (!li) return false; li.className = 'on'; li.scrollIntoView({ block: 'nearest' }); step++; A.sfx.stick(); stepButton(); return true; }
 function showBrief(done) {
   $('start').hidden = $('end').hidden = $('tut').hidden = true; document.body.classList.add('reading');
   $('briefDone').hidden = !done; if (night.icon === '🐈') { catDemo ??= makeCatDemo(); $('briefIcon').replaceChildren(catDemo.el); } else $('briefIcon').textContent = night.icon; $('briefIcon').classList.toggle('demo', night.icon === '🐈'); $('briefIcon').setAttribute('aria-hidden', night.icon !== '🐈'); $('briefName').textContent = `${night.endless ? '' : `คืนที่ ${night.n}: `}${night.name}`; $('briefTip').textContent = night.tip;
   $('briefGoal').textContent = night.endless ? 'เล่นได้จนหมดเวลา' : `เป้า: แปะติด ${night.goal} ชิ้น${night.scoreGoal ? ` · ${night.scoreGoal.toLocaleString('en-US')} คะแนน` : ''}`;
+  showSteps(!done && store.get('seen', []).includes(night.n));
   $('brief').hidden = false; $('briefGo').focus({ preventScroll: true });
 }
 const closeBrief = () => { $('brief').hidden = true; document.body.classList.remove('reading'); };
-$('briefGo').onclick = () => { A.unlock(); closeBrief(); startShift(); };
+$('briefGo').onclick = () => { A.unlock(); if (nextStep()) return; store.set('seen', [...new Set([...store.get('seen', []), night.n])]); closeBrief(); startShift(); };
 $('briefBack').onclick = () => { closeBrief(); quit(); };
 
 /* ---------- รอบสอนเล่น ---------- */
@@ -194,7 +214,7 @@ let tut = null;
 function startPractice() { night = PRACTICE; startShift(); }
 function endPractice(done) {
   tut = null; store.set('tutorDone', true); taught = true; store.set('taught', true); playing = false; A.silence(); $('tut').hidden = $('ghost').hidden = true; document.body.classList.remove('playing', 'newbie');
-  pickNight(done ? 1 : Math.min(unlocked, store.get('night', 1))); newGame(); showBrief(done);
+  if (done) store.set('seen', [...new Set([...store.get('seen', []), 1])]); pickNight(done ? 1 : Math.min(unlocked, store.get('night', 1))); newGame(); showBrief(false); $('briefDone').hidden = !done;
 }
 $('skipTut').onclick = () => endPractice(false);
 const praise = (text, sec = 1.6) => { tut.note = text; tut.until = clock + sec; };
@@ -209,8 +229,17 @@ function tutorEvent(e) {
   else if (e.type === 'stolen' && tut.step === 'slap') praise('ช้าไป ไม่เป็นไร ลองใหม่');
   else if (e.type === 'saved' && tut.step === 'free' && ++tut.n >= 3) tut.doneAt = clock + 1;
 }
+// เส้นโยงบนโต๊ะ: ① กดค้างตรงนี้ → ② ลากมาปล่อยตรงนี้ / ตอนโดนฉกชี้ให้ตบ
+function drawLink(tug) {
+  const box = $('link'), on = tut && playing && !paused && tut.step !== 'free'; box.toggleAttribute('hidden', !on); if (!on) return;
+  const at = i => project(slotTop(i, 0.3)), [ax, ay] = at(tug ? tug.i : g.holding && g.hover === 5 ? 5 : 3), [bx, by] = at(5);
+  box.classList.toggle('tap', !!tug); box.classList.toggle('go', g.holding && [0, 1].includes(g.timing()) && g.greedy.some(p => p.phase === 'hooked'));
+  $('linkA').setAttribute('transform', `translate(${ax},${ay})`); $('linkB').setAttribute('transform', `translate(${bx},${by})`); $('linkA').firstElementChild.nextElementSibling.textContent = tug ? '✋' : '1';
+  $('linkLine').setAttribute('d', `M${ax} ${ay} Q${(ax + bx) / 2} ${Math.min(ay, by) - 90} ${bx} ${by - 30}`); $('linkWord').textContent = tug ? 'แตะตบ!' : g.holding ? 'ลากมาปล่อย' : 'กดค้าง';
+  $('linkWord').setAttribute('x', tug || !g.holding ? ax : bx); $('linkWord').setAttribute('y', (tug || !g.holding ? ay : by) + 58);
+}
 function tutorDraw() {
-  $('tut').hidden = !tut || !playing || paused; if (!tut) return;
+  $('tut').hidden = !tut || !playing || paused; if (!tut) return drawLink();
   if (tut.doneAt && clock >= tut.doneAt) return endPractice(true);
   const tugging = g.slots.some(s => s.state === 'tug'), t = g.timing(), stuck = g.greedy.some(p => p.phase === 'hooked');
   let head, sub;
@@ -222,8 +251,9 @@ function tutorDraw() {
   else [head, sub] = ['👆 กดค้างที่ของ', 'ไม่จับเวลา ไม่หักคะแนน'];
   if (!g.holding && !tugging && clock < tut.until) head = tut.note;
   if ($('tutHead').textContent !== head) $('tutHead').textContent = head; if ($('tutSub').textContent !== sub) $('tutSub').textContent = sub;
+  drawLink(g.slots.find(s => s.state === 'tug'));
   $('tutStep').textContent = `สอนเล่น ${{ lure: 1, slap: 2, free: 3 }[tut.step]}/3`;
-  $('ghost').hidden = g.holding || tugging || tut.step === 'free';
+  $('ghost').hidden = true;
 }
 
 /* ---------- คลิปเปิดเกม ---------- */

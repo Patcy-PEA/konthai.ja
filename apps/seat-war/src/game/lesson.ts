@@ -2,7 +2,7 @@
 import { createGame, type Game, type GameEvent } from './engine.ts';
 import { RIDERS, STATION_TIME } from '../data/gameData.ts';
 
-export type Step = 'sit' | 'yield' | 'exit';
+export type Step = 'sit' | 'yield' | 'warn' | 'exit';
 export interface Lesson extends Game { step: Step }
 
 const SEAT = 2, FOREVER = 1e9;
@@ -23,12 +23,15 @@ export function createLesson(dest: number): Lesson {
       }
     } else if (g.step === 'yield') {
       if (g.stats.yields > 0) {
-        if ((wait -= dt) <= 0) { g.step = 'exit'; g.station = dest; g.time = dest * STATION_TIME + 3; g.doorsOpen = true; events.push({ type: 'station', index: dest, slid: false, asleep: false }); }
+        if ((wait -= dt) <= 0) { g.step = 'warn'; g.prank = { who: 0, t: 1, done: '', after: 0 }; events.push({ type: 'prank', who: 0 }); }
         return;
       }
       // ลุกไปก่อนมีคนมา: จับนั่งใหม่
       if (g.seat === null) { g.seat = SEAT; g.seats[SEAT] = { by: 'me' }; wait = 1.2; }
       if (!g.visit && (wait -= dt) <= 0) { g.visit = { real: true, who: 0, t: 0, ttl: FOREVER, say: 0 }; events.push({ type: 'visit', real: true }); wait = 1.2; }
+    } else if (g.step === 'warn') {
+      // ตัวป่วนค้างรอจนกว่าจะกดเตือน แล้วรอให้เขาขอโทษจบก่อน
+      if (g.prank?.done && (g.prank.after += dt) > 2.4) { g.prank = null; g.step = 'exit'; g.station = dest; g.time = dest * STATION_TIME + 3; g.doorsOpen = true; events.push({ type: 'station', index: dest, slid: false, asleep: false }); }
     }
   };
   return g;

@@ -44,6 +44,7 @@ export const LESSON = {
   queue: ['กั้นคนแซง ✋', 'คนแซงมาฝั่งไหน แตะฝั่งนั้น (A ซ้าย / D ขวา)'],
   sit: ['เบาะว่าง! กด “พุ่งนั่ง”', 'ในเกมจริงต้องไว ช้าโดนแย่ง'],
   yield: ['หัวใจแดง กด “ลุกให้”', 'หัวใจม่วงคือหลอก ไม่ต้องลุก'],
+  warn: ['มีตัวป่วน! กด “เตือน”', 'กดปุ่มสีส้ม ปล่อยไว้โดนหักแต้ม'],
   exit: ['ถึงแล้ว! กดปุ่มเขียว', 'ป้ายขึ้นชื่อสถานีเราเมื่อไร กดลงรถ (F)'],
 } satisfies Record<string, [string, string]>;
 export type LessonKey = keyof typeof LESSON;
@@ -309,7 +310,7 @@ export const PRANKS: Prank[] = [
   { doll: 'streamer', act: 'sprint', say: 'แข่งกับรถไฟ! 🏃', warn: 'ก็ถึงพร้อมกัน!', sorry: 'Oh no จริงด้วย' },
 ];
 
-/** เหตุช่วงหลัง เริ่มตั้งแต่สถานีลำดับที่ HELP_FROM (0 = สถานีแรก) มาแทนตัวป่วน ต้องกดไปช่วยใน HELP_TIME วิ แล้วเล่นมินิเกมให้ทัน */
+/** เหตุช่วงหลัง เริ่มตั้งแต่สถานีลำดับที่ HELP_FROM (0 = สถานีแรก) สลับกับตัวป่วนทีละสถานี ต้องกดไปช่วยใน HELP_TIME วิ แล้วเล่นมินิเกมให้ทัน */
 export const HELP_FROM = 3, HELP_TIME = 6, WIPE_TIME = 7, CALL_TIME = 5;
 export type HelpKind = 'tea' | 'broken' | 'fight';
 /** act = คำบนปุ่ม, who = [ตุ๊กตา, คำพูด] คนแรกพูดก่อน คนสองเถียงกลับ */
@@ -323,9 +324,9 @@ export const DRINKS: Drink[] = [
 ];
 export const drinkFor = (level: number) => DRINKS[Math.max(0, level - 2) % DRINKS.length];
 export const HELPS: Record<HelpKind, { act: string; who: [string, string][] }> = {
-  tea: { act: 'ไปช่วยเช็ด!', who: [['worker', 'ว้าย! ชานมหก 🧋']] },
-  broken: { act: 'แจ้งพนักงาน!', who: [['lung2', 'แอร์พัง! ร้อน 🥵']] },
-  fight: { act: 'แจ้งพนักงาน!', who: [['auntie2', 'เหยียบเท้าฉันทำไม! 😡'], ['gossip2', 'เท้าเธอมาอยู่ใต้ฉันเอง!']] },
+  tea: { act: 'น้ำหก! กดช่วยเช็ด', who: [['worker', 'ว้าย! ชานมหก 🧋']] },
+  broken: { act: 'แอร์พัง! กดแจ้ง', who: [['lung2', 'แอร์พัง! ร้อน 🥵']] },
+  fight: { act: 'ทะเลาะกัน! กดแจ้ง', who: [['auntie2', 'เหยียบเท้าฉันทำไม! 😡'], ['gossip2', 'เท้าเธอมาอยู่ใต้ฉันเอง!']] },
 };
 /** ปุ่มบนเครื่องแจ้งเหตุ: ข้อถูกของแต่ละเหตุ กับข้อกวนที่สุ่มมาปน */
 export const CALLS = { broken: 'แอร์พัง ❄️', fight: 'ป้าทะเลาะกัน 👵', silly: ['สั่งชานม 1 แก้ว 🧋', 'ขอเพลงช้า 🎵', 'เบาะไม่นุ่ม 💺', 'แค่เหงา 🥺', 'รหัสไวไฟอะไร 📶'] };

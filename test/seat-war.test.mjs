@@ -78,11 +78,11 @@ test('ด่าน: ผ่านแล้วไกลขึ้นทีละส
   assert.equal(cleared('king', 2100, targetFor(3)), true); assert.equal(cleared('king', 2099, targetFor(3)), false); assert.equal(cleared('missed', 9999, 100), false);
   const g = createGame(seeded(4), 7); run(g, 210); assert.equal(g.missed || g.kicked, true); const h = createGame(seeded(4), 7); until(h, () => { h.karma = 100; return h.station === 7; }, 210); h.getOff(); assert.equal(h.wrong, false);
 });
-test('เหตุช่วงหลัง: เริ่มสถานีที่ 4 ชานมมาก่อน ช่วยทัน +100 ไม่ช่วยหรือทำไม่ทัน -100', () => {
-  const ride = act => { const g = createGame(seeded(3), 7), pts = [], kinds = []; while (!g.over) { g.karma = 100; g.tick(1 / 60); if (g.help) act(g); for (const e of g.drain()) { if (e.type === 'help') { kinds.push(e.kind); assert.ok(g.station >= 3); } if (e.type === 'points' && /tea|call/i.test(e.key)) pts.push(e.score); } } return { pts, kinds }; };
+test('เหตุช่วงหลัง: สถานีที่ 4 เป็นต้นไปสลับกับตัวป่วน ชานมมาก่อน ช่วยทัน +100 ไม่ช่วยหรือทำไม่ทัน -100', () => {
+  const ride = act => { const g = createGame(seeded(3), 7), pts = [], kinds = [], at = [], pranks = []; while (!g.over) { g.karma = 100; g.tick(1 / 60); if (g.help) act(g); for (const e of g.drain()) { if (e.type === 'help') { kinds.push(e.kind); at.push(g.station); } if (e.type === 'prank') pranks.push(g.station); if (e.type === 'points' && /tea|call/i.test(e.key)) pts.push(e.score); } } return { pts, kinds, at, pranks }; };
   const good = ride(g => { if (g.help.state === 'ask') g.goHelp(); else if (g.help.state === 'busy') { const t = g.time; g.tick(1); assert.equal(g.time, t); g.helped(true); g.helped(true); } });
-  assert.equal(good.kinds[0], 'tea'); assert.deepEqual([...good.kinds.slice(0, 3)].sort(), ['broken', 'fight', 'tea']); assert.deepEqual(good.pts, [100, 100, 100, 100]);
-  assert.deepEqual(ride(() => {}).pts, [-100, -100, -100, -100]); assert.deepEqual(ride(g => { g.goHelp(); g.helped(false); }).pts, [-100, -100, -100, -100]);
+  assert.deepEqual(good.at, [3, 5]); assert.deepEqual(good.pranks, [0, 1, 2, 4, 6]); assert.equal(good.kinds[0], 'tea'); assert.ok(['broken', 'fight'].includes(good.kinds[1])); assert.deepEqual(good.pts, [100, 100]);
+  assert.deepEqual(ride(() => {}).pts, [-100, -100]); assert.deepEqual(ride(g => { g.goHelp(); g.helped(false); }).pts, [-100, -100]);
 });
 test('ยืนนานเกิน 10 วิ เมื่อย -40 นั่งแล้วหาย / ลุกเองก่อนเบาะอุ่นโดนริบแต้ม', () => {
   const g = createGame(seeded(6)), ev = run(g, 13).filter(e => e.type === 'points').map(e => e.key); assert.deepEqual(ev, ['calm', 'calm', 'calm', 'calm', 'calm', 'tired']);

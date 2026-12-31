@@ -20,7 +20,7 @@ export function Brief({ stage, done = false, onGo, onBack }: { stage: number; do
       <h2>ด่าน {stage + 1}: {lv.name}</h2>
       <ol aria-live="polite">{steps.map(([icon, what, then], i) => <li key={what} data-on={i < step}><i aria-hidden="true">{icon}</i><b>{what}</b><span>{then}</span></li>)}</ol>
       {stage === 0 && <p className="brief-goal">5 ด่านรวด ขายให้ถึง {GOAL} บาท</p>}
-      <button type="button" autoFocus className="chunk-btn brief-go" onClick={next}>{step < steps.length ? `ต่อไป ${step}/${steps.length}` : 'ลุย!'}</button>
+      <button type="button" autoFocus className="chunk-btn brief-go" onClick={next}>{step < steps.length ? `ต่อไป ${step}/${steps.length}` : stage ? 'ลองกดดู!' : 'ลุย!'}</button>
       <button type="button" className="brief-back" onClick={onBack}>ออกจากร้าน</button>
     </Sheet>
   );

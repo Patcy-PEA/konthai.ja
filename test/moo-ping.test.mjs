@@ -176,3 +176,26 @@ test('ไม้ติดมันเป็นท่อนมันแยกช�
   const { parts } = await import('../apps/moo-ping/src/utils/porkArt.ts');
   assert.deepEqual(parts('fat'), ['meat', 'fat', 'meat', 'fat', 'meat']); assert.ok(parts('lean').every(p => p === 'meat'));
 });
+
+// ---------- ลองกดจริงก่อนด่าน 2–5 ----------
+const lessonAt = stage => { const g = createGame(seeded(3), { stage }); g.stats.score = 120; g.fuse = 30; g.drain(); g.startLesson(); return g; };
+const cook = g => { for (let i = 0; i < 80; i++) g.tick(0.1); };
+const fillCard = g => { const c = g.cards[0]; for (const k of ['lean', 'fat']) for (let i = 0; i < c.need[k]; i++) g.place(k); cook(g); g.slots.forEach((s, i) => s && g.tap(i)); for (let i = 0; i < c.want.rice; i++) g.chip('rice', 0); if (c.want.jaew) g.chip('jaew', 0); if (c.want.sauce) g.chip('sauce', 0); };
+const afterLesson = (g, stage) => { assert.deepEqual([g.lesson, g.phase, g.stage, g.stats.score, g.stats.served, g.stats.shooed, g.fuse, g.left], [false, 'banner', stage, 120, 0, 0, 30, STAGES[stage].time]); assert.equal(g.cards.length, STAGES[stage].cards); assert.ok(g.slots.every(s => !s)); assert.equal(g.tray.length, 0); assert.equal(g.cutter, null); };
+
+test('รอบลองไม่จับเวลา ไม้ไม่ไหม้ และข้ามได้', () => {
+  const g = lessonAt(1); assert.deepEqual([g.lesson, g.phase], [true, 'play']); const left = g.left, wait = g.cards[0].wait;
+  g.place('fat'); for (let i = 0; i < 400; i++) g.tick(0.1); assert.deepEqual([heatOf(g.slots[0]), g.left, g.cards[0].wait], ['good', left, wait]);
+  g.endLesson(); afterLesson(g, 1);
+});
+test('ด่าน 2 ลองส่งหมูมันกับไม่มันพร้อมแจ่ว แล้วเข้าด่านจริงโดยคะแนนไม่ขยับ', () => {
+  const g = lessonAt(1), c = g.cards[0]; assert.deepEqual([g.cards.length, c.need, c.want.jaew], [1, { lean: 1, fat: 1 }, true]);
+  fillCard(g); afterLesson(g, 1); assert.ok(last(g.drain(), 'lessonEnd'));
+});
+test('ด่าน 3 ลองไล่ป้า กดครั้งเดียวจบ', () => { const g = lessonAt(2); assert.equal(g.cutter.state, 'front'); cook(g); assert.ok(g.cutter); g.shoo(); afterLesson(g, 2); });
+test('ด่าน 4 ลองข้าวเหนียวสองห่อกับน้ำราด แล้วไล่ป้าสองที', () => {
+  const g = lessonAt(3); assert.deepEqual([g.cards[0].want.rice, g.cards[0].want.sauce, g.cutter], [2, true, null]);
+  fillCard(g); assert.deepEqual([g.lesson, g.cutter.hits], [true, 2]); g.shoo(); assert.ok(g.lesson); g.tick(0.5); g.shoo(); afterLesson(g, 3);
+});
+test('ด่าน 5 ลองออเดอร์ไรเดอร์', () => { const g = lessonAt(4); assert.ok(g.cards[0].rider); fillCard(g); afterLesson(g, 4); });
+test('ด่านแรกไม่มีรอบลองซ้ำ', () => { const g = createGame(seeded(3)); g.startLesson(); assert.deepEqual([!!g.lesson, g.phase], [false, 'banner']); });

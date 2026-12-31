@@ -16,6 +16,7 @@ export type GameEvent =
   | { type: 'fill'; card: number; slot: number } | { type: 'rest'; slot: number } | { type: 'bin'; n: number; burnt: boolean } | { type: 'chip'; kind: Topping; on: boolean } | { type: 'deny'; why: Deny }
   | { type: 'serve'; card: number; doll: string; faults: Fault[]; money: number; combo: number; soaked: boolean; rider: boolean; /** ของในถุงตอนส่ง */ got: Stick[]; bag: Extras }
   | { type: 'leave'; doll: string; rider: boolean } | { type: 'nag'; doll: string } | { type: 'rider' | 'cut' | 'stubborn' | 'shoo' | 'whiff' | 'end' } | { type: 'steal'; n: number }
+  | { type: 'lesson' | 'lessonEnd'; stage: number }
   | { type: 'guest'; kind: GuestKind } | { type: 'treat'; kind: GuestKind; money: number } | { type: 'guestLeft'; kind: GuestKind; swiped: boolean };
 
 export const BANNER = 2, WALK = 0.6, CUT_IN = 1.1, SHOO_CD = 0.4;
@@ -38,10 +39,28 @@ export function createGame(rng: () => number = Math.random, { stage = 0, practic
   };
   const rider = (): Card => ({ id: ++ids, doll: RIDER_DOLL, name: NAMES[RIDER_DOLL]!, rider: true, need: { lean: int(...RIDER.each), fat: int(...RIDER.each) }, got: [], want: { rice: 2, jaew: rng() < 0.5, sauce: true }, bag: none(), wait: RIDER.patience, max: RIDER.patience, walk: WALK, nagged: false });
 
+  /** ของจริงที่พักไว้ระหว่างรอบลอง จบแล้วคืนให้ครบ */
+  let saved: { st: typeof st; fuse: number; combo: number; slots: (Stick | null)[]; tray: Stick[] } | null = null;
   const g = {
+    lesson: false,
     stage: practice ? 0 : stage, practice, phase: (practice ? 'play' : 'banner') as 'banner' | 'play' | 'done', wait: BANNER, left: 0, fuse: 0, combo: 0, shooCd: 0, nextCut: Infinity, stats: st,
     slots: [] as (Stick | null)[], tray: [] as Stick[], cards: [] as Card[], sel: 0, kind: 'lean' as Kind, cutter: null as Cutter | null, guest: null as Guest | null, nextGuest: GUESTS.first,
     drain: (): GameEvent[] => events.splice(0),
+    /** ลองกดของใหม่ของด่านนี้ก่อน ไม่จับเวลา ไม่คิดคะแนน */
+    startLesson(): void {
+      if (g.phase !== 'banner' || !g.stage || g.lesson) return;
+      saved = { st: { ...st }, fuse: g.fuse, combo: g.combo, slots: [...g.slots], tray: [...g.tray] }; g.lesson = true; g.phase = 'play'; g.fuse = 0; g.combo = 0; g.tray = []; g.slots = g.slots.map(() => null); g.cutter = null; g.guest = null; g.sel = 0;
+      const card = (need: Card['need'], want: Extras, doll = 'office'): Card => ({ id: ++ids, doll, name: NAMES[doll]!, rider: doll === RIDER_DOLL, need, got: [], want, bag: none(), wait: 99, max: 99, walk: 0, nagged: true });
+      if (g.stage === 1) g.cards = [card({ lean: 1, fat: 1 }, { rice: 0, jaew: true, sauce: false })];
+      else if (g.stage === 2) { g.cards = [card({ lean: 1, fat: 0 }, none())]; g.cutter = { state: 'front', t: 0, hits: 1 }; }
+      else if (g.stage === 3) g.cards = [card({ lean: 1, fat: 0 }, { rice: 2, jaew: false, sauce: true })];
+      else g.cards = [card({ lean: 1, fat: 1 }, { rice: 1, jaew: false, sauce: true }, RIDER_DOLL)];
+      emit({ type: 'lesson', stage: g.stage });
+    },
+    /** ลองเสร็จหรือกดข้าม: คืนของจริงแล้วเริ่มด่าน */
+    endLesson(): void {
+      if (!saved) return; const k = saved; saved = null; g.lesson = false; Object.assign(st, k.st); g.fuse = k.fuse; g.combo = k.combo; g.slots = k.slots; g.tray = k.tray; g.cards = []; setup(); g.phase = 'banner'; emit({ type: 'lessonEnd', stage: g.stage });
+    },
     passed: (): boolean => !st.blown && st.stage >= STAGES.length && st.score >= GOAL, final: (): Stats => ({ ...st, passed: g.passed() }),
     warnCount: (): number => g.slots.filter(s => s && heatOf(s) === 'warn').length,
 
@@ -57,7 +76,7 @@ export function createGame(rng: () => number = Math.random, { stage = 0, practic
       if (g.phase !== 'play' || slot < 0 || slot >= g.slots.length) return; const s = g.slots[slot]; if (!s) { g.place(g.kind, slot); return; }
       const h = heatOf(s);
       if (h === 'burnt') { g.slots[slot] = null; st.binned++; emit({ type: 'bin', n: 1, burnt: true }); heat(FUSE.burnt); return; }
-      if (h === 'raw' && (g.practice || s.t < s.raw * HALF)) { emit({ type: 'deny', why: 'tooraw' }); return; }
+      if (h === 'raw' && (g.practice || g.lesson || s.t < s.raw * HALF)) { emit({ type: 'deny', why: 'tooraw' }); return; }
       const c = g.cards[g.sel]!;
       if (fits(c, s.kind)) { g.slots[slot] = null; c.got.push(s); emit({ type: 'fill', card: g.sel, slot }); check(g.sel); return; }
       if (g.tray.length >= TRAY) { emit({ type: 'deny', why: 'tray' }); return; }
@@ -103,6 +122,7 @@ export function createGame(rng: () => number = Math.random, { stage = 0, practic
       if (g.phase !== 'play' || g.shooCd > 0) return; g.shooCd = SHOO_CD; const k = g.cutter; if (!k) { emit({ type: 'whiff' }); return; }
       if (--k.hits > 0) { k.t = Math.max(0, k.t - 0.4); emit({ type: 'stubborn' }); return; }
       g.cutter = null; cool(); st.shooed++; st.score += PRICE.shoo; heat(FUSE.shoo); emit({ type: 'shoo' });
+      if (g.lesson) { g.endLesson(); return; }
       g.cards.forEach((_, i) => check(i));
     },
     tick(dt: number): void {
@@ -110,11 +130,11 @@ export function createGame(rng: () => number = Math.random, { stage = 0, practic
       if (g.phase === 'banner') { g.wait -= dt; if (g.wait <= 0) { g.phase = 'play'; emit({ type: 'go', stage: g.stage }); } return; }
       const lv = STAGES[g.stage]!; g.shooCd = Math.max(0, g.shooCd - dt);
       g.slots.forEach((s, slot) => {
-        if (!s) return; const was = heatOf(s); s.t += dt; if (g.practice) s.t = Math.min(s.t, s.raw + s.gold * 0.4);
+        if (!s) return; const was = heatOf(s); s.t += dt; if (g.practice || g.lesson) s.t = Math.min(s.t, s.raw + s.gold * 0.4);
         const now = heatOf(s); if (now !== was) emit({ type: now === 'good' ? 'ready' : now === 'warn' ? 'warn' : 'burn', slot });
       });
       for (const c of g.cards) if (c.walk > 0) c.walk -= dt;
-      if (g.practice) return;
+      if (g.practice || g.lesson) return;
       g.left -= dt;
       g.cards.forEach((c, i) => {
         if (c.walk > 0) return; c.wait -= dt; if (!c.nagged && c.wait < c.max * 0.35) { c.nagged = true; emit({ type: 'nag', doll: c.doll }); }
@@ -140,7 +160,7 @@ export function createGame(rng: () => number = Math.random, { stage = 0, practic
   };
 
   const fits = (c: Card, k: Kind) => gotOf(c, k) < c.need[k];
-  const check = (i: number) => { const c = g.cards[i]!; if (g.phase === 'play' && g.cutter?.state !== 'front' && complete(c)) serve(i); };
+  const check = (i: number) => { const c = g.cards[i]!; if (c.need.lean + c.need.fat && g.phase === 'play' && g.cutter?.state !== 'front' && complete(c)) serve(i); };
   /** การ์ดที่ยังไม่มีหมู เอาที่ใกล้หมดความอดทนน้อยสุด ไว้ให้ไรเดอร์แทรก */
   const seat = () => g.cards.map((c, i) => ({ c, i })).filter(x => !x.c.got.length).sort((a, b) => b.c.wait - a.c.wait)[0]?.i ?? -1;
   const refund = (c: Card) => { g.tray.push(...c.got.slice(0, TRAY - g.tray.length)); c.got = []; };
@@ -155,7 +175,10 @@ export function createGame(rng: () => number = Math.random, { stage = 0, practic
     if (!faults.length) { st.perfect++; g.combo++; st.bestCombo = Math.max(st.bestCombo, g.combo); money += PRICE.tip + PRICE.combo * Math.min(g.combo - 1, PRICE.comboMax); heat(FUSE.perfect); }
     else { g.combo = 0; heat(faults.reduce((n, f) => n + (f === 'raw' || f === 'burnt' ? FUSE.raw : f === 'extra' ? FUSE.extra : FUSE.missing), 0)); }
     if (c.rider) { money *= RIDER.pays; st.riders++; }
-    st.score += money; const soaked = !faults.length && c.want.sauce; emit({ type: 'serve', card: i, doll: c.doll, faults, money, combo: g.combo, soaked, rider: c.rider, got: c.got, bag: c.bag }); replace(i);
+    st.score += money; const soaked = !faults.length && c.want.sauce; emit({ type: 'serve', card: i, doll: c.doll, faults, money, combo: g.combo, soaked, rider: c.rider, got: c.got, bag: c.bag });
+    // รอบลอง: ด่านป้าหน้ามึนต่อด้วยลองไล่สองที ด่านอื่นส่งถุงแล้วจบ
+    if (g.lesson) { if (g.stage === 3) { g.cards[i] = { ...c, got: [], need: { lean: 0, fat: 0 }, want: none(), bag: none() }; g.cutter = { state: 'front', t: 0, hits: 2 }; } else g.endLesson(); return; }
+    replace(i);
     // เลือกการ์ดที่รีบสุดให้ต่อเลย จะได้ไม่ต้องแตะเพิ่ม
     g.sel = g.cards.map((x, n) => ({ x, n })).sort((a, b) => a.x.wait / a.x.max - b.x.wait / b.x.max)[0]!.n;
   };

@@ -16,7 +16,8 @@ import { Brief, Rules } from './Sheets.tsx';
 const pick = <T,>(a: readonly T[]) => a[Math.floor(Math.random() * a.length)]!;
 const HITSTOP = 0.08, QUIP = 2.4, TIP: Record<Heat, string> = { raw: 'ดิบ', good: 'คีบ!', warn: 'รีบ!', burnt: 'ทิ้ง' };
 interface Cell { kind: Kind; heat: Heat; raw: number; gold: number }
-interface Hud { stage: number; phase: string; left: number; score: number; fuse: number; kind: Kind; sel: number; cells: (Cell | null)[]; tray: { kind: Kind; heat: Heat }[]; cards: CardView[]; cut: 0 | 1 | 2; hits: number; warns: number; guest: GuestKind | null; coach: number }
+interface Hud {
+  lesson: boolean; stage: number; phase: string; left: number; score: number; fuse: number; kind: Kind; sel: number; cells: (Cell | null)[]; tray: { kind: Kind; heat: Heat }[]; cards: CardView[]; cut: 0 | 1 | 2; hits: number; warns: number; guest: GuestKind | null; coach: number }
 
 /** ป้ายร้านด้านบน วาดครั้งเดียวจากตัวเดียวกับป้ายในฉาก */
 function Banner() {
@@ -25,6 +26,9 @@ function Banner() {
   return <img className="shop-sign" src={src || undefined} alt="ข้าวเหนียวหมูปิ้ง สูตรโบราณ ไม้ละ 5 บาท" />;
 }
 
+/** หัวข้อรอบลองของด่าน 2–5 */
+const LESSON = [null, ['หมูมัน + หมูไม่มัน + แจ่ว', 'วางสองถาด คีบตอนทอง แล้วใส่แจ่ว'], ['ป้าแซงคิวมาแล้ว', 'กด “ไล่ป้า” ก่อนโดนคว้า'], ['ข้าวเหนียวสองห่อ + น้ำราด', 'ส่งแล้วลองไล่ป้าหน้ามึนสองที'], ['ออเดอร์ไรเดอร์', 'ของจริงใหญ่กว่านี้และจับเวลา']] as const;
+
 interface Props { scene: StallScene; practice?: boolean; /** เพิ่งสอนจบ */ taught?: boolean; onEnd: (s: Stats) => void; onPracticeDone: (skipped: boolean) => void; onPractice: () => void; onRestart: () => void; onQuit: () => void }
 
 export function GameBoard({ scene, practice = false, taught = false, onEnd, onPracticeDone, onPractice, onRestart, onQuit }: Props) {
@@ -32,9 +36,9 @@ export function GameBoard({ scene, practice = false, taught = false, onEnd, onPr
   const look = useCallback((): Hud => {
     const lv = STAGES[game.stage]!, k = game.cutter, c0 = game.cards[0]!;
     return {
-      stage: game.stage, phase: game.phase, left: Math.max(0, Math.ceil(game.left)), score: game.stats.score, fuse: Math.round(game.fuse), kind: game.kind, sel: game.sel,
+      lesson: game.lesson, stage: game.stage, phase: game.phase, left: Math.max(0, Math.ceil(game.left)), score: game.stats.score, fuse: Math.round(game.fuse), kind: game.kind, sel: game.sel,
       cells: game.slots.map(s => s && { kind: s.kind, heat: heatOf(s), raw: s.raw, gold: s.gold }), tray: game.tray.map(s => ({ kind: s.kind, heat: heatOf(s) })),
-      cards: game.cards.map(c => ({ id: c.id, name: c.name, rider: c.rider, need: c.need, got: c.got.map(s => ({ kind: s.kind, heat: heatOf(s) })), want: c.want, bag: { ...c.bag }, wait: Math.round(Math.max(0, c.wait / c.max) * 40) / 40, sendable: !practice && porked(c) && !complete(c) && !!lv })),
+      cards: game.cards.map(c => ({ id: c.id, name: c.name, rider: c.rider, need: c.need, got: c.got.map(s => ({ kind: s.kind, heat: heatOf(s) })), want: c.want, bag: { ...c.bag }, wait: Math.round(Math.max(0, c.wait / c.max) * 40) / 40, sendable: !practice && !game.lesson && porked(c) && !complete(c) && !!lv })),
       cut: k ? (k.state === 'front' ? 2 : 1) : 0, hits: k?.hits ?? 0, warns: game.warnCount(), guest: game.guest?.kind ?? null,
       coach: !practice ? 0 : game.stats.served ? 4 : porked(c0) ? 3 : game.slots.some(Boolean) || game.tray.length ? 2 : 1,
     };
@@ -72,6 +76,7 @@ export function GameBoard({ scene, practice = false, taught = false, onEnd, onPr
     };
     const handle = (e: GameEvent) => {
       switch (e.type) {
+        case 'lessonEnd': sfx.win(); banner('', 'ได้แล้ว! เปิดร้านจริง', 'good'); break;
         case 'stage': openBrief(e.stage); if (e.stage) sfx.win(); break;
         case 'go': sfx.ready(); break;
         case 'place': sfx.place(); fly(launch.current, e.slot); launch.current = undefined; break;
@@ -111,7 +116,14 @@ export function GameBoard({ scene, practice = false, taught = false, onEnd, onPr
       const n = game.slots.length, sr = board.current?.getBoundingClientRect(); if (!sr) return;
       for (let i = 0; i < n; i++) { const b = cells.current[i], r = scene.slot(i, n), s = game.slots[i]; if (!b) continue; b.style.transform = `translate(${r.x}px, ${r.y}px)`; b.style.width = r.w + 'px'; b.style.height = r.h + 'px'; if (s) b.style.setProperty('--v', String(Math.min(1, s.t / (s.raw + s.gold + WARN)))); }
       const at = scene.guestAt(), gb = guest.current; if (gb) { gb.hidden = !at; if (at) { const half = gb.offsetWidth / 2 + 6; gb.style.transform = `translate(${Math.max(half, Math.min(sr.width - half, at.x))}px, ${Math.max(at.y, (document.querySelector('.cards')?.getBoundingClientRect().bottom ?? 0) + gb.offsetHeight + 4)}px)`; /* ไม่ให้ปุ่มไปหลบใต้การ์ด */ } }
-      if (practice) drawLink();
+      if (practice) drawLink(); else drawTarget();
+    };
+    /** รอบลอง: วงเดียวกับคำสั้นๆ เกาะของที่ต้องแตะ */
+    const drawTarget = () => {
+      const svg = ghost.current; if (!svg) return; const [target, text] = game.lesson ? nextTap() : [null, ''], r = (typeof target === 'string' ? document.querySelector(target) : target)?.getBoundingClientRect();
+      const show = !!r && !pausedRef.current; svg.style.display = show ? '' : 'none'; if (!show || !r) return;
+      const x = r.left + r.width / 2, y = r.top + 6, word = svg.querySelector('[data-word]')!;
+      svg.querySelector('[data-a]')!.setAttribute('transform', `translate(${x},${y})`); svg.querySelector<SVGGElement>('[data-b]')!.style.display = 'none'; svg.querySelector('[data-line]')!.setAttribute('d', ''); word.textContent = text; word.setAttribute('x', String(Math.max(70, Math.min(innerWidth - 70, x)))); word.setAttribute('y', String(y - 32));
     };
     /** เส้นโยง ① → ② แบบรอบสอนของเกมป้ายเหลือง ชี้ของจริงบนจอ */
     const drawLink = () => {
@@ -131,7 +143,7 @@ export function GameBoard({ scene, practice = false, taught = false, onEnd, onPr
       game.tick(dt); game.drain().forEach(handle);
       sizzle(game.phase === 'play' ? game.slots.filter(Boolean).length : 0);
       age += dt; if (age > QUIP && age - dt <= QUIP) setQuip({ id: ++id, who: '', text: '', tone: '' });
-      if (game.phase === 'play' && !practice) {
+      if (game.phase === 'play' && !practice && !game.lesson) {
         const sec = Math.ceil(game.left); if (sec <= 4 && sec > 0 && sec !== beep) { beep = sec; sfx.tick(); }
         // เสียงรอบร้าน พูดเฉพาะตอนแบนเนอร์ว่าง ไม่แย่งคำแซวของลูกค้า
         if ((truck -= dt) <= 0 && age > QUIP && !game.guest) { truck = TRUCK.gap; chatter = 5; scene.truck(); sfx.truck(); announce('กับข้าวจ้า กับข้าว'); banner(TRUCK.who, TRUCK.line); }
@@ -161,6 +173,17 @@ export function GameBoard({ scene, practice = false, taught = false, onEnd, onPr
 
   const lv = STAGES[hud.stage]!, plain = !lv.fat, burnt = hud.cells.some(c => c?.heat === 'burnt') || hud.tray.some(s => s.heat === 'raw');
   const chips: Topping[] = practice ? ['rice', 'jaew', 'sauce'] : (['rice', 'jaew', 'sauce'] as const).filter(k => k === 'rice' || lv[k]);
+  /** สิ่งที่ต้องแตะต่อไปในรอบลอง ชี้ของจริงบนจอ */
+  const nextTap = (): [string | HTMLElement | null, string] => {
+    const c = game.cards[0]!;
+    if (game.cutter) return ['.do-shoo', game.cutter.hits > 1 ? 'กดไล่ป้า 2 ที' : 'กดไล่ป้า!'];
+    const gold = game.slots.findIndex(s => s && heatOf(s) !== 'raw'); if (gold >= 0) return [cells.current[gold] ?? null, 'ทองแล้ว แตะเลย!'];
+    for (const k of ['fat', 'lean'] as const) if (c.got.filter(s => s.kind === k).length + game.slots.filter(s => s?.kind === k).length < c.need[k]) return [`.meat[data-kind="${k}"]`, k === 'fat' ? 'วางหมูมัน' : 'วางหมูไม่มัน'];
+    if (c.bag.rice < c.want.rice) return ['.card [data-chip="rice"]', c.want.rice > 1 ? 'แตะให้ครบ 2 ห่อ' : 'ใส่ข้าวเหนียว'];
+    if (c.want.jaew && !c.bag.jaew) return ['.card [data-chip="jaew"]', 'ใส่แจ่ว'];
+    if (c.want.sauce && !c.bag.sauce) return ['.card [data-chip="sauce"]', 'ราดน้ำราด'];
+    const wait = game.slots.findIndex(Boolean); return [wait >= 0 ? cells.current[wait] ?? null : null, 'รอให้เรืองทอง'];
+  };
   const openHelp = () => { if (game.phase === 'done') return; freeze(true); setHelp(true); };
   const COACH = [null, ['แตะถาดหมู', 'หรือแตะช่องว่างบนเตา หมูลงไปนอนเลย'], ['รอเกจเรืองทอง แล้วแตะไม้', 'สั่นควันดำยังคีบทัน ดำเกรียมแตะทิ้งลงถัง'], ['กดข้าวเหนียว แจ่ว น้ำราด บนการ์ด', 'กดล่วงหน้าได้ ด่าน 3 ขึ้นไปมีป้า กด “ไล่ป้า”'], ['ส่งถุงแล้ว!', 'ไม่จับเวลา ไม่หักคะแนน']] as const;
   return (
@@ -175,7 +198,9 @@ export function GameBoard({ scene, practice = false, taught = false, onEnd, onPr
       <header data-inset="top" className="pointer-events-none absolute inset-x-0 top-0 z-20 mx-auto max-w-[760px] px-2 pt-[max(6px,env(safe-area-inset-top))]">
         {!practice && <Banner />}
         <div className="pork-hud">
-          {practice
+          {hud.lesson
+            ? <div className="coach" role="status"><small>ลองก่อน ไม่จับเวลา</small><b>{LESSON[hud.stage]?.[0]}</b><span>{LESSON[hud.stage]?.[1]}</span></div>
+            : practice
             ? <div className="coach" role="status"><small>สอนเล่น {Math.min(3, hud.coach)}/3</small><b>{COACH[hud.coach]?.[0]}</b><span>{COACH[hud.coach]?.[1]}</span></div>
             : <>
               <div className="hud-box bg-paper" data-low={hud.left <= 5 && hud.phase === 'play'}><b>{hud.left}</b><small>ด่าน {hud.stage + 1}/{STAGES.length}</small></div>
@@ -184,8 +209,8 @@ export function GameBoard({ scene, practice = false, taught = false, onEnd, onPr
             </>}
           <div className="hud-side">
             <MuteButton className="hud-icon" />
-            {practice
-              ? <button type="button" className="hud-skip" onClick={() => onPracticeDone(true)}>ข้าม</button>
+            {practice || hud.lesson
+              ? <button type="button" className="hud-skip" onClick={() => { if (practice) onPracticeDone(true); else run(() => game.endLesson()); }}>ข้าม</button>
               : <><button type="button" aria-label="วิธีเล่น" onClick={openHelp} className="hud-icon hud-q">?</button>
                 <button type="button" aria-label="พักเกม หรือออกจากเกม" onClick={pause} className="hud-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 4h4.500v16H6zM13.500 4H18v16h-4.500z" /></svg></button></>}
           </div>
@@ -209,9 +234,9 @@ export function GameBoard({ scene, practice = false, taught = false, onEnd, onPr
           {lv.cut && !practice && <button type="button" className="do-shoo" data-hot={hud.cut > 0} {...act(() => run(() => game.shoo()))}><SpatulaIcon /><b>{hud.hits > 1 ? `ไล่ ×${hud.hits}` : 'ไล่ป้า!'}</b><kbd>F</kbd></button>}
         </div>
       </section>
-      {practice && <svg ref={ghost} className="link" aria-hidden="true"><path data-line="" /><g data-a=""><circle r="24" /><text y="1">1</text></g><g data-b=""><circle r="24" /><text y="1">2</text></g><text data-word="" /></svg>}
-      {!practice && hud.phase === 'banner' && brief === null && <div className="stage-card" role="status"><p><small>ด่าน {hud.stage + 1}/{STAGES.length}</small><b>{lv.name}</b><span>ใหม่: {lv.news}</span></p></div>}
-      {brief !== null && <Brief stage={brief} done={taught && brief === 0} onGo={() => { markStage(brief); setBrief(null); freeze(false); }} onBack={onQuit} />}
+      {(practice || hud.lesson) && <svg ref={ghost} className="link" aria-hidden="true"><path data-line="" /><g data-a=""><circle r="24" /><text y="1">1</text></g><g data-b=""><circle r="24" /><text y="1">2</text></g><text data-word="" /></svg>}
+      {!practice && !hud.lesson && hud.phase === 'banner' && brief === null && <div className="stage-card" role="status"><p><small>ด่าน {hud.stage + 1}/{STAGES.length}</small><b>{lv.name}</b><span>ใหม่: {lv.news}</span></p></div>}
+      {brief !== null && <Brief stage={brief} done={taught && brief === 0} onGo={() => { markStage(brief); setBrief(null); freeze(false); if (brief) run(() => game.startLesson()); }} onBack={onQuit} />}
       {help && <Rules go="เล่นต่อ" onGo={() => { setHelp(false); freeze(false); }} onClose={() => { setHelp(false); freeze(false); }} onPractice={() => { hold(false); onPractice(); }} />}
       {paused && <PauseDialog note={PAUSE_NOTE} facts={[`ด่าน ${hud.stage + 1}`, `ขายได้ ${hud.score} บาท`]} onResume={() => { setPaused(false); freeze(false); }} onRestart={() => { hold(false); onRestart(); }} onQuit={() => { hold(false); onQuit(); }} />}
     </>

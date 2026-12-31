@@ -361,3 +361,11 @@ body.reading nav{display:none}
 @media (min-width:700px) and (min-height:700px){#briefIcon.demo canvas{width:min(420px,30vh)}}
 @media (max-height:480px){#briefIcon.demo canvas{width:min(190px,40vh)}}
 @media (max-aspect-ratio:1/1) and (max-height:640px){#brief{gap:6px;padding:10px 20px}#briefIcon{font-size:3rem}#briefName{font-size:1.45rem}#briefSteps li{margin-bottom:16px;padding:6px 10px;grid-template-columns:44px 1fr}#briefSteps li.on + li.on::after{line-height:16px}#briefSteps i{font-size:1.4rem}#briefSteps b{font-size:.92rem}#briefSteps span{font-size:.82rem}#briefGo{font-size:1.35rem;margin-top:2px}}
+/* จอเตี้ย: ทุกหน้าต้องเห็นปุ่มครบโดยไม่ต้องเลื่อน */
+@media (orientation:landscape) and (min-height:561px){#start{padding-bottom:16px}}
+@media (orientation:landscape) and (min-height:481px){#briefIcon.demo canvas{width:min(400px,24vh)}}
+@media (orientation:landscape) and (min-height:481px) and (max-height:900px){#brief{gap:6px;padding-block:10px}#briefSteps li{margin-bottom:16px;padding-block:6px}#briefSteps li.on + li.on::after{line-height:16px}#briefGo{margin-top:2px}}
+@media (orientation:landscape) and (max-height:480px){#briefIcon.demo canvas{width:min(190px,30vh)}}
+@media (orientation:landscape) and (max-height:430px){#end .acts{flex-direction:row;flex-wrap:wrap;justify-content:center;align-content:center;max-width:52%}#end .acts p{flex-basis:100%}}
+@media (max-aspect-ratio:1/1) and (max-height:600px){#briefIcon{display:none}#briefName{font-size:1.3rem}#briefSteps li{margin-bottom:12px;padding-block:4px}#briefSteps li.on + li.on::after{line-height:12px;font-size:.6rem}#briefGoal{font-size:.85rem}}
+@media (orientation:landscape) and (min-height:561px) and (max-height:700px){#start{padding-block:10px 8px;gap:8px}}

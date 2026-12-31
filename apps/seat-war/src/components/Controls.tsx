@@ -1,29 +1,37 @@
-import type { PointerEvent } from 'react';
+import { useEffect, useState, type PointerEvent } from 'react';
 import { HELPS, type HelpKind } from '../data/gameData.ts';
 import { ExitIcon, SeatIcon, SignGlyph } from './SignIcon.tsx';
 
 /** กดแล้วทำทันทีตอนนิ้วแตะ และยังกดด้วยคีย์บอร์ด/โปรแกรมอ่านจอได้ */
 const act = (fn: () => void) => ({ onPointerDown: (e: PointerEvent) => { e.preventDefault(); fn(); }, onClick: (e: { detail: number }) => { if (e.detail === 0) fn(); } });
 
+/** เต้นเรียกเฉพาะครั้งแรกที่เครื่องนี้เจอปุ่มนั้น ครั้งต่อไปขึ้นเงียบๆ */
+function useFirstTime(on: boolean, key: string) {
+  const [first, setFirst] = useState(false);
+  useEffect(() => { if (!on) return; setFirst(!localStorage.getItem(key)); return () => localStorage.setItem(key, '1'); }, [on, key]);
+  return first;
+}
+
 interface Props {
-  seated: boolean; asleep: boolean; offer: boolean; visitor: boolean; doors: boolean; prank: boolean; help: HelpKind | null; goHelp: () => void;
+  seated: boolean; asleep: boolean; offer: boolean; visitor: boolean; doors: boolean; prank: boolean; help: HelpKind | null; helpLeft: number; goHelp: () => void;
   dash: () => void; warn: () => void; yieldSeat: () => void; getOff: () => void; sleepDown: () => void; sleepUp: () => void; sleepToggle: () => void;
 }
 
 /** แผงปุ่ม: ปุ่มที่ใช้ได้ตอนนี้นูนมีสี ปุ่มที่ยังใช้ไม่ได้ยุบสีเทา ถึงจังหวะจะมีวงทองกะพริบ */
-export function Controls({ seated, asleep, offer, visitor, doors, prank, help, goHelp, warn, dash, yieldSeat, getOff, sleepDown, sleepUp, sleepToggle }: Props) {
+export function Controls({ seated, asleep, offer, visitor, doors, prank, help, helpLeft, goHelp, warn, dash, yieldSeat, getOff, sleepDown, sleepUp, sleepToggle }: Props) {
+  const newWarn = useFirstTime(prank, 'seatwar:seen-warn'), newHelp = useFirstTime(!!help, 'seatwar:seen-help');
   return (
     <div className="deck">
       <button type="button" hidden={!doors} {...act(getOff)} aria-label="ลงรถที่นี่" className="key key-exit key-off">
         <ExitIcon />
         <kbd>F</kbd>
       </button>
-      <button type="button" hidden={!prank} {...act(warn)} aria-label={seated ? 'ลุกไปเตือนตัวป่วน' : 'เตือนตัวป่วน'} className="key key-exit key-off key-warn key-word" data-hot="true">
-        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.500 22.500 21h-21z" fill="none" stroke="currentColor" strokeWidth="2.600" strokeLinejoin="round" /><path d="M12 9v5.500M12 17.200v.6" stroke="currentColor" strokeWidth="2.800" strokeLinecap="round" /></svg><b>เตือน</b><kbd>F</kbd>
+      <button type="button" hidden={!prank} {...act(warn)} aria-label={seated ? 'ลุกไปเตือนตัวป่วน' : 'เตือนตัวป่วน'} className="key key-exit key-warn key-help" data-hot={newWarn}>
+        <b><span aria-hidden="true">⚠️</span> กดเตือน!</b><kbd>F</kbd>
       </button>
-      <button type="button" hidden={!help} {...act(goHelp)} aria-label={help ? HELPS[help].act : ''} className={`key key-exit key-off key-warn ${help === 'tea' ? 'key-word' : ''}`} data-hot="true">
-        {help === 'tea' ? <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 8h12l-1.500 13h-9zM4.500 8h15M12 8l2-6h3" fill="none" stroke="currentColor" strokeWidth="2.400" strokeLinejoin="round" strokeLinecap="round" /></svg>
-          : <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6.600 10.800a15 15 0 0 0 6.600 6.600l2.200-2.200a1 1 0 0 1 1-.25 11 11 0 0 0 3.600.6 1 1 0 0 1 1 1V20a1 1 0 0 1-1 1A17 17 0 0 1 3 4a1 1 0 0 1 1-1h3.500a1 1 0 0 1 1 1 11 11 0 0 0 .6 3.600 1 1 0 0 1-.25 1z" fill="currentColor" /></svg>}{help === 'tea' && <b>ช่วย</b>}<kbd>F</kbd>
+      {/* เหตุช่วงหลังคนมองข้ามง่าย: ปุ่มใหญ่กลางจอ มีคำว่าเกิดอะไร ให้กด และเหลือกี่วิ */}
+      <button type="button" hidden={!help} {...act(goHelp)} aria-label={help ? HELPS[help].act : ''} className="key key-exit key-warn key-help" data-hot={newHelp}>
+        {help && <><b><span aria-hidden="true">{help === 'tea' ? '🧽' : '📞'}</span> {HELPS[help].act}</b><small aria-hidden="true">{helpLeft} วิ</small></>}<kbd>F</kbd>
       </button>
       <div className="keys">
         <button type="button" {...act(dash)} aria-disabled={seated} data-hot={offer && !seated} className="key key-dash">

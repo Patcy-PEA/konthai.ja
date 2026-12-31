@@ -8,7 +8,7 @@ import { PlayButton } from './PlayButton.tsx';
 
 const ICONS = { door: <DoorIcon />, seat: <SeatIcon />, heart: <SignGlyph help />, exit: <ExitIcon /> };
 
-export function StartScreen({ scene, level, onReset, onPlay }: { scene: TrainScene; level: number; onReset: () => void; onPlay: () => void }) {
+export function StartScreen({ scene, level, onReset, onPlay, onLearn }: { scene: TrainScene; level: number; onReset: () => void; onPlay: () => void; onLearn: () => void }) {
   useEffect(() => { scene.setMode({ name: 'start' }); }, [scene]);
   return (
     <>
@@ -24,6 +24,7 @@ export function StartScreen({ scene, level, onReset, onPlay }: { scene: TrainSce
           {HOW_TO.map(({ icon, what, why }) => <li key={what}><i className={`how-${icon}`}>{ICONS[icon]}</i><b>{what}</b><small>{why}</small></li>)}
         </ol>
         <p>{KARMA_NOTE}</p>
+        <button type="button" className="how-more" onClick={onLearn}>ลองฝึกเล่นอีกรอบ</button>
       </section>
       <HubLink compact />
       <MuteButton className="float-mute right" />

@@ -132,8 +132,8 @@ export function createGame(rng: () => number = Math.random, dest = 5, hurry = 1)
       const clock = g.time % STATION_TIME, p = g.prank, h = g.help;
       if (h) { if (h.state !== 'ask') { h.after += dt; if (h.after > 2.4) g.help = null; } else if ((h.t += dt) >= HELP_TIME) { h.state = 'fail'; give(HELP_KEY[h.kind][1]); if (g.over) return; } }
       if (!p) { if (clock >= PRANK_AT && clock - dt < PRANK_AT) {
-        // สถานีท้ายๆ มีเหตุแทนตัวป่วน: ชานมหกก่อน แล้วสลับของพังกับป้าทะเลาะ
-        if (g.station >= HELP_FROM) { if (!helps.length) helps = pick(2) ? ['tea', 'broken', 'fight'] : ['tea', 'fight', 'broken']; const kind = helps.shift()!; g.help = { kind, t: 0, state: 'ask', after: 0 }; emit({ type: 'help', kind }); return; }
+        // สถานีท้ายๆ สลับเหตุกับตัวป่วนทีละสถานี เหตุ: ชานมหกก่อน แล้วสลับของพังกับป้าทะเลาะ
+        if (g.station >= HELP_FROM && (g.station - HELP_FROM) % 2 === 0) { if (!helps.length) helps = pick(2) ? ['tea', 'broken', 'fight'] : ['tea', 'fight', 'broken']; const kind = helps.shift()!; g.help = { kind, t: 0, state: 'ask', after: 0 }; emit({ type: 'help', kind }); return; }
          if (firstPrank < 0) firstPrank = pick(PRANKS.length); g.prank = { who: (firstPrank + g.station) % PRANKS.length, t: 0, done: '', after: 0 }; emit({ type: 'prank', who: g.prank.who }); } }
       else if (p.done) { p.after += dt; if (p.after > 2.4) g.prank = null; }
       else if ((p.t += dt) >= PRANK_TIME) { p.done = 'ignored'; give('noWarn'); if (g.over) return; }

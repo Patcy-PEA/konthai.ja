@@ -1,8 +1,10 @@
 import { EXIT_WINDOW, STATIONS } from '../data/gameData.ts';
 
 /** ป้ายเส้นทางในโบกี้: จอดอยู่บอกชื่อสถานีนี้ รถวิ่งแล้วบอกสถานีต่อไป */
-export function RouteSign({ station, into, asleep }: { station: number; into: number; asleep: boolean }) {
+/** dest = ใส่เฉพาะด่านแรก ให้ป้ายช่วยจำว่าตั๋วลงที่ไหน */
+export function RouteSign({ station, into, asleep, dest, doors }: { station: number; into: number; asleep: boolean; dest?: number; doors: boolean }) {
   const here = into < EXIT_WINDOW, name = STATIONS[here ? station : Math.min(station + 1, STATIONS.length - 1)].name;
+  const arrived = !asleep && doors && station === dest;
   return (
     <div className="overflow-hidden rounded-xl border-4 border-ink bg-[#f3fbf6] [@media(max-height:520px)]:w-[46%]">
       <ol className="flex px-1 pt-1.5" aria-hidden="true">
@@ -20,6 +22,11 @@ export function RouteSign({ station, into, asleep }: { station: number; into: nu
       <p className={`mt-1 grid h-11 place-items-center px-2 whitespace-nowrap ${asleep ? 'bg-[#2a2338] text-white/70' : here ? 'bg-[#ff9a1f] text-ink' : 'bg-violet text-white'}`} role="status">
         {asleep ? <span className="text-lg leading-none">หลับอยู่ มองไม่เห็นป้าย</span> : <span key={name + here} className="flex animate-quip items-baseline gap-2 leading-none"><small className="text-base">{!here ? 'สถานีต่อไป' : station ? 'ถึงแล้ว' : 'สถานี'}</small><b className="text-[1.55rem] font-extrabold">{name}</b></span>}
       </p>
+      {dest !== undefined && (
+        <p className={`border-t-3 border-ink px-2 py-0.5 text-center text-sm leading-tight font-extrabold ${arrived ? 'bg-[#2f8a1d] text-white' : 'bg-gold'}`}>
+          {arrived ? 'ถึงแล้ว! กดปุ่มเขียวลงรถเลย' : <>ตั๋วเรา ลง {STATIONS[dest].name}{dest > station && ` · อีก ${dest - station} สถานี`}</>}
+        </p>
+      )}
     </div>
   );
 }

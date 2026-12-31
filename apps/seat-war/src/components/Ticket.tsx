@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { EXIT_WINDOW, POINTS, REASONS, SLEEP_TIP, TICKET_COLOR, type Story } from '../data/gameData.ts';
+import { EXIT_WINDOW, POINTS, REASONS, TICKET_COLOR, TICKET_STEPS, type Story } from '../data/gameData.ts';
 
 /** ตั๋วก่อนขึ้นรถ: เรื่องของตานี้ + สถานีปลายทาง */
 const KEYS = Object.keys(POINTS) as (keyof typeof POINTS)[], GAIN = KEYS.filter(k => POINTS[k].score > 0), LOSE = KEYS.filter(k => POINTS[k].score < 0);
@@ -37,7 +37,9 @@ export function Ticket({ story, from, dest, arrive, target, car, level }: { leve
       ) : (
         <>
           <p className="px-5 pt-3 text-center text-lg leading-snug">ต้องได้ <b className="text-2xl font-extrabold" style={{ color: TICKET_COLOR[story.kind] }}>{target.toLocaleString()}</b> แต้ม</p>
-      <p className="px-4 pt-1 pb-2 text-center text-sm leading-snug text-balance">{SLEEP_TIP}</p>
+          <ol className="m-0 mx-auto w-max max-w-full list-none px-4 pt-1 pb-2 text-[0.95rem] leading-snug">
+            {TICKET_STEPS(dest, level).map((s, i) => <li key={s} className="flex items-baseline gap-2"><b className="grid size-5 flex-none place-content-center rounded-full bg-ink text-xs font-extrabold text-white">{i + 1}</b>{s}</li>)}
+          </ol>
         </>
       )}
       <button type="button" onClick={() => setBack(!back)} className="sticky bottom-0 min-h-11 w-full border-t-4 border-ink bg-gold font-extrabold">{back ? 'กลับไปดูตั๋ว' : 'พลิกดูตารางแต้ม'}</button>

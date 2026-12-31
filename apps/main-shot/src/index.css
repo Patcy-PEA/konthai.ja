@@ -137,21 +137,22 @@
 @media (prefers-reduced-motion: reduce) { .home-frame img, .bonus-count { animation: none; } }
 
 /* หน้าแรกแบบเกมป้ายเหลือง: เลือกงาน เป้าหมาย ปุ่มเริ่ม แถวปุ่มเล็ก */
-.home-menu { position: absolute; inset: auto 0 0; z-index: 20; display: flex; flex-direction: column; align-items: center; gap: 10px; padding: 36px 14px max(16px, env(safe-area-inset-bottom)); background: linear-gradient(#241a2e00, #241a2ee6 26%, #241a2ef7); color: #fffaf0; text-align: center; }
+.home-menu { position: absolute; inset: auto 0 0; z-index: 20; display: flex; flex-direction: column; align-items: center; gap: 14px; padding: 36px 14px max(16px, env(safe-area-inset-bottom)); background: linear-gradient(#241a2e00, #241a2ee6 26%, #241a2ef7); color: #fffaf0; text-align: center; }
 .home-menu > * { width: min(100%, 420px); }
-.stages { display: flex; align-items: center; gap: 6px; }
+.stages { display: flex; align-items: center; gap: 8px; }
 .stages button { flex: 1; min-width: 0; min-height: 54px; padding: 4px 2px; border-radius: 14px; background: #4a3c5c; line-height: 1.15; } .stages b { display: block; font-size: 0.82rem; font-weight: 800; white-space: nowrap; } .stages i { font-style: normal; font-size: 0.7rem; letter-spacing: 1px; color: #ffd60a; }
 .stages button[data-done="true"] { background: #f7e7a6; color: var(--color-ink); } .stages button[data-done="true"] i { color: var(--color-ink); }
 .stages button[aria-pressed="true"] { flex-grow: 1.35; min-height: 64px; background: var(--color-red); color: #fff; box-shadow: inset 0 0 0 3px #fff; } .stages button[aria-pressed="true"] i { color: #ffd60a; }
 .stages button:disabled { background: #3b2f49; color: #fffaf099; cursor: default; }
-.goal { padding: 8px 14px 10px; border-radius: 22px; background: #ffd60a; color: var(--color-ink); font-weight: 500; line-height: 1.4; } .goal strong { display: block; font-size: 1.25rem; font-weight: 800; } .goal b { color: #a50d14; font-weight: 800; }
-.go-btn { min-height: 56px; border: 3px solid var(--color-ink); outline: 3px solid #ffd60a; background: #ffd60a; color: var(--color-ink); font-size: 1.45rem; font-weight: 800; } .go-btn:active { transform: translateY(3px); }
-.home-row { display: flex; gap: 8px; margin-top: 2px; } .home-row button { flex: 1; min-height: 48px; border-radius: 16px; background: var(--color-paper); color: var(--color-ink); font-weight: 800; }
-@media (max-height: 700px) { .home-menu { gap: 7px; padding-top: 20px; } .stages button, .stages button[aria-pressed="true"] { min-height: 50px; } .goal { font-size: 0.9rem; } .goal strong { font-size: 1.05rem; } .go-btn { min-height: 48px; font-size: 1.2rem; } .home-row button { min-height: 44px; } }
+.goal { padding: 10px 14px; border: 2px solid #fffaf040; border-radius: 18px; background: #1b1424; line-height: 1.45; } .goal strong { display: block; color: #ffd60a; font-size: 1.25rem; font-weight: 800; } .goal b { color: #ffd60a; font-weight: 800; } .goal small { display: block; color: #fffaf0b3; font-size: 0.8rem; }
+.go-btn { min-height: 58px; border: 3px solid var(--color-ink); border-radius: 18px; background: #ffd60a; box-shadow: 0 5px 0 #9a7a00; color: var(--color-ink); font-size: 1.5rem; font-weight: 800; } .go-btn:active { transform: translateY(4px); box-shadow: 0 1px 0 #9a7a00; }
+.home-row { display: flex; gap: 12px; margin-top: 4px; } .home-row button { flex: 1; min-height: 48px; border: 2px solid #fffaf099; border-radius: 16px; background: #fffaf014; color: var(--color-paper); font-weight: 800; }
+.stages button { position: relative; } .stages em { position: absolute; top: -7px; right: -3px; display: grid; place-content: center; width: 20px; height: 20px; border: 2px solid #fff; border-radius: 50%; background: #2f8a1d; color: #fff; font-style: normal; font-size: 0.75rem; font-weight: 800; }
+@media (max-height: 700px) { .goal small { display: none; } .home-menu { gap: 10px; padding-top: 20px; } .stages button, .stages button[aria-pressed="true"] { min-height: 50px; } .goal { font-size: 0.9rem; } .goal strong { font-size: 1.05rem; } .go-btn { min-height: 48px; font-size: 1.2rem; } .home-row button { min-height: 44px; } }
 @media (orientation: landscape) and (max-height: 560px) { .home-menu { inset: 0 auto 0 0; justify-content: flex-end; width: 360px; gap: 6px; padding: 10px 14px; background: linear-gradient(90deg, #241a2ef2 70%, #241a2e00); } }
 
 /* หน้าเต็มจอพื้นเข้ม: กติกา และแต่งตัว */
-.sheet { position: fixed; inset: 0; width: 100%; height: 100%; max-width: none; max-height: none; margin: 0; padding: max(18px, env(safe-area-inset-top)) 18px 0; border: 0; background: #241a2ef7; color: #fffaf0; overflow-y: auto; }
+.sheet { position: fixed; inset: 0; width: 100%; height: 100%; max-width: none; max-height: none; margin: 0; padding: max(18px, env(safe-area-inset-top)) 18px 0; border: 0; background: #241a2e; color: #fffaf0; overflow-y: auto; }
 .sheet > * { max-width: 560px; margin-inline: auto; } .sheet h2 { color: #ffd60a; font-size: 2rem; font-weight: 800; line-height: 1.25; margin-bottom: 8px; }
 .rules li { display: flex; align-items: center; gap: 12px; padding: 8px 0; border-bottom: 2px solid #fffaf01f; line-height: 1.4; } .rules i { flex: none; width: 38px; font-style: normal; font-size: 1.7rem; text-align: center; } .rules b { display: block; font-weight: 800; font-size: 1.08rem; }
 .points b { color: #ffd60a; font-size: 1.2rem; }
@@ -174,3 +175,12 @@
 @media (max-height: 520px) { .coach { left: 10px; width: 300px; translate: none; } .want { margin-top: 3px; } }
 @media (max-height: 520px) { .key.key-pose small { bottom: -9px; font-size: 0.7rem; } }
 @media (orientation: landscape) and (max-height: 560px) { .title { margin-left: 340px; } }
+
+/* ระยะห่างปุ่ม: ปุ่มพักไม่ชนปุ่มเสียง ป้ายท่าไม่ชนปุ่มพัก */
+.shot-pause { top: calc(max(10px, env(safe-area-inset-top)) + 80px); } .sprint-pause { top: max(10px, env(safe-area-inset-top)); }
+header .want { max-width: calc(100% - 124px); margin-top: 12px; white-space: nowrap; }
+.cert-side .tag { width: 100%; min-height: 58px; border: 3px solid var(--color-ink); border-radius: 18px; outline: 0; box-shadow: 0 5px 0 #9a7a00; }
+.cert-name input { border: 2px solid #8d97a0; }
+
+/* คำร้องไม้ตายไม่ทับเลขนับถอยหลัง */
+.ult-call { top: 56%; }

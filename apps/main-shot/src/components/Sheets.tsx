@@ -32,7 +32,8 @@ export function Wardrobe({ scene, save, onOutfit, onClose }: { scene: StageScene
   return (
     <Sheet title="แต่งตัว" onClose={onClose}>
       <p className="points">แต้มสะสม <b>{save.points}</b> · เล่นจบเกมได้แต้มเพิ่ม</p>
-      <ul className="racks">{OUTFITS.map((o, i) => { const own = save.owned.includes(i), on = save.wear === i, short = own ? 0 : Math.max(0, o.price - save.points); return (
+      {/* เรียงถูกไปแพงเฉพาะตอนโชว์ ลำดับในข้อมูลห้ามสลับ เครื่องผู้เล่นจำชุดเป็นเลขลำดับ */}
+      <ul className="racks">{OUTFITS.map((o, i) => ({ o, i })).sort((a, b) => a.o.price - b.o.price).map(({ o, i }) => { const own = save.owned.includes(i), on = save.wear === i, short = own ? 0 : Math.max(0, o.price - save.points); return (
         <li key={o.name}><button type="button" aria-pressed={on} disabled={short > 0} data-ask={ask === i} onClick={() => tap(i)}>
           <img src={racks[i]} alt="" /><b>{o.name}</b><small>{on ? 'ใส่อยู่' : own ? 'กดใส่' : short ? `ขาดอีก ${short}` : ask === i ? `แตะซ้ำ −${o.price}` : `แลก ${o.price} แต้ม`}</small>
         </button></li>); })}</ul>

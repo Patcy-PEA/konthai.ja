@@ -36,8 +36,8 @@ export function ResultScreen({ scene, result, level, points, record, framed, onP
       <CertificateCard info={info} onReady={got} />
       </div>
       <div className="cert-side">
-        <label className="cert-name">ชื่อบนใบประกาศ<input value={name} maxLength={24} placeholder={DEFAULT_NAME} onChange={e => { setName(e.target.value); localStorage.setItem(NAME_KEY, e.target.value); }} /></label>
         <button type="button" className="tag" onClick={cleared && level < LEVELS.length - 1 ? onNext : onPlay}>{!cleared ? 'แก้มืออีกที' : level < LEVELS.length - 1 ? 'ไปงานต่อไป' : 'เล่นอีกรอบ'}</button>
+        <label className="cert-name">ชื่อบนใบประกาศ<input value={name} maxLength={24} placeholder={DEFAULT_NAME} onChange={e => { setName(e.target.value); localStorage.setItem(NAME_KEY, e.target.value); }} /></label>
         <button type="button" className="closet" onClick={onHome}><HangerIcon /><span><b>หน้าหลัก / แต่งตัว</b><small>ได้ +{score} รวมมี {points} แต้ม</small></span></button>
         <div className="tools">
           <button type="button" onClick={() => setView(shots.indexOf(bestShot(shots)))}><PhotosIcon />ดูรูป {snaps.length} ใบ</button>

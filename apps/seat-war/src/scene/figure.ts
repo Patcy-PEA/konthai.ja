@@ -102,7 +102,7 @@ export const PANTS: Record<string, string> = { fangirl: '#17161c', student: '#1f
 export interface Pose {
   x: number; y?: number; z: number; turn?: number; sit?: boolean; speed?: number;
   look?: THREE.Vector3; hands?: [number, number, number]; /** มือข้างเดียว: ข้าง (-1 ซ้ายจอ, 1 ขวาจอ) แล้วพิกัด */ one?: [-1 | 1, number, number, number]; pole?: boolean; wave?: boolean;
-  mood?: number; open?: number; lean?: number; shake?: number; dizzy?: number; asleep?: boolean; roll?: number; squat?: number; stance?: number; spread?: number; phone?: boolean; ticket?: boolean;
+  mood?: number; open?: number; lean?: number; shake?: number; dizzy?: number; asleep?: boolean; roll?: number; /** กระโดดเตะ: ขาข้างไหนเหยียดออก (-1 ซ้ายจอ, 1 ขวาจอ) */ kick?: -1 | 1; squat?: number; stance?: number; spread?: number; phone?: boolean; ticket?: boolean;
 }
 const FRONT = new THREE.Vector3(0, 3, 9), damp = (r: number, dt: number) => 1 - Math.exp(-r * dt);
 
@@ -144,7 +144,8 @@ export class Figure {
     const bob = v * Math.abs(Math.sin(this.walk)) * 0.16; r.scale.setScalar(this.size);
     if (this.sheet) { const s = this.sheet; s.mesh.position.y = s.h / 2 + bob; s.tex.offset.x = Math.floor(t * s.fps) % s.frames / s.frames; return; }
     const p = this.person!, squat = o.squat ?? 0, stance = o.stance ?? 0, hip = 1.62 - this.sit * 0.62 - squat - (1 - Math.cos(stance)) * 1.5; p.root.position.y = hip + 0.55 + bob;
-    for (const { hip: h, knee, s } of this.legs) { const a = Math.sin(this.walk + (s > 0 ? Math.PI : 0)) * 0.7 * v * (1 - this.sit); h.position.set(s * 0.27, hip + bob, 0); h.rotation.x = a - this.sit * 1.5 - squat * 1.5; h.rotation.z = s * stance; knee.rotation.x = Math.max(0, -a) + this.sit * 1.5 + squat * 2.6; }
+    for (const { hip: h, knee, s } of this.legs) { const a = Math.sin(this.walk + (s > 0 ? Math.PI : 0)) * 0.7 * v * (1 - this.sit); h.position.set(s * 0.27, hip + bob, 0); h.rotation.x = a - this.sit * 1.5 - squat * 1.5; h.rotation.z = s * stance; knee.rotation.x = Math.max(0, -a) + this.sit * 1.5 + squat * 2.6;
+      if (o.kick) { const out = s === o.kick; h.rotation.x = out ? -0.25 : -0.9; h.rotation.z = out ? s * 1.5 : s * 0.15; knee.rotation.x = out ? 0 : 2.1; } }
     if (this.crutch) { this.crutch.position.set(0.95, 0, 0.35); this.crutch.rotation.z = -0.08; }
     if (o.ticket) o = { ...o, phone: true }; if (this.held) { this.held.material = mat(o.ticket ? '#ffc929' : '#17191c'); this.held.scale.set(o.ticket ? 0.95 : 0.42, o.ticket ? 0.55 : 0.72, 0.06); }
     if (this.phone) { this.phone.visible = !!o.phone; this.phone.position.set(0, hip + 1.05, 1.02); }

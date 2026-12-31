@@ -15,7 +15,8 @@ type Screen = { name: 'start' } | { name: 'lesson'; round: number } | { name: 's
 export function App() {
   const host = useRef<HTMLDivElement>(null), [scene, setScene] = useState<StageScene | null>(null), [failed, setFailed] = useState(false);
   const [screen, setScreen] = useState<Screen>({ name: 'start' }), [high, setHigh] = useState(() => Number(localStorage.getItem(HIGH_KEY)) || 0);
-  const [save, setSave] = useState(load), keep = (s: Save) => setSave(store(s));
+  // เปิดเกมมาชี้ด่านที่ต้องผ่านต่อ ผ่านครบแล้วค่อยจำด่านที่เลือกไว้
+  const [save, setSave] = useState(() => { const s = load(); return s.cleared < LEVELS.length ? { ...s, level: s.cleared } : s; }), keep = (s: Save) => setSave(store(s));
   useEffect(() => { scene?.wear(OUTFITS[save.wear]!.id); }, [scene, save.wear]);
   useEffect(() => { try { const s = new StageScene(host.current!); setScene(s); return () => s.dispose(); } catch { setFailed(true); } }, []);
 

@@ -25,9 +25,9 @@ export function StartScreen({ scene, high, save, onPick, onOutfit, onPlay, onPra
       <div data-inset={side ? undefined : 'bottom'} className="home-menu">
         <div className="stages" role="group" aria-label="เลือกงาน">{LEVELS.map((l, i) => { const lock = i > unlocked; return (
           <button key={l.name} type="button" disabled={lock} aria-pressed={i === at} aria-label={`${l.name} ความยาก ${i + 1} ดาว${lock ? ' ยังล็อกอยู่' : ''}`} data-done={i < save.cleared} onClick={() => onPick(i)}>
-            <b>{lock ? '🔒' : l.short}</b><i>{'★'.repeat(i + 1)}</i>
+            <b>{lock ? '🔒' : l.short}</b><i>{'★'.repeat(i + 1)}</i>{i < save.cleared && <em aria-hidden="true">✓</em>}
           </button>); })}</div>
-        <p className="goal" aria-live="polite"><strong>{level.name}</strong>{level.note}<br />ได้ <b>{level.min} แต้ม</b> ผ่านงาน · หัวใจ {level.hearts} ดวง</p>
+        <p className="goal" aria-live="polite"><strong>{level.name}</strong>{level.note}<br />ได้ <b>{level.min} แต้ม</b> ผ่านงาน · หัวใจ {level.hearts} ดวง{unlocked < LEVELS.length - 1 && <small>ผ่านงานนี้ไปทีละขั้น ถึงจะปลดงานถัดไป</small>}</p>
         <button type="button" autoFocus className="go-btn" onClick={onPlay}>{PLAY_LABEL}</button>
         <div className="home-row">
           <button type="button" onClick={onPractice}>ฝึกเล่น</button>

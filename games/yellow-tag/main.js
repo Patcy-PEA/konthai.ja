@@ -327,7 +327,9 @@ function playClip(done, list = SCENES) {
 }
 function nextScene() {
   if (!clip) return; if (++clip.i >= clip.list.length) return endClip();
-  settle(); clip.crowd = null; clip.keys = null; clip.act = null; clip.t = 0; for (const o of pops) o.el.remove(); pops.clear(); saying.clear(); $('clipText').textContent = clip.list[clip.i][0]; clip.list[clip.i][1]();
+  settle(); clip.crowd = null; clip.keys = null; clip.act = null; clip.t = 0; for (const o of pops) o.el.remove(); pops.clear(); saying.clear(); $('clipText').textContent = clip.list[clip.i][0]; clip.dur = clip.list === SCENES ? 2.5 : 7.5; clip.list[clip.i][1]();
+  // อินโทรของใหม่ยาว 7.5 วิ: หลังช็อตสุดท้ายให้กล้องลอยช้าๆ ต่อ ไม่แข็งค้าง
+  const end = clip.keys?.at(-1); if (clip.list !== SCENES && end && end.t < clip.dur) clip.keys.push({ ...end, t: clip.dur, z: end.z * 0.9, az: end.az + 0.22, cut: false });
 }
 function endClip() {
   const done = clip.done; settle(); clip.extra?.forEach(t => t.removeFromParent()); clip = null; $('clip').hidden = true; document.body.classList.remove('reading'); for (const o of pops) o.el.remove(); pops.clear(); saying.clear(); $('big').className = ''; newGame(); done();
@@ -585,7 +587,7 @@ function drawOverlay(dt, t) {
   slots.forEach((s, i) => {
     s.pad.visible = g.holding && g.hover === i && g.slots[i].state === 'ready';
   });
-  ring.hidden = !(g.holding && g.hover !== null || g.holding && g.peak > 0); if (!ring.hidden) { const w = g.timing(); ring.style.setProperty('--lo', g.zone.lo); ring.style.setProperty('--hi', g.zone.hi); ring.classList.toggle('go', w === 0 || w === 1); const [x, y] = gauge(); ring.style.transform = `translate(${x}px,${y}px)`; held = g.holding ? held || clock : 0; ring.style.setProperty('--v', g.peak + (held ? Math.min(0.18, (clock - held) * 0.45) * Math.max(0, 1 - g.peak / 0.3) : 0)); ring.style.setProperty('--c', w === 2 ? '#ff3b30' : w < 0 ? '#ffd60a' : '#2fd67b'); }
+  ring.hidden = !(g.holding && g.hover !== null || g.holding && g.peak > 0); if (!ring.hidden) { const w = g.timing(); ring.style.setProperty('--lo', g.zone.lo); ring.style.setProperty('--hi', g.zone.hi); ring.classList.toggle('go', w === 0 || w === 1); const [x, y] = gauge(); ring.style.transform = `translate(${x}px,${y}px)`; held = g.holding ? held || clock : 0; ring.style.setProperty('--v', g.peak + (held ? Math.min(0.16, (clock - held) * 0.36) * Math.max(0, 1 - g.peak / g.zone.lo) : 0)); ring.style.setProperty('--c', w === 2 ? '#ff3b30' : w < 0 ? '#ffd60a' : '#2fd67b'); }
   if (!$('ghost').hidden) { const k = (t % 2.8) / 2.8, a = project(slotTop(3, 0.3)), b = project(slotTop(5, 0.3)), m = THREE.MathUtils.smoothstep(k, 0.55, 0.75); $('ghost').hidden = false; $('ghost').firstElementChild.style.transform = `translate(${a[0] + (b[0] - a[0]) * m}px,${a[1] + (b[1] - a[1]) * m}px) scale(${k < 0.08 || k > 0.86 ? 1.4 : 0.9})`; $('ghost').style.opacity = g.holding || k > 0.94 ? 0 : 1; }
 }
 let hudKey = '';
@@ -615,7 +617,7 @@ function frame(ms) {
   requestAnimationFrame(frame); const dt = Math.min(0.05, (ms - last) / 1000 || 0); last = ms; clock += dt;
   if (freeze > 0) freeze -= dt; else if (playing && !paused) for (acc += dt; acc >= 1 / 60 && !g.over; acc -= 1 / 60) g.tick(1 / 60);
   for (const e of g.drain()) { ON[e.type]?.(e); tutorEvent(e); }
-  tutorDraw(); if (clip && (clip.t += dt) > 3.2) nextScene();
+  tutorDraw(); if (clip && clip.t > clip.dur) nextScene();
   if (playing) A.tension(g.holding ? g.danger : 0);
   for (let i = tweens.length - 1; i >= 0; i--) { const w = tweens[i]; w.t += dt; const k = Math.min(1, w.t / w.dur); w.fn(k); if (k === 1) { tweens.splice(i, 1); w.done?.(); } }
   // ไฟร้าน ประตู ไส้กรอกหมุน

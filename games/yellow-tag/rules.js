@@ -142,7 +142,7 @@ export function createGame({ night = NIGHT, rng = Math.random } = {}) {
     if (g.over || g.lock > 0 || g.holding) return;
     if (slot !== null && g.slots[slot].state === 'tug') return slap(slot);
     if (g.promo > 0) return; // ช่วงโปรตบมืออย่างเดียว
-    g.started = true; g.holding = true; g.hover = slot; g.danger = 0; g.peak = 0; newZone();
+    g.started = true; g.holding = true; g.hover = slot; g.danger = 0; g.peak = 0; g.lead = 0; newZone();
     emit('press', { slot });
   };
   // ตีมือคนฉก: ได้ของคืน แต่ป้ายใบนั้นเสียไปแล้ว
@@ -266,9 +266,13 @@ export function createGame({ night = NIGHT, rng = Math.random } = {}) {
       }
     }
     const near = bait === null ? 0 : hooked().filter(p => p.target === bait).length;
-    g.danger = Math.max(0, g.danger + dt * (near ? (0.26 + 0.07 * near) * 1.09 * g.tag.rage * ramp('rage') * (night.rage ?? 1) * (rush() ? RUSH.rage : 1) : -0.5));
+    const speed = n => (0.26 + 0.07 * n) * 1.09 * g.tag.rage * ramp('rage') * (night.rage ?? 1) * (rush() ? RUSH.rage : 1);
+    g.danger = Math.max(0, g.danger + dt * (near ? speed(near) : -0.5));
+    // ใช้แสดงผลอย่างเดียว: ช่วงรอป้าคนแรกติด วงยังวิ่งด้วยความเร็วเท่าเดิม ไม่ดูค้าง กติกาไม่เปลี่ยน
+    const coming = g.greedy.filter(p => p.phase === 'idle').length;
+    if (!near && !g.peak && bait !== null && coming) g.lead = Math.min(0.45, (g.lead ?? 0) + dt * speed(coming));
     // เกจหมดเกลี้ยงแล้วเริ่มจังหวะใหม่ได้โดยไม่ต้องยกนิ้ว
-    if (g.danger === 0 && g.peak) { g.peak = 0; newZone(); }
+    if (g.danger === 0 && g.peak) { g.peak = 0; g.lead = 0; newZone(); }
     if (night.practice) g.danger = Math.min(g.danger, (g.zone.lo + g.zone.hi) / 2);
     g.peak = Math.max(g.peak, g.danger);
     if (g.danger >= 1) grabbed();

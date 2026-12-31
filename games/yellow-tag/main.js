@@ -156,7 +156,7 @@ function talk(id, text, mad) {
 function big(text, bad) { const b = $('big'); b.textContent = text; b.className = ''; void b.offsetWidth; b.className = 'on' + (bad ? ' bad' : ''); }
 function coach(text, sec = 3.6) { if (text && night.practice) return;  $('coach').textContent = text; $('coach').hidden = !text; clearTimeout(coach.t); if (text && sec) coach.t = setTimeout(() => { $('coach').hidden = true; }, sec * 1000); }
 const ring = document.createElement('div'); ring.className = 'ring'; ring.hidden = true; fx.append(ring);
-let held = 0; const count = document.createElement('div'); count.className = 'count'; count.hidden = true; fx.append(count);
+const count = document.createElement('div'); count.className = 'count'; count.hidden = true; fx.append(count);
 // เล่นด้วยนิ้ว: ยกวงแหวนลอยเหนือนิ้ว ไม่งั้นมือบังช่วงเขียว ชิดขอบบนเมื่อไหร่เลี่ยงไปข้างๆ แทน
 let finger = false;
 function gauge() {
@@ -587,7 +587,8 @@ function drawOverlay(dt, t) {
   slots.forEach((s, i) => {
     s.pad.visible = g.holding && g.hover === i && g.slots[i].state === 'ready';
   });
-  ring.hidden = !(g.holding && g.hover !== null || g.holding && g.peak > 0); if (!ring.hidden) { const w = g.timing(); ring.style.setProperty('--lo', g.zone.lo); ring.style.setProperty('--hi', g.zone.hi); ring.classList.toggle('go', w === 0 || w === 1); const [x, y] = gauge(); ring.style.transform = `translate(${x}px,${y}px)`; held = g.holding ? held || clock : 0; ring.style.setProperty('--v', g.peak + (held ? Math.min(0.16, (clock - held) * 0.36) * Math.max(0, 1 - g.peak / g.zone.lo) : 0)); ring.style.setProperty('--c', w === 2 ? '#ff3b30' : w < 0 ? '#ffd60a' : '#2fd67b'); }
+  ring.hidden = !(g.holding && g.hover !== null || g.holding && g.peak > 0); if (!ring.hidden) { const w = g.timing(); // เลื่อนทั้งเข็มและช่วงเขียวไปด้วยกันตาม lead เข้าเขียวตรงจังหวะจริงเหมือนเดิม
+    const lead = g.lead ?? 0, turn = x => (x + lead) / (1 + lead); ring.style.setProperty('--lo', turn(g.zone.lo)); ring.style.setProperty('--hi', turn(g.zone.hi)); ring.classList.toggle('go', w === 0 || w === 1); const [x, y] = gauge(); ring.style.transform = `translate(${x}px,${y}px)`; ring.style.setProperty('--v', ((g.peak ?? 0) + (g.lead ?? 0)) / (1 + (g.lead ?? 0))); ring.style.setProperty('--c', w === 2 ? '#ff3b30' : w < 0 ? '#ffd60a' : '#2fd67b'); }
   if (!$('ghost').hidden) { const k = (t % 2.8) / 2.8, a = project(slotTop(3, 0.3)), b = project(slotTop(5, 0.3)), m = THREE.MathUtils.smoothstep(k, 0.55, 0.75); $('ghost').hidden = false; $('ghost').firstElementChild.style.transform = `translate(${a[0] + (b[0] - a[0]) * m}px,${a[1] + (b[1] - a[1]) * m}px) scale(${k < 0.08 || k > 0.86 ? 1.4 : 0.9})`; $('ghost').style.opacity = g.holding || k > 0.94 ? 0 : 1; }
 }
 let hudKey = '';

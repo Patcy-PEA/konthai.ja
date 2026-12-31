@@ -221,3 +221,5 @@ html, body, #root { height: 100%; overflow: hidden; overscroll-behavior: none; u
 /* จอเตี้ยตอนสอน: ซ่อนหัวตั๋ว (ชื่อเรื่อง) ให้กรอบสอนไม่ทับ / จอแนวนอน: ตั๋วถูกย่อ ปุ่มพลิกต้องสูงพอให้กด */
 @media (max-height: 600px) and (orientation: portrait) { .coach-top ~ div .ticket-top > header { display: none; } }
 @media (max-height: 520px) { .ticket-stub > button { min-height: 54px; } }
+/* จอแนวนอนหน้าตั๋ว: กรอบสอนลงไปมุมซ้ายล่างที่ว่างอยู่ ข้างปุ่มขึ้นรถ */
+@media (max-height: 520px) { .coach-top.at-ticket { inset: auto auto max(6px, env(safe-area-inset-bottom)) 10px; width: min(400px, calc(100% - 340px)); } }

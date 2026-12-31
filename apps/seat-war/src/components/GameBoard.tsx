@@ -153,7 +153,10 @@ export function GameBoard({ scene, high, level, story, onEnd, onRestart, onQuit,
       if (warned && game.prank && game.prank.after > 1.1) { warned = 0; line(PRANKS[game.prank.who].sorry, 'k' + game.prank.who); }
       if (!replied && game.help && game.help.t > 1.6) { replied = true; const back = HELPS[game.help.kind].who[1]; if (back && game.help.state === 'ask') line(back[1], 'h1'); }
       if (quipAge > 3.4 && quipAge - dt <= 3.4) setQuip({ id: ++id, text: '', bad: false });
-      place(talk, scene.bodyPoint(speaker, 0.66), (talk.current?.firstElementChild?.clientWidth ?? 0) / 2);
+      // ตอนมีปุ่มเตือน/ช่วย ดันบอลลูนคำพูดขึ้นไปเหนือปุ่ม ไม่ให้โดนทับ (บอลลูนห้อยต่ำกว่าจุดยึด 12px)
+      const spoken = scene.bodyPoint(speaker, 0.66), alert = (game.prank || game.help) && document.querySelector('.key-help:not([hidden])'), said = talk.current?.firstElementChild as HTMLElement | null | undefined;
+      if (spoken && alert && said) spoken.y = Math.min(spoken.y, alert.getBoundingClientRect().top - said.offsetHeight - 18);
+      place(talk, spoken, (said?.clientWidth ?? 0) / 2);
       if (faceFor <= 0) scene.face = game.visit && !game.asleep ? 'panic' : 'normal';
       if (game.asleep && (snore -= dt) <= 0) { snore = 1.1; sfx.snore(); }
       if (lesson) setStep((game as Lesson).step);
@@ -236,7 +239,7 @@ export function GameBoard({ scene, high, level, story, onEnd, onRestart, onQuit,
       {hud.helping && game.help && <HelpGame drink={drink} kind={game.help.kind} onDone={ok => game.helped(ok)} />}
       {peek === 'open' && <PeekTicket level={level} story={told} car={dealt.car} from={STATIONS[0].name} dest={STATIONS[game.dest].name} arrive={clockAt(told.clock, game.dest * STATION_TIME / 5)} target={target} onClose={closeTicket} />}
       {paused && <PauseDialog facts={[`${clockAt(told.clock, hud.time)} น.`, `${hud.score.toLocaleString()} แต้ม`]} onResume={resume} onRestart={onRestart} onQuit={onQuit} />}
-      {lesson && !started && <div className="coach-top"><Coach at={phase === 'ticket' ? 'ticket' : 'queue'} onSkip={onLessonDone} /></div>}
+      {lesson && !started && <div className={`coach-top at-${phase}`}><Coach at={phase === 'ticket' ? 'ticket' : 'queue'} onSkip={onLessonDone} /></div>}
       {!lesson && !started && <MuteButton className={`float-mute ${phase === 'board' ? 'under-goal' : 'on-ticket'}`} />}
       {phase === 'board' && (row.clip ? (
         <button type="button" aria-label="ข้ามคลิป" onPointerDown={e => { e.preventDefault(); block.current(1); }} onClick={e => { if (e.detail === 0) block.current(1); }} className="absolute inset-0 z-30 touch-none text-center">

@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { unlockSound } from '@seat/utils/sound.ts';
 import { INTRO_LINES, INTRO_TIME } from '../data/gameData.ts';
+import { cheer } from '../utils/crowd.ts';
 import { playMusic } from '../utils/music.ts';
 import type { StageScene } from '../scene/stage.ts';
 
@@ -13,6 +14,8 @@ export function IntroClip({ scene, auto, onDone }: { scene: StageScene; auto: bo
     if (!on) return;
     void playMusic('playA', 0.3); scene.setView({ name: 'intro' }); scene.measure();
     const timers = INTRO_LINES.map(([at], i) => setTimeout(() => setLine(i), at * 1000));
+    // ฮือฮาตั้งแต่เปิด กรี๊ดอีกรอบตอนตัดไปแฟนคลับ แล้วปิดท้าย
+    cheer(3.5); timers.push(setTimeout(() => cheer(2.8), 9800), setTimeout(() => cheer(1.8), 14200));
     timers.push(setTimeout(() => done.current(), INTRO_TIME * 1000));
     return () => timers.forEach(clearTimeout);
   }, [scene, on]);

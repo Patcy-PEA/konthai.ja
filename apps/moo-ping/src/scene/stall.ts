@@ -2,7 +2,7 @@
 // z บวก = ฝั่งแม่ค้า (มุมตอนเล่น) z ลบ = ฝั่งถนน (มุมหน้าแรก)
 import * as THREE from 'three';
 import { LOOK, mat, makeCat, makeDog, CAT_COATS } from '@dolls';
-import { Figure, G, PANTS, part, type Pose } from '@seat/scene/figure.ts';
+import { Figure, G, PANTS, part, type Pose, bake } from '@seat/scene/figure.ts';
 import { ASSETS, INTRO, introBeat, introShot, AUNTIE_SHEET, WARN, asset, type GuestKind, type Title } from '../data/gameData.ts';
 import { BAG, drawBag } from '../utils/porkArt.ts';
 import { heatOf, type Game, type Stick } from '../game/engine.ts';
@@ -66,8 +66,10 @@ class Skewer {
       const z = -0.46 + i * 0.235, x = (i % 2 ? 1 : -1) * 0.035, wide = 0.4 + ((i + seed) % 3) * 0.025, fatty = fat && i % 2 === 1;
       part(g, LUMPS[(i + seed) % 4]![half], this.mats[half ? 0 : 1]![fatty ? 'fat' : 'meat'], [x, 0, z], [fatty ? wide * 1.14 : fat ? wide * 0.9 : wide, fatty ? 0.225 : 0.215, fatty ? 0.14 : fat ? 0.15 : 0.185], [0, ((i + seed) % 3 - 1) * 0.2, 0]);
     } this.spin.add(g); return g; }; this.plain = build(false); this.fatty = build(true);
+    [this.plain, this.fatty].forEach(g => bake(g, false)); // สีหมูเปลี่ยนตามความสุก จึงรวมเฉพาะวัสดุเดียวกัน
     // รอยเกรียมตามตะแกรง โผล่เมื่อเริ่มสุก
     for (const half of [0, 1] as const) for (let i = 0; i < 4; i++) { const m = part(this.spin, ball, this.chars[half ? 0 : 1]!, [(i % 2 ? 0.12 : -0.13), half ? -0.175 : 0.175, -0.36 + i * 0.235], [0.16, 0.035, 0.045], [0, 0.5, 0]); m.castShadow = false; }
+    bake(this.spin, false);
     if (ASSETS.porkRaw || ASSETS.porkGood || ASSETS.porkBurnt) { this.plate = new THREE.Mesh(new THREE.PlaneGeometry(0.95, 2.5), new THREE.MeshBasicMaterial({ transparent: true, alphaTest: 0.05 })); this.plate.rotation.x = -Math.PI / 2; this.plate.position.set(0, 0.2, 0.5); this.root.add(this.plate); }
   }
   show(s: Stick, dt: number, x: number, t: number) {
@@ -100,6 +102,8 @@ export class StallScene {
     const S = this.s; S.background = canvasTex(8, 512, c => { const g = c.createLinearGradient(0, 0, 0, 512); g.addColorStop(0, '#7cc4ea'); g.addColorStop(0.55, '#ffe2b0'); g.addColorStop(1, '#ffc58a'); c.fillStyle = g; c.fillRect(0, 0, 8, 512); });
     S.add(new THREE.HemisphereLight('#fff4e0', '#a08468', 2.1)); const sun = new THREE.DirectionalLight('#ffe0ac', 2.3); sun.position.set(-7, 11, 1.5); sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048); sun.shadow.normalBias = 0.03; Object.assign(sun.shadow.camera, { left: -10, right: 10, top: 10, bottom: -8, far: 32 }); S.add(sun);
     this.street(); this.soi(); this.coal = this.cart();
+    // ตอนนี้ในฉากมีแต่ของนิ่ง รวมชิ้นก่อนใส่ของที่ขยับ
+    [S, this.bench, this.sign, ...this.pots].forEach(o => bake(o));
     this.skewers = Array.from({ length: 6 }, (_, i) => { const k = new Skewer(i); k.root.position.set(slotX(i, 6), 2.78, 1.1); S.add(k.root); return k; });
     this.dog.scale.setScalar(0.85); this.cat.scale.setScalar(0.95); [this.dog, this.cat].forEach(o => { o.visible = false; S.add(o); }); this.truck3d(); this.introProps();
     this.demo = [1.1, 1.4, 1.2, 0.5, 1.6, 1.3].map((c, i) => ({ id: 900 + i, kind: i % 2 ? 'fat' : 'lean', t: c * 4, raw: 4, gold: 6 }));

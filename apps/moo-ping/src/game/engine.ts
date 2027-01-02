@@ -17,6 +17,7 @@ export type GameEvent =
   | { type: 'serve'; card: number; doll: string; faults: Fault[]; money: number; bless: number; combo: number; soaked: boolean; rider: boolean; /** ของในถุงตอนส่ง */ got: Stick[]; bag: Extras }
   | { type: 'leave'; doll: string; rider: boolean } | { type: 'nag'; doll: string } | { type: 'rider' | 'stubborn' | 'shoo' | 'whiff' | 'unmask' | 'end' } | { type: 'cut'; disguised: boolean } | { type: 'steal'; n: number }
   | { type: 'lesson' | 'lessonEnd'; stage: number } | { type: 'fail'; stage: number; short: number } | { type: 'clear'; stage: number } | { type: 'wave'; wave: number; stage: number }
+  | { type: 'packed'; card: number }
   | { type: 'guest'; kind: GuestKind } | { type: 'treat'; kind: GuestKind; money: number } | { type: 'guestLeft'; kind: GuestKind; swiped: boolean };
 
 export const BANNER = 2, WALK = 0.6, CUT_IN = 1.1, SHOO_CD = 0.4;
@@ -29,7 +30,7 @@ const none = (): Extras => ({ rice: 0, jaew: false, sauce: false });
 
 export function createGame(rng: () => number = Math.random, { stage = 0, practice = false, endless = false } = {}) {
   const events: GameEvent[] = [], emit = (e: GameEvent) => { events.push(e); }, int = (a: number, b: number) => a + Math.floor(rng() * (b - a + 1));
-  let ids = 0, lastDoll = '', riderIn = Infinity, met = 0, visits = 0;
+  let ids = 0, lastDoll = '', riderIn = Infinity, met = 0, visits = 0, rewarded = -1;
   const st: Omit<Stats, 'passed'> = { score: 0, served: 0, perfect: 0, goodSticks: 0, rawSticks: 0, burntSticks: 0, shooed: 0, stolen: 0, left: 0, bestCombo: 0, binned: 0, blown: false, stage: 0, riders: 0, treated: 0, endless, wave: 1, from: practice ? 0 : stage };
   /** ความเร็วของโหมดเล่นไปเรื่อยๆ: 1 จนครบของใหม่ แล้วไต่ถึงเพดาน */
   const pace = () => (endless ? Math.min(ENDLESS.max, 1 + Math.max(0, st.wave! - STAGES.length) * ENDLESS.step) : 1);
@@ -48,6 +49,8 @@ export function createGame(rng: () => number = Math.random, { stage = 0, practic
     lesson: false, pace,
     /** ยอดที่ขายได้เฉพาะด่านนี้ เทียบกับ STAGES[].goal */
     earned: (): number => st.score - mark.score,
+    /** โบนัสจากมินิเกมคั่นด่าน รับได้ครั้งเดียวต่อด่าน */
+    reward(money: number): void { if (g.phase !== 'clear' || rewarded === g.stage || money <= 0) return; rewarded = g.stage; st.score += money; },
     /** ผ่านด่านแล้วกดไปต่อ */
     next(): void {
       if (g.phase !== 'clear') return; g.stage++; g.startStage(); g.tray = []; g.slots = g.slots.map(() => null); g.cards = []; setup(); g.phase = 'banner'; emit({ type: 'stage', stage: g.stage });
@@ -118,7 +121,7 @@ export function createGame(rng: () => number = Math.random, { stage = 0, practic
       g.sel = i; if (kind === 'rice') c.bag.rice = (c.bag.rice + 1) % (lv.rice + 1); else c.bag[kind] = !c.bag[kind];
       emit({ type: 'chip', kind, on: !!c.bag[kind] }); check(i);
     },
-    /** ส่งถุงทั้งที่ของยังไม่ครบ (หมูต้องครบ) */
+    /** กดเสิร์ฟ: หมูต้องครบ ของเคียงขาดได้แต่โดนหัก */
     send(i?: number): void {
       i ??= g.sel;
       const c = g.cards[i]; if (!c || g.phase !== 'play') return; g.sel = i;
@@ -161,7 +164,7 @@ export function createGame(rng: () => number = Math.random, { stage = 0, practic
       g.cards.forEach((c, i) => {
         if (c.walk > 0) return; c.wait -= dt;
         // หมูครบแต่ลืมของเคียง ใกล้หมดใจก็คว้าถุงไปเลย
-        if (c.wait < c.max * 0.35 && c.need.lean + c.need.fat && porked(c) && g.cutter?.state !== 'front') { serve(i); return; }
+        if (c.wait < c.max * 0.35 && c.need.lean + c.need.fat && porked(c) && !complete(c) && g.cutter?.state !== 'front') { serve(i); return; }
         if (!c.nagged && c.wait < c.max * 0.35) { c.nagged = true; emit({ type: 'nag', doll: c.doll }); }
         if (c.wait <= 0) { st.left++; g.combo = 0; refund(c); emit({ type: 'leave', doll: c.doll, rider: c.rider }); heat(FUSE.leave); replace(i); }
       });
@@ -189,7 +192,8 @@ export function createGame(rng: () => number = Math.random, { stage = 0, practic
   /** ลำดับออเดอร์ที่ควรได้ของก่อน: ถุงที่เริ่มแล้ว แล้วคนที่ใกล้หมดความอดทน */
   const queue = () => g.cards.map((c, i) => ({ c, i })).sort((a, b) => Number(b.c.got.length > 0) - Number(a.c.got.length > 0) || a.c.wait / a.c.max - b.c.wait / b.c.max || Number(b.i === g.sel) - Number(a.i === g.sel));
   const taker = (k: Kind) => queue().find(x => fits(x.c, k))?.i ?? -1;
-  const check = (i: number) => { const c = g.cards[i]!; if (c.need.lean + c.need.fat && g.phase === 'play' && g.cutter?.state !== 'front' && complete(c)) serve(i); };
+  /** ครบแล้วไม่ส่งเอง แค่บอกให้รู้ว่าถุงนี้กดเสิร์ฟได้ */
+  const check = (i: number) => { const c = g.cards[i]!; if (c.need.lean + c.need.fat && g.phase === 'play' && complete(c)) emit({ type: 'packed', card: i }); };
   /** การ์ดที่ยังไม่มีหมู เอาที่ใกล้หมดความอดทนน้อยสุด ไว้ให้ไรเดอร์แทรก */
   const seat = () => g.cards.map((c, i) => ({ c, i })).filter(x => !x.c.got.length).sort((a, b) => b.c.wait - a.c.wait)[0]?.i ?? -1;
   const refund = (c: Card) => { g.tray.push(...c.got.slice(0, TRAY - g.tray.length)); c.got = []; };

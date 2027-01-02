@@ -145,7 +145,7 @@ export class StallScene {
     // เตา: กล่องสแตนเลสยาว ถ่านแดง ตะแกรง หูจับ
     [[0, 0.12], [0, 2.3]].forEach(([, z]) => part(S, cube, steel, [0, 2.3, z!], [6.7, 0.72, 0.1])); [-1, 1].forEach(s => { part(S, cube, steel, [s * 3.32, 2.3, 1.21], [0.1, 0.72, 2.2]); part(S, new THREE.TorusGeometry(0.2, 0.045, 8, 20, Math.PI), dark, [s * 3.42, 2.36, 1.21], 1, [0, Math.PI / 2, 0]); }); part(S, cube, '#17191c', [0, 2.08, 2.36], [5.9, 0.13, 0.04]);
     const coal = new THREE.MeshBasicMaterial({ color: '#ff6a1c', toneMapped: false }), rnd = (n: number) => { const v = Math.sin(n * 127.1 + 11.7) * 43758.5; return v - Math.floor(v); }; part(S, cube, coal, [0, 2.2, 1.21], [6.5, 0.1, 2.1]).castShadow = false; // ถ่านก้อนเหลี่ยมกองคละกัน ไม่เรียงแถว จะได้ไม่เหมือนไม้หมู
-    const chunk = new THREE.InstancedMesh(new THREE.DodecahedronGeometry(1, 0), new THREE.MeshStandardMaterial({ roughness: 1, flatShading: true }), 90), at = new THREE.Object3D(); for (let i = 0; i < 90; i++) { at.position.set(-3.1 + rnd(i) * 6.2, 2.26, 0.28 + rnd(i + 200) * 1.88); at.rotation.set(rnd(i + 400) * 6, rnd(i + 500) * 6, 0); const z = 0.1 + rnd(i + 600) * 0.1; at.scale.set(z * 1.2, z * 0.8, z); at.updateMatrix(); chunk.setMatrixAt(i, at.matrix); chunk.setColorAt(i, new THREE.Color(['#4a4140', '#6b5f5b', '#8a4326'][i % 3]!)); } S.add(chunk);
+    const chunk = new THREE.InstancedMesh(new THREE.DodecahedronGeometry(1, 0), new THREE.MeshStandardMaterial({ roughness: 1, flatShading: true }), 180), at = new THREE.Object3D(); for (let i = 0; i < 180; i++) { at.position.set(-3.1 + rnd(i) * 6.2, 2.26, 0.28 + rnd(i + 200) * 1.88); at.rotation.set(rnd(i + 400) * 6, rnd(i + 500) * 6, 0); const z = 0.11 + rnd(i + 600) * 0.11; at.scale.set(z * 1.2, z * 0.8, z); at.updateMatrix(); chunk.setMatrixAt(i, at.matrix); chunk.setColorAt(i, new THREE.Color(['#0d0a0a', '#1a1413', '#0d0a0a', '#2b201d', '#6a2d14'][i % 5]!)); } S.add(chunk);
     // ชั้นฝั่งแม่ค้า ถาดหมูดิบเสียบไม้เรียงรอ
     const B = this.bench; S.add(B); part(B, cube, wood, [0, 1.8, 4.3], [7.5, 0.16, 3.2]); for (let i = 0; i < 4; i++) part(B, cube, '#6f411c', [0, 1.89, 3.2 + i * 0.72], [7.5, 0.012, 0.03]);
     const meats = new THREE.InstancedMesh(LUMPS[1]![0], new THREE.MeshStandardMaterial({ roughness: 0.5 }), 56), sticks = new THREE.InstancedMesh(cyl, new THREE.MeshStandardMaterial({ color: '#e6c98f', roughness: 0.8 }), 14); [-1, 1].forEach(s => { part(B, cube, dark, [s * 1.8, 1.92, 3.95], [3.35, 0.07, 1.9]); part(B, cube, steel, [s * 1.8, 1.98, 3.95], [3.15, 0.06, 1.7]); });
@@ -194,6 +194,17 @@ export class StallScene {
   slot(i: number, n: number) { const x = slotX(i, n), g = slotGap(n) / 2 - 0.01, a = this.project(V(x - g, 2.8, 0.25)), b = this.project(V(x + g, 2.8, 2.45)), c = this.project(V(x + g, 2.8, 0.25)), d = this.project(V(x - g, 2.8, 2.45)), l = Math.min(a.x, d.x), r = Math.max(b.x, c.x), wide = this.project(V(g * 2, 2.8, 1.3)).x - this.project(V(0, 2.8, 1.3)).x, mid = (l + r) / 2; return { x: mid - wide / 2, y: a.y, w: wide, h: d.y - a.y }; }
   /** หัวของลูกค้าบนจอ ไว้ลอยป้ายออเดอร์ */
   headAt(doll: string) { const f = this.folk.get(doll); return f?.root.visible ? this.project(V(f.root.position.x, f.headY() + 0.45, f.root.position.z)) : null; }
+  /** รูปหน้าตัวละครสำหรับมินิเกม วาดด้วยเรนเดอร์แยกครั้งเดียวแล้วเก็บไว้ */
+  private faces: Record<string, string> = {};
+  portraits(dolls: readonly string[]): Record<string, string> {
+    const need = dolls.filter(d => !this.faces[d]); if (!need.length) return this.faces;
+    const r = new THREE.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true }); r.setSize(192, 192, false); r.toneMapping = THREE.ACESFilmicToneMapping; r.toneMappingExposure = 1.12;
+    for (const doll of need) {
+      const s = new THREE.Scene(), cam = new THREE.PerspectiveCamera(30, 1, 0.1, 30), f = new Figure({ doll }, 1), sun = new THREE.DirectionalLight('#ffe0ac', 2.3); sun.position.set(-3, 5, 4); s.add(new THREE.HemisphereLight('#fff4e0', '#a08468', 2.1), sun, f.root);
+      f.fresh = true; f.update(0.016, 0, { x: 0, z: 0, look: V(0, 3, 8), open: 0.5, mood: 0.6 }); const y = f.headY() - 0.62; cam.position.set(0, y, 3.4); cam.lookAt(0, y, 0); r.render(s, cam); this.faces[doll] = r.domElement.toDataURL();
+    }
+    r.dispose(); r.forceContextLoss(); return this.faces;
+  }
   /** หัวของแขกขาจรบนจอ ไว้ลอยปุ่มแบ่งหมู */
   guestAt() { const k = this.view.name === 'play' ? this.view.game.guest?.kind : null; if (!k) return null; const f = this.folk.get('monk'); if (k === 'monk') return f?.root.visible ? this.project(V(f.root.position.x, f.headY() + 0.3, f.root.position.z)) : null; const o = k === 'dog' ? this.dog : this.cat; return this.project(V(o.position.x, o.position.y + (k === 'dog' ? 2.2 : 1.75), o.position.z)); }
 

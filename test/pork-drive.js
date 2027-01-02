@@ -3,6 +3,7 @@ window.tap=e=>e&&e.dispatchEvent(new PointerEvent('pointerdown',{bubbles:true,ca
 window.bot=(ms=400,opt={})=>{clearInterval(window.bi);window.bi=setInterval(()=>{const g=window.pork,Q=s=>document.querySelector(s),A=s=>[...document.querySelectorAll(s)];
  if(Q('.brief-go'))return Q('.brief-go').click();
  if(!g||g.phase!=='play')return;
+ const go=Q('.card-serve');if(go)return tap(go);
  if(g.cutter&&!opt.noShoo)return tap(Q('.do-shoo'));
  if(g.guest&&Q('.rest button[data-done="good"]'))return tap(Q('.guest'));
  // ของบนการ์ดก่อน: ชิปที่ยังไม่ครบตามออเดอร์

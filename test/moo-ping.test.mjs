@@ -58,17 +58,17 @@ test('ช่วงสั่นควันดำยังคีบทัน', ()
 
 test('ไม้ดิบจัดแตะไม่ติด ดิบครึ่งๆ คีบได้แต่โดนแซวตอนเสิร์ฟ', () => {
   const g = open(0); order(g, { lean: 1 }); g.place(); g.tap(0); assert.ok(g.slots[0]); assert.equal(last(g.drain(), 'deny').why, 'tooraw');
-  g.slots[0] = stick('lean', 'raw', false); g.tap(0); assert.deepEqual(last(g.drain(), 'serve').faults, ['raw']);
+  g.slots[0] = stick('lean', 'raw', false); g.tap(0); g.send(0); assert.deepEqual(last(g.drain(), 'serve').faults, ['raw']);
 });
 
 test('ไม้ไหม้แตะทีเดียวลงถัง ไม่หักเงิน', () => {
   const g = open(0); g.stats.score = 50; g.slots[1] = stick('lean', 'burnt', false); g.tap(1); assert.deepEqual([g.slots[1], g.stats.score, g.stats.binned], [null, 50, 1]); assert.ok(last(g.drain(), 'bin').burnt);
 });
 
-test('กดชิปล่วงหน้าได้ ครบแล้วส่งเอง ได้เงิน ทิป คอมโบ', () => {
+test('กดชิปล่วงหน้าได้ ครบแล้วกดเสิร์ฟ ได้เงิน ทิป คอมโบ', () => {
   const g = open(3); order(g, { lean: 1, fat: 1, rice: 2, jaew: true, sauce: true }); g.fuse = 50;
   for (const k of ['rice', 'rice', 'jaew', 'sauce']) g.chip(k);
-  g.slots[0] = stick('lean'); g.slots[1] = stick('fat'); g.tap(0); assert.ok(!last(g.drain(), 'serve')); g.tap(1);
+  g.slots[0] = stick('lean'); g.slots[1] = stick('fat'); g.tap(0); assert.ok(!last(g.drain(), 'serve')); g.tap(1); g.send();
   const e = last(g.drain(), 'serve'); assert.deepEqual([e.faults, e.money, e.combo, e.soaked], [[], 2 * PRICE.stick + 2 * PRICE.rice + PRICE.tip, 1, true]); assert.ok(g.fuse < 50);
   assert.equal(g.cards[g.sel].got.length, 0);
 });
@@ -76,7 +76,7 @@ test('กดชิปล่วงหน้าได้ ครบแล้วส�
 test('ปุ่มส่ง: หมูยังไม่ครบส่งไม่ได้ ส่งทั้งที่ลืมของโดนแซว ใส่เกินก็โดน', () => {
   const g = open(3); order(g, { lean: 1, rice: 1, jaew: true, sauce: true }); g.send(); assert.equal(last(g.drain(), 'deny').why, 'short');
   g.slots[0] = stick('lean'); g.tap(0); assert.ok(!last(g.drain(), 'serve')); g.send(); assert.deepEqual(last(g.drain(), 'serve').faults, ['noRice', 'noJaew', 'noSauce']);
-  order(g, { lean: 1 }); g.chip('jaew'); g.slots[0] = stick('lean'); g.tap(0); assert.deepEqual(last(g.drain(), 'serve').faults, ['extra']);
+  order(g, { lean: 1 }); g.chip('jaew'); g.slots[0] = stick('lean'); g.tap(0); g.send(); assert.deepEqual(last(g.drain(), 'serve').faults, ['extra']);
 });
 
 test('ปิดชิปก่อนด่านปลดล็อกกดไม่ติด', () => {
@@ -97,9 +97,9 @@ test('ป้าแซงมีคูลดาวน์ และไม่โผ�
   g.shooCd = 0; while (g.cutter) { g.shoo(); g.shooCd = 0; } assert.ok(g.nextCut >= STAGES[2].cut.gap * 0.8);
 });
 
-test('ป้าขวางอยู่ส่งไม่ได้ ไล่ไปแล้วถุงที่ครบส่งเอง ไม่ไล่โดนคว้าสองไม้', () => {
+test('ป้าขวางอยู่ส่งไม่ได้ ไล่ไปแล้วค่อยกดเสิร์ฟ ไม่ไล่โดนคว้าสองไม้', () => {
   const g = open(2); order(g, { lean: 1 }); g.cutter = { state: 'front', t: 0, hits: 1 }; g.slots[0] = stick('lean'); g.tap(0); assert.ok(!last(g.drain(), 'serve')); g.send(); assert.equal(last(g.drain(), 'deny').why, 'auntie');
-  g.shoo(); assert.ok(last(g.drain(), 'serve')); assert.equal(g.stats.shooed, 1);
+  g.shoo(); assert.ok(!last(g.drain(), 'serve')); g.send(); assert.ok(last(g.drain(), 'serve')); assert.equal(g.stats.shooed, 1);
   order(g, { lean: 3 }); g.tray = [stick('lean')]; g.cards[g.sel].got = [stick('lean'), stick('lean')]; g.cutter = { state: 'front', t: 99, hits: 1 }; g.tick(1 / 60);
   assert.equal(last(g.drain(), 'steal').n, 2); assert.deepEqual([g.tray.length, g.cards[g.sel].got.length, g.stats.stolen], [0, 1, 1]);
 });
@@ -111,7 +111,7 @@ test('ถังขยะ: ปัดไม้ไหม้บนเตาและ
 });
 
 test('ไรเดอร์จ่ายสองเท่า ลูกค้าเดินหนีแล้วหมูกลับถาด', () => {
-  const g = open(4); order(g, { lean: 1 }); g.cards[g.sel].rider = true; g.slots[0] = stick('lean'); g.tap(0); const e = last(g.drain(), 'serve'); assert.equal(e.money, 2 * (PRICE.stick + PRICE.tip)); assert.ok(e.rider);
+  const g = open(4); order(g, { lean: 1 }); g.cards[g.sel].rider = true; g.slots[0] = stick('lean'); g.tap(0); g.send(); const e = last(g.drain(), 'serve'); assert.equal(e.money, 2 * (PRICE.stick + PRICE.tip)); assert.ok(e.rider);
   const c = order(g, { lean: 2 }); g.slots[0] = stick('lean'); g.tap(0); c.wait = 0.001; g.tick(1 / 60); assert.ok(last(g.drain(), 'leave')); assert.equal(g.tray.length, 1);
 });
 
@@ -127,10 +127,10 @@ test('แขกขาจรไม่ได้กินก็ไป แมวฉ�
   const p = createGame(seeded(1), { practice: true }); run(p, 40); assert.equal(p.guest, null);
 });
 
-test('รอบฝึก: ไม่จับเวลา ไม้ไม่ไหม้ ครบ 4 ขั้นแล้วจบ', () => {
+test('รอบฝึก: ไม่จับเวลา ไม้ไม่ไหม้ ครบ 5 ขั้นแล้วจบ', () => {
   const g = createGame(seeded(1), { practice: true }); assert.equal(g.phase, 'play'); assert.equal(g.cards.length, 1); assert.deepEqual(g.cards[0].want, { rice: 1, jaew: true, sauce: true });
   g.cards[0].walk = 0; g.tap(0); run(g, 1); g.tap(0); assert.ok(g.slots[0], 'รอสีทองก่อน'); run(g, 60); assert.equal(heatOf(g.slots[0]), 'good'); assert.ok(g.cards[0].wait === g.cards[0].max);
-  g.tap(0); assert.equal(g.phase, 'play'); assert.equal(g.cutter, null); g.chip('rice'); g.chip('jaew'); g.chip('sauce');
+  g.tap(0); assert.equal(g.phase, 'play'); assert.equal(g.cutter, null); g.chip('rice'); g.chip('jaew'); g.chip('sauce'); assert.equal(g.cutter, null, 'ยังไม่กดเสิร์ฟ'); g.send();
   assert.deepEqual([g.phase, g.cutter?.state], ['play', 'front'], 'ส่งถุงแล้วป้าโผล่ให้ลองไล่'); run(g, 30); assert.ok(g.cutter, 'ป้าในรอบฝึกรอได้ ไม่คว้า'); g.shoo(); assert.equal(g.phase, 'done');
 });
 
@@ -145,6 +145,7 @@ const player = (seed, think, opts) => {
   while (g.phase !== 'done' && g.phase !== 'fail' && n++ < 60 * 900) {
     g.tick(1 / 60); if (g.phase === 'clear') g.next(); g.drain(); wait -= 1 / 60; if (wait > 0 || g.phase !== 'play') continue; wait = think;
     if (g.cutter && g.shooCd <= 0) { g.shoo(); continue; }
+    const ready = g.cards.findIndex(c => c.walk <= 0 && c.need.lean + c.need.fat && complete(c)); if (ready >= 0 && g.cutter?.state !== 'front') { g.send(ready); continue; }
     const need = (c, k) => c.need[k] - c.got.filter(s => s.kind === k).length;
     const urgent = g.cards.map((c, i) => ({ c, i })).filter(x => x.c.walk <= 0).sort((a, b) => a.c.wait - b.c.wait);
     const topping = urgent.flatMap(({ c, i }) => ['rice', 'jaew', 'sauce'].filter(k => (k === 'rice' ? c.bag.rice < c.want.rice : c.want[k] && !c.bag[k])).map(k => ({ k, i })))[0];
@@ -180,7 +181,7 @@ test('ไม้ติดมันเป็นท่อนมันแยกช�
 // ---------- ลองกดจริงก่อนด่าน 2–5 ----------
 const lessonAt = stage => { const g = createGame(seeded(3), { stage }); g.stats.score = 120; g.fuse = 30; g.drain(); g.startLesson(); return g; };
 const cook = g => { for (let i = 0; i < 80; i++) g.tick(0.1); };
-const fillCard = g => { const c = g.cards[0]; for (const k of ['lean', 'fat']) for (let i = 0; i < c.need[k]; i++) g.place(k); cook(g); g.slots.forEach((s, i) => s && g.tap(i)); for (let i = 0; i < c.want.rice; i++) g.chip('rice', 0); if (c.want.jaew) g.chip('jaew', 0); if (c.want.sauce) g.chip('sauce', 0); };
+const fillCard = g => { const c = g.cards[0]; for (const k of ['lean', 'fat']) for (let i = 0; i < c.need[k]; i++) g.place(k); cook(g); g.slots.forEach((s, i) => s && g.tap(i)); for (let i = 0; i < c.want.rice; i++) g.chip('rice', 0); if (c.want.jaew) g.chip('jaew', 0); if (c.want.sauce) g.chip('sauce', 0); g.send(0); };
 const afterLesson = (g, stage) => { assert.deepEqual([g.lesson, g.phase, g.stage, g.stats.score, g.stats.served, g.stats.shooed, g.fuse, g.left], [false, 'banner', stage, 120, 0, 0, 30, STAGES[stage].time]); assert.equal(g.cards.length, STAGES[stage].cards); assert.ok(g.slots.every(s => !s)); assert.equal(g.tray.length, 0); assert.equal(g.cutter, null); };
 
 test('รอบลองไม่จับเวลา ไม้ไม่ไหม้ และข้ามได้', () => {
@@ -200,7 +201,7 @@ test('ด่าน 4 ลองข้าวเหนียวสองห่อ�
 test('ด่านแรกไม่มีรอบลองซ้ำ', () => { const g = createGame(seeded(3)); g.startLesson(); assert.deepEqual([!!g.lesson, g.phase], [false, 'banner']); });
 
 test('ใส่บาตรได้บุญหนุน: ออเดอร์ถัดไปได้เงินเพิ่มครั้งเดียว เลี้ยงหมาไม่ได้บุญ', () => {
-  const sell = g => { order(g, { lean: 1 }); g.combo = 0; g.slots[0] = stick('lean'); g.tap(0); return last(g.drain(), 'serve'); };
+  const sell = g => { order(g, { lean: 1 }); g.combo = 0; g.slots[0] = stick('lean'); g.tap(0); g.send(); return last(g.drain(), 'serve'); };
   const g = open(0); const plain = sell(g); assert.equal(plain.bless, 0);
   g.guest = { kind: 'monk', t: 0 }; g.tray = [stick('lean', 'good', false)]; g.treat();
   const first = sell(g); assert.deepEqual([first.bless, first.money], [PRICE.bless, plain.money + PRICE.bless]);
@@ -262,7 +263,7 @@ test('ไม่ต้องแตะการ์ด: ไม้สุกเข้
   set(0, { lean: 2, fat: 0 }); set(1, { lean: 0, fat: 2 }); set(2, { lean: 2, fat: 0 }, 9); g.sel = 0;
   g.slots[0] = stick('fat'); g.tap(0); assert.equal(g.cards[1].got.length, 1, 'ไม้มันไปหาคนสั่งมัน');
   g.slots[0] = stick('lean'); g.tap(0); assert.equal(g.cards[2].got.length, 1, 'คนใกล้หมดความอดทน');
-  g.cards[2].wait = 20; g.cards[0].wait = 10; g.slots[0] = stick('lean'); g.drain(); g.tap(0); assert.equal(last(g.drain(), 'serve').card, 2, 'ถุงที่เริ่มแล้วเติมให้เต็มก่อน');
+  g.cards[2].wait = 20; g.cards[0].wait = 10; g.slots[0] = stick('lean'); g.drain(); g.tap(0); assert.equal(last(g.drain(), 'packed').card, 2, 'ถุงที่เริ่มแล้วเติมให้เต็มก่อน');
 });
 test('ปุ่มของเคียงอยู่ข้างล่าง กดแล้วเข้าออเดอร์ที่สั่งเอง ไม่มีใครสั่งก็ไม่ใส่', () => {
   const g = open(3); g.cards.forEach(c => Object.assign(c, { want: { rice: 0, jaew: false, sauce: false }, bag: { rice: 0, jaew: false, sauce: false } }));
@@ -324,4 +325,32 @@ test('สรุปผลตอนเริ่มกลางทาง: บอก
 test('นักเรียนเดินไปโรงเรียน: โผล่ตั้งแต่ด่าน 1 มีคำแซวหลายประโยค ไม่ชนรถพุ่มพวง', async () => {
   const { SCHOOL, TRUCK } = await import('../apps/moo-ping/src/data/gameData.ts');
   assert.ok(SCHOOL.lines.length >= 3); assert.ok(SCHOOL.first < STAGES[0].time - 6); assert.ok(Math.abs(SCHOOL.first - TRUCK.first) >= 5);
+});
+
+// ---------- กดเสิร์ฟเอง ----------
+test('ของครบแล้วไม่ส่งเอง ต้องกดเสิร์ฟ', () => {
+  const g = open(0); order(g, { lean: 1 }); g.slots[0] = stick('lean'); g.tap(0);
+  const ev = g.drain(); assert.ok(!ev.some(e => e.type === 'serve')); assert.ok(ev.some(e => e.type === 'packed')); assert.equal(g.stats.served, 0);
+  g.send(0); assert.ok(g.drain().some(e => e.type === 'serve')); assert.equal(g.stats.served, 1);
+});
+test('ของครบแต่ไม่กดเสิร์ฟ ลูกค้ารอจนหมดใจแล้วเดินหนี', () => {
+  const g = open(0); order(g, { lean: 1 }); g.nextCut = g.nextGuest = Infinity; g.slots[0] = stick('lean'); g.tap(0); g.drain(); const id = g.cards[0].id;
+  g.cards[0].wait = 0.5; run(g, 1); const ev = g.drain(); assert.ok(!ev.some(e => e.type === 'serve')); assert.ok(ev.some(e => e.type === 'leave')); assert.notEqual(g.cards[0].id, id);
+});
+
+// ---------- มินิเกมตบตะหลิวไล่ป้า ----------
+test('ตบป้า: 10 วินาที ตบป้าได้เงิน ตบโดนลูกค้าโดนหัก โบนัสไม่ติดลบ', async () => {
+  const { createWhack, WHACK } = await import('../apps/moo-ping/src/game/whack.ts');
+  let n = 0; const w = createWhack(() => ((n = (n * 7 + 3) % 97) / 97)); assert.equal(w.left, WHACK.time); assert.equal(w.cells.length, 9);
+  let aunts = 0, others = 0; for (let i = 0; i < 60 * 12; i++) { w.tick(1 / 60); w.cells.forEach((c, k) => { if (c && !c.hit) { if (c.aunt) aunts++; else others++; w.hit(k); } }); }
+  assert.ok(w.done && w.left === 0); assert.ok(aunts >= 10, `ป้าโผล่ ${aunts}`); assert.ok(others >= 2, `ลูกค้าโผล่ ${others}`); assert.equal(w.hits, aunts); assert.equal(w.wrong, others); assert.equal(w.bonus(), Math.max(0, aunts * WHACK.pay - others * WHACK.cost));
+  const e = createWhack(() => 0.5); assert.equal(e.hit(0), null); assert.equal(e.bonus(), 0);
+});
+test('ตบป้า: โผล่แล้วไม่ตบก็มุดกลับ', async () => {
+  const { createWhack } = await import('../apps/moo-ping/src/game/whack.ts');
+  const w = createWhack(() => 0.5); w.tick(0.5); const i = w.cells.findIndex(Boolean); assert.ok(i >= 0); const id = w.cells[i].id; for (let k = 0; k < 120; k++) w.tick(1 / 60); assert.notEqual(w.cells[i]?.id, id);
+});
+test('โบนัสมินิเกมเข้ายอดรวมครั้งเดียว ไม่นับเป็นยอดของด่านถัดไป', () => {
+  const g = open(0); g.stats.score = STAGES[0].goal + 10; g.left = 0.01; g.tick(0.02); assert.equal(g.phase, 'clear');
+  const before = g.stats.score; g.reward(20); g.reward(20); assert.equal(g.stats.score, before + 20); g.next(); assert.equal(g.earned(), 0);
 });

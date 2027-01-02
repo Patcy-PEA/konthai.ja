@@ -13,12 +13,12 @@ function useFirstTime(on: boolean, key: string) {
 }
 
 interface Props {
-  seated: boolean; asleep: boolean; offer: boolean; visitor: boolean; doors: boolean; prank: boolean; help: HelpKind | null; helpLeft: number; goHelp: () => void;
+  seated: boolean; asleep: boolean; offer: boolean; blocked: boolean; visitor: boolean; doors: boolean; prank: boolean; help: HelpKind | null; helpLeft: number; goHelp: () => void;
   dash: () => void; warn: () => void; yieldSeat: () => void; getOff: () => void; sleepDown: () => void; sleepUp: () => void; sleepToggle: () => void;
 }
 
 /** แผงปุ่ม: ปุ่มที่ใช้ได้ตอนนี้นูนมีสี ปุ่มที่ยังใช้ไม่ได้ยุบสีเทา ถึงจังหวะจะมีวงทองกะพริบ */
-export function Controls({ seated, asleep, offer, visitor, doors, prank, help, helpLeft, goHelp, warn, dash, yieldSeat, getOff, sleepDown, sleepUp, sleepToggle }: Props) {
+export function Controls({ seated, asleep, offer, blocked, visitor, doors, prank, help, helpLeft, goHelp, warn, dash, yieldSeat, getOff, sleepDown, sleepUp, sleepToggle }: Props) {
   const newWarn = useFirstTime(prank, 'seatwar:seen-warn'), newHelp = useFirstTime(!!help, 'seatwar:seen-help');
   return (
     <div className="deck">
@@ -37,7 +37,7 @@ export function Controls({ seated, asleep, offer, visitor, doors, prank, help, h
       <div className="keys">
         <button type="button" {...act(dash)} aria-disabled={seated} data-hot={offer && !seated} className="key key-dash">
           <i className="glyph"><SeatIcon /></i>
-          <span><b>พุ่งนั่ง</b><small>เห็นเบาะว่าง</small></span><kbd>A</kbd>
+          <span>{blocked && !seated ? <><b>🙏 ขอทาง</b><small>มีคนบังเบาะ</small></> : <><b>พุ่งนั่ง</b><small>เห็นเบาะว่าง</small></>}</span><kbd>A</kbd>
         </button>
         <button type="button" {...act(yieldSeat)} aria-disabled={!seated} data-hot={seated && visitor} className="key key-yield">
           <i className="glyph"><SignGlyph help /></i><span><b>ลุกให้</b><small>เจอหัวใจแดง</small></span><kbd>S</kbd>

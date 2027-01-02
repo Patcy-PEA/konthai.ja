@@ -1,17 +1,17 @@
 // กติกาล้วนๆ ไม่แตะหน้าจอ ทดสอบได้ด้วย npm test ที่ root
 import { gotSeat } from './queue.ts';
-import { RED_GROUP, RED_SEATS, PRANK_AT, PRANK_TIME, PRANKS, RUSH_SEATS, HELP_FROM, HELP_TIME, type HelpKind, EXIT_WINDOW, TIRED_AFTER, WARM_SEAT, CALM_EVERY, COMBO_MAX, COMBO_STEP, DECOYS, FAKES, FAST_DASH, POINTS, PRIORITY, RIDERS, STAR_CHANCE, STAR_RIVALS, STATIONS, STATION_TIME, type DecoyId, type TitleId } from '../data/gameData.ts';
+import { BLOCK_CHANCE, BLOCK_BONUS, SEAT_MAX, MINI_TIME, MINI_STEP, RED_GROUP, RED_SEATS, PRANK_AT, PRANK_TIME, PRANKS, RUSH_SEATS, HELP_FROM, HELP_TIME, type HelpKind, EXIT_WINDOW, TIRED_AFTER, WARM_SEAT, CALM_EVERY, COMBO_MAX, COMBO_STEP, DECOYS, FAKES, FAST_DASH, POINTS, PRIORITY, RIDERS, STAR_CHANCE, STAR_RIVALS, STATIONS, STATION_TIME, type DecoyId, type TitleId } from '../data/gameData.ts';
 
 export const SEATS = 6;
 export const TOTAL_TIME = STATIONS.length * STATION_TIME;
 
 export type Seat = { by: 'rider'; who: number } | { by: 'me' } | { by: 'visitor'; who: number } | { by: 'empty' } | { by: 'decoy'; what: DecoyId };
-export interface Offer { seat: number; decoy: DecoyId | null; /** คู่แข่งที่กำลังเดินมาแย่ง */ rival: number; t: number; ttl: number }
+export interface Offer { seat: number; decoy: DecoyId | null; /** คู่แข่งที่กำลังเดินมาแย่ง */ rival: number; t: number; ttl: number; /** มีคนยืนบัง มองไม่เห็นเบาะ ต้องขอทางก่อน */ blocked: boolean }
 export interface Visit { real: boolean; who: number; t: number; ttl: number; say: number }
 /** ตัวป่วน t = เวลาที่ป่วน, done = เตือนแล้ว/ไม่มีใครเตือน, after = เวลาหลังจากนั้น */
 export interface PrankState { who: number; t: number; done: '' | 'warned' | 'ignored'; after: number }
 /** เหตุช่วงหลัง ask = รอเราไปช่วย, busy = กำลังเล่นมินิเกม (เวลาในรถหยุด) */
-export interface HelpState { kind: HelpKind; t: number; state: 'ask' | 'busy' | 'ok' | 'fail'; after: number }
+export interface HelpState { kind: HelpKind; t: number; state: 'ask' | 'busy' | 'ok' | 'fail'; after: number; /** เวลามินิเกม */ limit: number }
 export interface Stats { yields: number; noYield: number; caught: number; badSeat: number; fakeYield: number; seats: number; sitTime: number; standTime: number; sleepTime: number; bestCombo: number; warns: number }
 
 export type PointKey = keyof typeof POINTS;
@@ -22,7 +22,7 @@ export type GameEvent =
   | { type: 'prank'; who: number }
   | { type: 'help'; kind: HelpKind }
   | { type: 'points'; key: PointKey; score: number; karma: number; combo: number }
-  | { type: 'note'; key: 'missedSeat' | 'noSeat' | 'standUp' | 'needSeat' | 'rushLate' | 'sleptThrough' }
+  | { type: 'note'; key: 'missedSeat' | 'noSeat' | 'excused' | 'standUp' | 'needSeat' | 'rushLate' | 'sleptThrough' }
   | { type: 'end'; kicked: boolean };
 
 export interface Game {
@@ -47,7 +47,7 @@ export interface Game {
 export function createGame(rng: () => number = Math.random, dest = 5, hurry = 1): Game {
   const pick = (n: number) => Math.floor(rng() * n);
   let events: GameEvent[] = [];
-  let gap = 1.2, visitIn = 0, lock = 0, sleepLock = 0, sitAcc = 0, calmAcc = 0, glanceAcc = 0, lastFake = false, standFor = 0, satFor = 0, firstPrank = -1, redVisit = false, helps: HelpKind[] = [];
+  let gap = 1.2, visitIn = 0, lock = 0, sleepLock = 0, sitAcc = 0, calmAcc = 0, glanceAcc = 0, lastFake = false, standFor = 0, satFor = 0, firstPrank = -1, redVisit = false, helps: HelpKind[] = [], helped = 0;
   const emit = (e: GameEvent) => { events.push(e); };
   const onRed = () => g.seat !== null && RED_SEATS.includes(g.seat);
   const cfg = () => STATIONS[g.station];
@@ -100,6 +100,7 @@ export function createGame(rng: () => number = Math.random, dest = 5, hurry = 1)
       if (lock > 0) return;
       const o = g.offer;
       if (!o) { lock = 0.5; calmAcc = 0; emit({ type: 'note', key: 'noSeat' }); return; } // กันกดรัว
+      if (o.blocked) { o.blocked = false; lock = 0.35; emit({ type: 'note', key: 'excused' }); return; }
       if (o.decoy) { lock = 0.7; calmAcc = 0; g.stats.badSeat++; closeOffer(); fail('decoySeat'); return; }
       g.offer = null; g.seat = o.seat; g.seats[o.seat] = { by: 'me' }; g.stats.seats++;
       visitIn = cfg().visitGap; sitAcc = glanceAcc = satFor = 0;
@@ -133,7 +134,7 @@ export function createGame(rng: () => number = Math.random, dest = 5, hurry = 1)
       if (h) { if (h.state !== 'ask') { h.after += dt; if (h.after > 2.4) g.help = null; } else if ((h.t += dt) >= HELP_TIME) { h.state = 'fail'; give(HELP_KEY[h.kind][1]); if (g.over) return; } }
       if (!p) { if (clock >= PRANK_AT && clock - dt < PRANK_AT) {
         // สถานีท้ายๆ สลับเหตุกับตัวป่วนทีละสถานี เหตุ: ชานมหกก่อน แล้วสลับของพังกับป้าทะเลาะ
-        if (g.station >= HELP_FROM && (g.station - HELP_FROM) % 2 === 0) { if (!helps.length) helps = pick(2) ? ['tea', 'broken', 'fight'] : ['tea', 'fight', 'broken']; const kind = helps.shift()!; g.help = { kind, t: 0, state: 'ask', after: 0 }; emit({ type: 'help', kind }); return; }
+        if (g.station >= HELP_FROM && (g.station - HELP_FROM) % 2 === 0) { if (!helps.length) helps = pick(2) ? ['tea', 'broken', 'fight'] : ['tea', 'fight', 'broken']; const kind = helps.shift()!; g.help = { kind, t: 0, state: 'ask', after: 0, limit: Math.max(2, MINI_TIME - MINI_STEP * helped++) * hurry }; emit({ type: 'help', kind }); return; }
          if (firstPrank < 0) firstPrank = pick(PRANKS.length); g.prank = { who: (firstPrank + g.station) % PRANKS.length, t: 0, done: '', after: 0 }; emit({ type: 'prank', who: g.prank.who }); } }
       else if (p.done) { p.after += dt; if (p.after > 2.4) g.prank = null; }
       else if ((p.t += dt) >= PRANK_TIME) { p.done = 'ignored'; give('noWarn'); if (g.over) return; }
@@ -164,7 +165,8 @@ export function createGame(rng: () => number = Math.random, dest = 5, hurry = 1)
       g.seats[seat] = decoy ? { by: 'decoy', what: decoy } : { by: 'empty' };
       const stars = STAR_RIVALS.filter(i => !g.seats.some(s => s.by === 'rider' && s.who === i) && !(was.by === 'rider' && was.who === i));
       const rival = stars.length && rng() < STAR_CHANCE ? stars[pick(stars.length)] : newRider(was.by === 'rider' ? was.who : -1).who;
-      g.offer = { seat, decoy, rival, t: 0, ttl: cfg().seatTime * hurry }; emit({ type: 'offer', decoy: !!decoy, rival });
+      const blocked = g.station > 0 && rng() < BLOCK_CHANCE;
+      g.offer = { seat, decoy, rival, t: 0, ttl: Math.min(SEAT_MAX, cfg().seatTime + (blocked ? BLOCK_BONUS : 0)) * hurry, blocked }; emit({ type: 'offer', decoy: !!decoy, rival });
     }
   }
 

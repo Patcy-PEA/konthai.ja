@@ -19,7 +19,7 @@ export function createLesson(dest: number): Lesson {
       if (g.seat !== null) { g.step = 'yield'; wait = 1.2; return; }
       if (!g.offer && (wait -= dt) <= 0) {
         const rival = Math.max(0, RIDERS.findIndex((_, i) => !g.seats.some(s => s.by === 'rider' && s.who === i)));
-        g.seats[SEAT] = { by: 'empty' }; g.offer = { seat: SEAT, decoy: null, rival, t: 0, ttl: FOREVER }; events.push({ type: 'offer', decoy: false, rival });
+        g.seats[SEAT] = { by: 'empty' }; g.offer = { seat: SEAT, decoy: null, rival, t: 0, ttl: FOREVER, blocked: false }; events.push({ type: 'offer', decoy: false, rival });
       }
     } else if (g.step === 'yield') {
       if (g.stats.yields > 0) {

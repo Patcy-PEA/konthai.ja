@@ -74,7 +74,7 @@ test('ลงถูกสถานี +500, ลงผิดจบแบบหล�
   const k = createGame(seeded(4), 3); run(k, 151); assert.equal(titleFor(k), 'missed'); assert.ok(k.time > 75 && k.time < 84);
 });
 test('ด่าน: ผ่านแล้วไกลขึ้นทีละสถานี ไม่เกิน 8 และไวขึ้น', () => {
-  assert.deepEqual(Array.from({ length: MAX_LEVEL }, (_, i) => destFor(i + 1) + 1), [4, 5, 6, 7, 8]); assert.equal(destFor(MAX_LEVEL), STATIONS.length - 1); assert.ok(hurryFor(MAX_LEVEL) < hurryFor(1) && hurryFor(MAX_LEVEL) > 0.75);
+  assert.deepEqual(Array.from({ length: MAX_LEVEL }, (_, i) => destFor(i + 1) + 1), [6, 7, 8, 8, 8]); assert.equal(destFor(MAX_LEVEL), STATIONS.length - 1); assert.ok(hurryFor(MAX_LEVEL) < hurryFor(1) && hurryFor(MAX_LEVEL) > 0.75);
   assert.equal(cleared('king', 2100, targetFor(3)), true); assert.equal(cleared('king', 2099, targetFor(3)), false); assert.equal(cleared('missed', 9999, 100), false);
   const g = createGame(seeded(4), 7); run(g, 210); assert.equal(g.missed || g.kicked, true); const h = createGame(seeded(4), 7); until(h, () => { h.karma = 100; return h.station === 7; }, 210); h.getOff(); assert.equal(h.wrong, false);
 });
@@ -119,3 +119,19 @@ test('เตือนตอนนั่งอยู่ต้องลุกไ�
   const g = sit(5); until(g, () => g.prank && g.prank.t > 0.7); if (g.seat === null) { until(g, () => g.offer); g.dash(); }
   const seat = g.seat; assert.notEqual(seat, null); g.warn(); assert.equal(g.seat, null); assert.equal(g.seats[seat].by, 'rider'); assert.equal(g.stats.warns, 1);
 });
+
+test('ด่านหลังๆ มีคนเดินมาบังเบาะ ต้องขอทางก่อนถึงจะพุ่งได้', () => {
+  const g = createGame(() => 0.1); g.time = 25 * 1 + 9; g.tick(0); g.drain(); until(g, () => g.offer);
+  assert.equal(g.offer.blocked, true); assert.ok(g.offer.ttl <= 3);
+  g.dash(); assert.equal(g.seat, null); assert.equal(g.offer.blocked, false); assert.ok(g.drain().some(e => e.type === 'note' && e.key === 'excused'));
+  run(g, 0.5); g.offer.decoy = null; g.dash(); assert.notEqual(g.seat, null);
+});
+
+test('สถานีแรกไม่มีคนบัง', () => { const g = createGame(() => 0); until(g, () => g.offer); assert.equal(g.offer.blocked, false); });
+
+test('เวลามินิเกมช่วยเหลือ เริ่ม 3.5 วิ แล้วสั้นลง', () => {
+  const limits = [], g = createGame(seeded(3), 7); while (!g.over) { g.karma = 100; g.tick(1 / 60); if (g.help?.state === 'ask' && g.help.t > 1) { limits.push(g.help.limit); g.goHelp(); g.helped(true); } }
+  assert.deepEqual(limits, [3.5, 3]);
+});
+
+test('เวลาพุ่งนั่งไม่เกิน 3 วิทุกสถานี', () => { assert.ok(STATIONS.every(s => s.seatTime <= 3)); });

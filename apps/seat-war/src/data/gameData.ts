@@ -10,9 +10,9 @@ export const HOW_TO: { icon: 'door' | 'seat' | 'heart' | 'exit'; what: string; w
 ];
 export const KARMA_NOTE = 'ไม่ลุก Karma ลด หมดเมื่อไรโดนไล่ลง';
 
-/** ด่าน: ผ่านแล้วไปไกลขึ้นทีละสถานี ด่าน 1 นั่ง 4 สถานี ด่าน 5 ครบ 8 สถานี และทุกอย่างไวขึ้นด่านละ 4% */
+/** ด่าน: ผ่านแล้วไปไกลขึ้นทีละสถานี ด่าน 1 นั่ง 6 สถานี ด่าน 3 ขึ้นไปครบ 8 สถานี และทุกอย่างไวขึ้นด่านละ 4% */
 export const MAX_LEVEL = 5;
-export const destFor = (level: number) => 2 + level;
+export const destFor = (level: number) => Math.min(STATIONS.length - 1, 4 + level);
 export const hurryFor = (level: number) => 1 - (level - 1) * 0.04;
 /** เลยสุดสายไปโผล่ที่ไหน */
 export const DEPOT = 'โรงจอดรถ';
@@ -74,12 +74,12 @@ export interface Station {
 }
 
 export const STATIONS: Station[] = [
-  { name: 'หมอชิดเกินไป', code: 'H1', crowd: ['engineer', 'nurse', 'chef'], joke: 'พุ่งเลย! 🏃', seatTime: 3.6, seatGap: 1.3, decoySeat: 0, visitGap: 3.4, fakeVisit: 0.5, react: 3.5, caught: 0.3, glance: 0.04 },
-  { name: 'สะพานควายล้ม', code: 'H2', crowd: ['farang', 'chef', 'engineer'], joke: 'ระวังเบาะมีของจอง', seatTime: 3.3, seatGap: 1.3, decoySeat: 0.5, visitGap: 3.2, fakeVisit: 0.5, react: 3.5, caught: 0.35, glance: 0.05 },
-  { name: 'สยามสแควรอ', code: 'H3', crowd: ['genz', 'farang', 'nurse'], joke: 'นั่งต่อหรือลุกให้?', seatTime: 3.1, seatGap: 1.2, decoySeat: 0.25, visitGap: 2.2, fakeVisit: 0.15, react: 3.4, caught: 0.45, glance: 0.07 },
-  { name: 'อโศกเศร้า', code: 'H4', crowd: ['chef', 'nurse', 'genz'], joke: 'หลอกให้ลุกเก่งมาก', seatTime: 2.9, seatGap: 1.1, decoySeat: 0.3, visitGap: 2, fakeVisit: 0.45, react: 3.1, caught: 0.55, glance: 0.1 },
-  { name: 'ท่าพระเจ้าช่วย', code: 'H5', crowd: ['farang', 'genz', 'engineer'], joke: 'คิ้วกระตุกนะเรา 👀', seatTime: 2.7, seatGap: 1.1, decoySeat: 0.3, visitGap: 1.8, fakeVisit: 0.35, react: 2.8, caught: 0.95, glance: 0.3 },
-  { name: 'หลักสองใจ', code: 'H6', crowd: ['nurse', 'engineer', 'farang'], joke: 'อย่าพังตอนท้าย!', seatTime: 2.4, seatGap: 0.9, decoySeat: 0.4, visitGap: 1.4, fakeVisit: 0.4, react: 2.5, caught: 0.8, glance: 0.2 },
+  { name: 'หมอชิดเกินไป', code: 'H1', crowd: ['engineer', 'nurse', 'chef'], joke: 'พุ่งเลย! 🏃', seatTime: 3, seatGap: 1.3, decoySeat: 0, visitGap: 3.4, fakeVisit: 0.5, react: 3.5, caught: 0.3, glance: 0.04 },
+  { name: 'สะพานควายล้ม', code: 'H2', crowd: ['farang', 'chef', 'engineer'], joke: 'ระวังเบาะมีของจอง', seatTime: 3, seatGap: 1.3, decoySeat: 0.5, visitGap: 3.2, fakeVisit: 0.5, react: 3.5, caught: 0.35, glance: 0.05 },
+  { name: 'สยามสแควรอ', code: 'H3', crowd: ['genz', 'farang', 'nurse'], joke: 'นั่งต่อหรือลุกให้?', seatTime: 2.8, seatGap: 1.2, decoySeat: 0.25, visitGap: 2.2, fakeVisit: 0.15, react: 3.4, caught: 0.45, glance: 0.07 },
+  { name: 'อโศกเศร้า', code: 'H4', crowd: ['chef', 'nurse', 'genz'], joke: 'หลอกให้ลุกเก่งมาก', seatTime: 2.7, seatGap: 1.1, decoySeat: 0.3, visitGap: 2, fakeVisit: 0.45, react: 3.1, caught: 0.55, glance: 0.1 },
+  { name: 'ท่าพระเจ้าช่วย', code: 'H5', crowd: ['farang', 'genz', 'engineer'], joke: 'คิ้วกระตุกนะเรา 👀', seatTime: 2.6, seatGap: 1.1, decoySeat: 0.3, visitGap: 1.8, fakeVisit: 0.35, react: 2.8, caught: 0.95, glance: 0.3 },
+  { name: 'หลักสองใจ', code: 'H6', crowd: ['nurse', 'engineer', 'farang'], joke: 'อย่าพังตอนท้าย!', seatTime: 2.5, seatGap: 0.9, decoySeat: 0.4, visitGap: 1.4, fakeVisit: 0.4, react: 2.5, caught: 0.8, glance: 0.2 },
   { name: 'บางซื่อบื้อ', code: 'H7', crowd: ['nurse', 'engineer', 'farang'], joke: 'ใกล้แล้ว สู้ๆ ✊', seatTime: 2.4, seatGap: 0.9, decoySeat: 0.4, visitGap: 1.4, fakeVisit: 0.4, react: 2.5, caught: 0.8, glance: 0.2 },
   { name: 'สุดสายปลายฝัน', code: 'H8', crowd: ['chef', 'genz', 'nurse'], joke: 'สุดสายแล้ว! 🎉', seatTime: 2.3, seatGap: 0.9, decoySeat: 0.4, visitGap: 1.4, fakeVisit: 0.4, react: 2.4, caught: 0.8, glance: 0.2 },
 ];
@@ -151,6 +151,7 @@ export const LINES = {
   // จังหวะอื่นๆ ที่ไม่มีคะแนน
   missedSeat: ['ช้าไปก้าวเดียว', 'ปีชงคนอ้วน', '💨'],
   noSeat: ['พุ่งใส่ใคร?'],
+  excused: ['ขอทางหน่อยครับ 🙏', 'ขอผ่านนิดนึงนะ'],
   standUp: ['เข้มแข็งมาก 💪', 'ขออนุญาตมาดเด้อ'],
   needSeat: ['ต้องได้นั่งก่อน'],
   sleptThrough: ['เนียนมาก 😴'],
@@ -311,7 +312,11 @@ export const PRANKS: Prank[] = [
 ];
 
 /** เหตุช่วงหลัง เริ่มตั้งแต่สถานีลำดับที่ HELP_FROM (0 = สถานีแรก) สลับกับตัวป่วนทีละสถานี ต้องกดไปช่วยใน HELP_TIME วิ แล้วเล่นมินิเกมให้ทัน */
-export const HELP_FROM = 3, HELP_TIME = 6, WIPE_TIME = 7, CALL_TIME = 5;
+export const HELP_FROM = 3, HELP_TIME = 6, MINI_TIME = 3.5, MINI_STEP = 0.5; // มินิเกมเช็ด/แจ้ง: ครั้งแรกกี่วิ ครั้งต่อไปสั้นลงเท่าไร
+/** คนเดินมาบังเบาะ (ตั้งแต่สถานีที่สอง): โอกาสเกิด และเวลาที่แถมให้เพราะต้องขอทางก่อน */
+export const BLOCK_CHANCE = 0.4, BLOCK_BONUS = 0.8;
+/** เวลาพุ่งนั่งไม่เกินกี่วิ แม้รวมเวลาแถมแล้ว */
+export const SEAT_MAX = 3;
 export type HelpKind = 'tea' | 'broken' | 'fight';
 /** act = คำบนปุ่ม, who = [ตุ๊กตา, คำพูด] คนแรกพูดก่อน คนสองเถียงกลับ */
 /** น้ำที่สาวออฟฟิศทำหก ด่าน 2 เป็นต้นไปเปลี่ยนเมนูด่านละอย่าง (ด่าน 1 ลงก่อนเจอเหตุ) */

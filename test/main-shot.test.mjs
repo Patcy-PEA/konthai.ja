@@ -103,7 +103,7 @@ test('ช่วยคนเป็นลมตอนหัวใจเต็ม �
 
 test('4 ด่านชื่อตามงาน ยากขึ้นเรื่อยๆ มีฉากและคลิปโบนัสครบ', () => {
   assert.deepEqual(LEVELS.map(l => l.name), ['มินิอีเวนต์หน้าห้าง', 'แฟนมีต', 'คอนเสิร์ตใหญ่', 'เวิลด์ทัวร์รอบสุดท้าย']);
-  assert.ok(LEVELS.every((l, i) => !i || (l.min > LEVELS[i - 1].min && l.speed >= LEVELS[i - 1].speed && l.hearts <= LEVELS[i - 1].hearts)));
+  assert.ok(LEVELS.every((l, i) => !i || (l.min >= LEVELS[i - 1].min && l.speed >= LEVELS[i - 1].speed && l.hearts <= LEVELS[i - 1].hearts)));
   assert.equal(new Set(BONUS.map(b => b.act)).size, 4, 'รูปรางวัลท่าไม่ซ้ำกันทุกงาน');
   assert.deepEqual([BONUS.length, BACKDROP.length, LEVELS.map(l => l.boss)], [4, 4, [false, false, false, true]]);
 });

@@ -10,11 +10,11 @@ const LATE = [0.3, 0.42, 0.28, 0];
 const PAL = { first: 20, every: 35, walk: 2.8, times: 2 };
 const MIX = [0.25, 0.4, 0.23, 0.12];
 export const NIGHTS = [
-  { n: 1, name: 'กะแรก', time: 85, goal: 5, scoreGoal: 0, bonus: 6, hearts: 3, weights: [1, 0, 0, 0], soft: true, heatMax: 0,
+  { n: 1, name: 'กะแรก', time: 80, goal: 5, scoreGoal: 0, bonus: 6, hearts: 3, weights: [1, 0, 0, 0], soft: true, heatMax: 0,
     icon: '🏷️', tip: 'กดค้าง → รอเขียว → ลากไปปล่อยอีกชิ้น' },
-  { n: 2, name: 'ป้ายลดแรง', time: 85, goal: 8, scoreGoal: 20000, bonus: 6, hearts: 3, weights: MIX,
+  { n: 2, name: 'ป้ายลดแรง', time: 80, goal: 8, scoreGoal: 20000, bonus: 6, hearts: 3, weights: MIX,
     icon: '💸', tip: 'ลดเยอะ = คะแนนคูณเยอะ หลอกหลายคนยิ่งพุ่ง' },
-  { n: 3, name: 'แมวมา!', time: 85, goal: 10, scoreGoal: 20000, bonus: 6, hearts: 3, weights: MIX, cats: 1,
+  { n: 3, name: 'แมวมา!', time: 80, goal: 10, scoreGoal: 20000, bonus: 6, hearts: 3, weights: MIX, cats: 1,
     icon: '🐈', tip: 'ห้ามแปะแมว! โดนข่วน หัก 500' },
   { n: 4, name: 'ป้ามหาภัย', time: 85, goal: 12, scoreGoal: 26000, bonus: 6, hearts: 3, weights: MIX, cats: 1, bully: PAL,
     icon: '👟', tip: 'เห็นจุดเหลืองบนตัวป้า → กดค้างแล้วลากเหวี่ยงออก' },

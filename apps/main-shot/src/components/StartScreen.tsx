@@ -8,7 +8,7 @@ import type { Save } from '../utils/save.ts';
 import { Rules, Wardrobe } from './Sheets.tsx';
 
 /** หน้าแรกเรียงแบบเกมป้ายเหลือง: เลือกงาน เป้าหมาย ปุ่มเริ่ม แล้วแถวปุ่มเล็ก */
-export function StartScreen({ scene, high, save, onPick, onOutfit, onPlay, onPractice }: { scene: StageScene; high: number; save: Save; onPick: (i: number) => void; onOutfit: (i: number) => void; onPlay: () => void; onPractice: () => void }) {
+export function StartScreen({ onIntro, scene, high, save, onPick, onOutfit, onPlay, onPractice }: { onIntro: () => void; scene: StageScene; high: number; save: Save; onPick: (i: number) => void; onOutfit: (i: number) => void; onPlay: () => void; onPractice: () => void }) {
   const [sheet, setSheet] = useState<'' | 'rules' | 'closet'>('');
   const unlocked = Math.min(save.cleared, LEVELS.length - 1), at = Math.min(save.level, unlocked), level = LEVELS[at]!;
   // จอแนวนอนเตี้ย เมนูอยู่ข้างซ้าย ฉากจึงไม่ต้องหลบ
@@ -35,6 +35,7 @@ export function StartScreen({ scene, high, save, onPick, onOutfit, onPlay, onPra
           <button type="button" onClick={() => setSheet('closet')}>แต่งตัว</button>
         </div>
       </div>
+      <button type="button" className="intro-replay" aria-label="ดูคลิปเปิดเกม" onClick={onIntro}>▶ คลิป</button>
       <HubLink compact />
       <MuteButton className="float-mute right" />
       {sheet === 'rules' && <Rules onClose={() => setSheet('')} onPlay={onPlay} />}

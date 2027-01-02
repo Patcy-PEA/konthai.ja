@@ -154,7 +154,7 @@ test('กระดิ่งเปิดคืน 5 และใช้ได้�
   const g = quiet(5); g.bell = BELL.need; assert.equal(g.ding(), true); run(g, 3); g.bell = BELL.need; assert.equal(g.ding(), false);
 });
 test('คืนแรก: โดนฉกหรือโดนคว้ามือก็ไม่หักคะแนน เวลา หรือมือ', () => {
-  const g = quiet(1); g.press(4); g.release(); run(g, 1.5); assert.equal(g.stats.stolen, 1); assert.equal(g.score, 0); assert.ok(g.timeLeft > 85 - 1.6);
+  const g = quiet(1); g.press(4); g.release(); run(g, 1.5); assert.equal(g.stats.stolen, 1); assert.equal(g.score, 0); assert.ok(g.timeLeft > NIGHTS[0].time - 1.6);
   run(g, 1); g.press(3); run(g, 6); assert.equal(g.stats.grabbed, 1); assert.equal(g.hearts, 3); assert.equal(g.score, 0);
 });
 test('รอบสอน: ไม่จับเวลา รอนานแค่ไหนก็ไม่โดนคว้า และสั่งให้มีคนฉกเพื่อสอนตีมือได้', () => {

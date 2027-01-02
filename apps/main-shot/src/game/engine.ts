@@ -37,18 +37,20 @@ export function coverOf(p: { x: number; z: number }, b: { x: number; z: number; 
   return clamp((b.half + ME_R - Math.abs(onPhoto(p, c) - onPhoto(b, c))) / (ME_R * 2), 0, 1);
 }
 
-export function judge(g: Pick<Game, 'me' | 'rivals' | 'c' | 'beam' | 'hazard' | 'round'>, stars: number[], mode: Mode): Shot {
+export function judge(g: Pick<Game, 'me' | 'rivals' | 'c' | 'beam' | 'hazard' | 'round'> & { palsOn?: boolean }, stars: number[], mode: Mode): Shot {
   const { me, c } = g, half = HALF[mode], at = onPhoto(me, c), posed = me.posing > 0, inside = Math.abs(at) <= half;
   let cover = 0, by: Shot['by'] = null;
   for (const r of g.rivals) if (r.on) { const v = coverOf(me, r, c); if (v > cover) { cover = v; by = r.id; } }
   if (g.hazard?.kind === 'guard' && g.hazard.on) { const v = coverOf(me, { ...g.hazard, half: 0.55 }, c); if (v > cover) { cover = v; by = 'guard'; } }
+  // เพื่อนติ่งมากันให้แล้ว: อยู่ในกรอบก็ไม่มีใครบัง ไม่โดนหัก
+  const backed = !!g.palsOn && inside; if (backed) { cover = 0; by = null; }
   let base: Shot['base'], fault: Fault = '';
   if (!inside) { base = 0; fault = 'out'; } else if (cover >= 0.8) { base = 0; fault = 'hidden'; } else if (cover >= 0.25) { base = 1; fault = 'partial'; }
   else base = posed && (mode === 'group' ? Math.abs(at) <= half - 0.4 : Math.abs(me.x - c) <= NEAR && me.z <= 1.9) ? 3 : 2;
   // วงเต็ม: อยู่นอกลำแสง แต้มลด
-  if (mode === 'group' && base > 0 && Math.abs(me.x - g.beam) > BEAM) { base = (base - 1) as Shot['base']; fault ||= 'dark'; }
+  if (!backed && mode === 'group' && base > 0 && Math.abs(me.x - g.beam) > BEAM) { base = (base - 1) as Shot['base']; fault ||= 'dark'; }
   const aunts = g.rivals.filter(r => isAunt(r.id) && r.on), bonus = mode === 'duo' && base > 0 && Math.abs(me.x - c) <= CENTER && me.z <= 1.9 && !aunts.some(a => coverOf(me, a, c) >= 0.25);
-  const penalty = mode === 'duo' && inside && stars.some(x => me.z > 0.35 && Math.abs(onPhoto({ x, z: 0 }, c) - at) < 0.8);
+  const penalty = !backed && mode === 'duo' && inside && stars.some(x => me.z > 0.35 && Math.abs(onPhoto({ x, z: 0 }, c) - at) < 0.8);
   return { round: g.round, mode, base, bonus, penalty, total: Math.max(0, base + (bonus ? 1 : 0) - (penalty ? 1 : 0)), posed, cover, by, fault };
 }
 
@@ -179,7 +181,7 @@ export function createGame(rng: () => number = Math.random, boost = 0, hearts?: 
   function begin() {
     const r = cfg(); g.phase = 'count'; g.left = r.time + lv.extra; g.palsOn = false; moved = dashed = false; beeped = 9; g.me.posing = 0; g.thanked = false; presses = 0; braced = false; deal(); g.rivals.forEach(v => { if (v.id === 'staff' || v.stun > 3) v.stun = 0; if (v.chair) { v.chair = false; v.half -= CHAIR; } }); g.swapped = rng() < 0.5;
     g.to = r.mode === 'group' ? 0 : pick(g.round === 0 ? SIDES : SIDES.filter(s => s !== g.to)); if (g.round === 0) g.c = g.to;
-    beamTo = pick([-2.4, -1.9, 0, 1.9, 2.4]); g.rivals.forEach((v, i) => { v.on = v.id === 'auntie2' ? (lv.gang === 2 ? g.round >= 2 : lv.gang === 1 && !!r.gang) : v.id === 'auntie3' ? (lv.gang === 2 ? g.round >= 4 : lv.gang === 1 && r.gang === 2) : v.id === 'staff' ? !!r.staff : i < r.rivals; });
+    beamTo = pick([-2.4, -1.9, 0, 1.9, 2.4]); g.rivals.forEach((v, i) => { v.on = isAunt(v.id) || (v.id === 'staff' ? !!r.staff : i < r.rivals); });
     g.hazard = null; if (r.hazard) { hazardSeed = !hazardSeed; const dir = rng() < 0.5 ? -1 : 1; g.hazard = hazardSeed ? { kind: 'sign', side: dir, on: false } : { kind: 'guard', dir, x: -dir * 7.2, z: 1.7, on: false }; }
     if (lv.chair) for (const v of g.rivals) if (v.on && (v.id === 'auntie2' || v.id === 'auntie3')) { v.chair = true; v.half += CHAIR; }
     const side = g.to > 0 ? -1 : 1; g.faint = lv.faint.includes(g.round) ? { x: g.to + side * 2.2, z: 3.5, side, down: false, helped: false } : null;

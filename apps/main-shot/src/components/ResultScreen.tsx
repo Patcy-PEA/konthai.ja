@@ -7,7 +7,7 @@ import type { StageScene } from '../scene/stage.ts';
 import type { CertInfo } from '../utils/certificate.ts';
 import { playMusic } from '../utils/music.ts';
 import { sfx } from '../utils/sound.ts';
-import { FrameWall, chosen } from './BonusClip.tsx';
+import { FrameWall } from './BonusClip.tsx';
 import { CertificateCard } from './CertificateCard.tsx';
 import { CopyIcon, HangerIcon, PhotosIcon, SaveIcon, ShareIcon } from './icons.tsx';
 import type { Result, Snap } from './GameBoard.tsx';
@@ -17,7 +17,7 @@ async function copy(text: string) {
   try { await navigator.clipboard.writeText(text); return true; } catch { const t = document.createElement('textarea'); t.value = text; t.style.position = 'fixed'; t.style.opacity = '0'; document.body.append(t); t.select(); const ok = document.execCommand('copy'); t.remove(); return ok; }
 }
 
-export function ResultScreen({ scene, result, level, points, record, framed, onPlay, onNext, onHome }: { scene: StageScene; result: Result; level: number; points: number; record: boolean; /** รูปคู่เมนสามแอ็คจากคลิปโบนัส */ framed?: HTMLCanvasElement[]; onPlay: () => void; onNext: () => void; onHome: () => void }) {
+export function ResultScreen({ scene, result, level, points, record, framed, onPlay, onNext, onHome }: { scene: StageScene; result: Result; level: number; points: number; record: boolean; /** รูปคู่เมนจากคลิปโบนัส */ framed?: HTMLCanvasElement[]; onPlay: () => void; onNext: () => void; onHome: () => void }) {
   const { score, snaps } = result, [name, setName] = useState(() => localStorage.getItem(NAME_KEY) ?? ''), [note, setNote] = useState(''), blob = useRef<Blob | null>(null), [ready, setReady] = useState(false), [view, setView] = useState<number | null>(null), [wall, setWall] = useState(false), [thumbs] = useState(() => framed?.map(p => p.toDataURL('image/jpeg', 0.8)));
   const title = titleFor(score), shots = snaps.map(s => s.shot), duo = duoWins(shots), group = groupWins(shots);
   const alive = isAlive(level, shots.map(s => s.total)), lv = LEVELS[level]!, cleared = alive && score >= lv.min;
@@ -45,7 +45,7 @@ export function ResultScreen({ scene, result, level, points, record, framed, onP
           <button type="button" disabled={!ready} onClick={async () => tell(await saveCard(blob.current!, 'ใบประกาศสายติ่ง.png'))}><SaveIcon />เซฟใบ</button>
           <button type="button" onClick={async () => tell((await copy(SHARE(shown, title.name, score, duo, group, location.origin + location.pathname))) ? 'คัดลอกแล้ว' : 'คัดลอกไม่ได้')}><CopyIcon />ก๊อปผล</button>
         </div>
-        {framed && thumbs && <button type="button" className="closet framed" onClick={() => setWall(true)}><img src={thumbs[chosen(framed)]} alt="" /><span><b>รูปคู่เมนกรอบทอง</b><small>มีสามแอ็ค แตะเปลี่ยนรูปได้</small></span></button>}
+        {framed && thumbs && <button type="button" className="closet framed" onClick={() => setWall(true)}><img src={thumbs[0]} alt="" /><span><b>รูปคู่เมนกรอบทอง</b><small>แตะดู แก้ข้อความ หรือแชร์</small></span></button>}
         <p className="cert-note" role="status">{note}</p>
         <h2>ถ่ายได้ {snaps.length} รูป</h2>
         <ul className="shots">{snaps.map((s, i) => <Thumb key={i} snap={s} n={i + 1} onOpen={() => setView(i)} />)}</ul>

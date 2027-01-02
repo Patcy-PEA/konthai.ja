@@ -30,10 +30,10 @@ export const THANK_REPLY = ['เอ้า…แชะได้เลยน้อ
 export const PASS_MIN = 2;
 /** 4 งาน เรียงตามความยาก (จำนวนดาว = ลำดับ) ผ่านได้เมื่อหัวใจไม่หมดและแต้มถึงขั้นต่ำ ผ่านแล้วปลดงานถัดไป */
 export const LEVELS: { name: string; short: string; min: number; hearts: number; speed: number; /** วินาทีเพิ่มต่อรูป */ extra: number; /** รอบที่มีคนเป็นลม */ faint: number[]; /** แก๊งป้าเอาเก้าอี้มายืน */ chair: boolean; /** มีป้าตัวแม่ */ boss: boolean; /** รอบที่ป้ากางร่ม การ์ดกั้นโซน และมีโฟโต้การ์ดตก */ brolly: number[]; zone: number[]; card: number[]; /** ตำแหน่งเมนเทียบกลางเฟรม */ stars: Record<Mode, number[]>; note: string }[] = [
-  { name: 'มินิอีเวนต์หน้าห้าง', short: 'มินิอีเวนต์', min: 10, hearts: 5, speed: 0.75, extra: 3, faint: [], chair: false, boss: false, brolly: [], zone: [], card: [], stars: { duo: [-1.2], group: [-1.2] }, note: 'เมน 1 คน ป้าแย่ง 3 คน' },
-  { name: 'แฟนมีต', short: 'แฟนมีต', min: 16, hearts: 4, speed: 1, extra: 3.5, faint: [2, 4], chair: true, boss: false, brolly: [], zone: [], card: [1, 3, 4], stars: { duo: [-1.35, 1.35], group: [-1.35, 1.35] }, note: 'คู่เมน มีคนเป็นลม ป้ามีเก้าอี้' },
-  { name: 'คอนเสิร์ตใหญ่', short: 'คอนเสิร์ต', min: 19, hearts: 3, speed: 1.05, extra: 4, faint: [1, 3, 5], chair: true, boss: false, brolly: [1, 3, 4], zone: [], card: [1, 4], stars: { duo: [-2.45, -1.35, 1.35, 2.45], group: [-3.2, -1.35, 1.35, 3.2] }, note: 'เมนทั้งวง ป้าไวขึ้น' },
-  { name: 'เวิลด์ทัวร์รอบสุดท้าย', short: 'เวิลด์ทัวร์', min: 20, hearts: 3, speed: 1.1, extra: 4, faint: [1, 3, 5], chair: true, boss: true, brolly: [], zone: [1, 3, 4], card: [1, 4], stars: { duo: [-2.45, -1.35, 1.35, 2.45], group: [-3.2, -1.35, 1.35, 3.2] }, note: 'ป้าตัวแม่มาเอง เบียดทีเดียวไม่ขยับ' },
+  { name: 'มินิอีเวนต์หน้าห้าง', short: 'มินิอีเวนต์', min: 14, hearts: 5, speed: 0.75, extra: 3, faint: [], chair: false, boss: false, brolly: [], zone: [], card: [], stars: { duo: [-1.2], group: [-1.2] }, note: 'เมน 1 คน ป้าแย่ง 3 คน' },
+  { name: 'แฟนมีต', short: 'แฟนมีต', min: 19, hearts: 4, speed: 1, extra: 3.5, faint: [2, 4], chair: true, boss: false, brolly: [], zone: [], card: [1, 3, 4], stars: { duo: [-1.35, 1.35], group: [-1.35, 1.35] }, note: 'คู่เมน มีคนเป็นลม ป้ามีเก้าอี้' },
+  { name: 'คอนเสิร์ตใหญ่', short: 'คอนเสิร์ต', min: 21, hearts: 3, speed: 1.05, extra: 4, faint: [1, 3, 5], chair: true, boss: false, brolly: [1, 3, 4], zone: [], card: [1, 4], stars: { duo: [-2.45, -1.35, 1.35, 2.45], group: [-3.2, -1.35, 1.35, 3.2] }, note: 'เมนทั้งวง ป้าไวขึ้น' },
+  { name: 'เวิลด์ทัวร์รอบสุดท้าย', short: 'เวิลด์ทัวร์', min: 22, hearts: 3, speed: 1.1, extra: 4, faint: [1, 3, 5], chair: true, boss: true, brolly: [], zone: [1, 3, 4], card: [1, 4], stars: { duo: [-2.45, -1.35, 1.35, 2.45], group: [-3.2, -1.35, 1.35, 3.2] }, note: 'ป้าตัวแม่มาเอง เบียดทีเดียวไม่ขยับ' },
 ];
 /** ป้าตัวแม่: บ่นตอนโดนเบียดทีแรก */
 export const BOSS_LINES = ['แรงแค่นี้เหรอลูก? อีกทีสิ', 'ป้าไม่ขยับ! ต้องสองที', 'ป้าแค่เซ เบียดมาอีก'], BOSS_SIGN = 'ป้า\nตัวแม่';
@@ -180,9 +180,9 @@ export const DUO_ROUNDS = ROUNDS.filter(r => r.mode === 'duo').length, GROUP_ROU
 // +1 ต่อรอบที่มี staff ให้ขอบคุณ และต่อคนเป็นลมที่ช่วยตอนหัวใจเต็ม
 export const MAX_SCORE = ROUNDS.reduce((n, r) => n + (r.mode === 'duo' ? 5 : 4) + ('staff' in r && r.staff ? 1 : 0), 1) + Math.max(...LEVELS.map(l => l.faint.length)); // ตั้งต้น 1 = โบนัสวิ่งเต็มเกจ
 export const TITLES: { min: number; name: string; stamp: string; mood: 'proud' | 'happy' | 'meh' | 'cry'; lines: readonly string[] }[] = [
-  { min: 20, name: 'ตัวแม่แถวหน้า เจ้าของเฟรม', stamp: 'ติ่งของจริง', mood: 'proud', lines: ['เมนจำหน้าได้แล้ว การ์ดก็จำได้เหมือนกัน', 'ด้อมยกให้เป็นประธาน โดยไม่ได้สมัคร'] },
-  { min: 16, name: 'ติ่งสู้ชีวิตแต่ยังติดกล้อง', stamp: 'หอบแต่ได้รูป', mood: 'happy', lines: ['เงินเดือนออกวันเดียว หมดที่บูธการ์ดสุ่ม', 'เสียงหายแล้ว แต่รูปได้อยู่'] },
-  { min: 10, name: 'นักถ่ายติดขอบ (โฟกัสหลัง)', stamp: 'เกือบติด', mood: 'meh', lines: ['อยู่ในทุกรูป แต่ต้องวงแดงถึงจะเจอ', 'แฟนคลับตัวจริง ระยะไกล'] },
+  { min: 23, name: 'ตัวแม่แถวหน้า เจ้าของเฟรม', stamp: 'ติ่งของจริง', mood: 'proud', lines: ['เมนจำหน้าได้แล้ว การ์ดก็จำได้เหมือนกัน', 'ด้อมยกให้เป็นประธาน โดยไม่ได้สมัคร'] },
+  { min: 19, name: 'ติ่งสู้ชีวิตแต่ยังติดกล้อง', stamp: 'หอบแต่ได้รูป', mood: 'happy', lines: ['เงินเดือนออกวันเดียว หมดที่บูธการ์ดสุ่ม', 'เสียงหายแล้ว แต่รูปได้อยู่'] },
+  { min: 13, name: 'นักถ่ายติดขอบ (โฟกัสหลัง)', stamp: 'เกือบติด', mood: 'meh', lines: ['อยู่ในทุกรูป แต่ต้องวงแดงถึงจะเจอ', 'แฟนคลับตัวจริง ระยะไกล'] },
   { min: -99, name: 'ผู้ประสบภัยจากป้ายไฟป้า', stamp: 'โดนครอป', mood: 'cry', lines: ['ขอไว้อาลัยแด่ค่าบัตร กับหัวเข่าสองข้าง', 'กลับบ้านไปพร้อมรูปป้าเต็มกล้อง'] },
 ];
 export const titleFor = (score: number) => TITLES.find(t => score >= t.min)!;

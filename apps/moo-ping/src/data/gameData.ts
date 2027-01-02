@@ -91,6 +91,9 @@ export const HECKLES: readonly [string, string, string][] = [
 ];
 export const TRUCK = { who: 'รถพุ่มพวง', line: 'กับข้าวจ้า กับข้าว~ ผักสดๆ ปลาทูแม่กลอง', first: 6, gap: 26 };
 
+/** แก๊งนักเรียนเดินไปโรงเรียน โผล่พร้อมคำแซวหนึ่งประโยค */
+export const SCHOOL = { who: 'แก๊งเด็กนักเรียน', first: 14, gap: 24, lines: ['แม่ให้ค่าขนมยี่สิบ ขอดมสิบเอาหมูสอง', 'เคารพธงชาติแล้ว ขอเคารพหมูปิ้งต่อ', 'การบ้านหมากินครับครู… หมากินหมูผมด้วย', 'ใครถึงโรงเรียนช้าสุด เลี้ยงหมูปิ้ง!'] };
+
 /** ลูกค้าในแถว ชื่อโมเดลจากเกมป้ายเหลืองกับรถไฟฟ้า */
 export const CUSTOMERS = ['office', 'nurse', 'uni', 'engineer', 'worker', 'genz', 'mom', 'student', 'lung', 'guard', 'farang', 'kid', 'grandma', 'streamer', 'chef'] as const;
 export const NAMES: Record<string, string> = { office: 'พี่ออฟฟิศ', nurse: 'พยาบาลเวรดึก', uni: 'น้องมหาลัย', engineer: 'นายช่าง', worker: 'พี่โรงงาน', genz: 'น้องเจนซี', mom: 'คุณแม่', student: 'น้องนักเรียน', lung: 'ลุงข้างบ้าน', guard: 'พี่ยาม', farang: 'ฝรั่งหิว', kid: 'น้องหนู', grandma: 'คุณยาย', streamer: 'ยูทูบเบอร์', chef: 'เชฟคู่แข่ง', runner: 'ไรเดอร์' };
@@ -171,7 +174,7 @@ export const INTRO = {
 export const introBeat = (t: number) => INTRO.at.reduce<number>((n, at, i) => (t >= at ? i : n), 0);
 
 // ---------- ฉายา ----------
-export interface Stats { /** โหมดเล่นไปเรื่อยๆ กับจำนวนรอบที่ไปถึง */ endless?: boolean; wave?: number; score: number; served: number; perfect: number; goodSticks: number; rawSticks: number; burntSticks: number; shooed: number; stolen: number; left: number; bestCombo: number; binned: number; blown: boolean; /** ผ่านมากี่ด่าน */ stage: number; riders: number; /** ใส่บาตรกับเลี้ยงหมาแมวกี่ครั้ง */ treated: number; passed: boolean }
+export interface Stats { /** ด่านที่เริ่มเล่น (นับจาก 0) */ from?: number; /** โหมดเล่นไปเรื่อยๆ กับจำนวนรอบที่ไปถึง */ endless?: boolean; wave?: number; score: number; served: number; perfect: number; goodSticks: number; rawSticks: number; burntSticks: number; shooed: number; stolen: number; left: number; bestCombo: number; binned: number; blown: boolean; /** ผ่านมากี่ด่าน */ stage: number; riders: number; /** ใส่บาตรกับเลี้ยงหมาแมวกี่ครั้ง */ treated: number; passed: boolean }
 export interface Title { id: string; name: string; line: string; mood: 'proud' | 'happy' | 'meh' | 'cry'; when: (s: Stats) => boolean }
 /** ไล่จากบนลงล่าง ตรงข้อไหนก่อนได้ฉายานั้น */
 export const TITLES: readonly Title[] = [
@@ -193,3 +196,11 @@ export const SHARE = (s: Stats, title: string, url: string) => `ป้าอย�
 
 /** มุมกล้องช่วงประจันหน้า: โคลสอัพคนที่กำลังพูด แล้วถอยกว้าง (null = ยังไม่ถึง) */
 export const introShot = (t: number): 'aunt' | 'me' | 'wide' | null => (t < INTRO.at[3] ? null : t >= INTRO.wide ? 'wide' : INTRO.duel.reduce<boolean>((a, l) => (t >= l.at ? l.aunt : a), true) ? 'aunt' : 'me');
+
+/** เป้ารวมของช่วงที่เล่นจริง เมื่อเลือกเริ่มจากด่านกลางทาง */
+export const goalFrom = (from = 0) => STAGES.slice(from).reduce((n, s) => n + s.goal, 0);
+type Run = { from?: number; stage: number };
+/** หัวข้อหน้าสรุปเมื่อผ่าน */
+export const verdictOf = (s: Run & { passed: boolean }) => (!s.from ? `ผ่านครบ ${STAGES.length} ด่าน!` : s.from === STAGES.length - 1 ? `ผ่านด่าน ${STAGES.length}!` : `ผ่านด่าน ${s.from + 1}–${STAGES.length}!`);
+/** บรรทัดบนบิล: ผ่านด่านไหนมาแล้วบ้าง */
+export const clearedText = ({ from = 0, stage }: Run) => (!from ? `ผ่าน ${stage}/${STAGES.length} ด่าน` : stage <= from ? `เริ่มด่าน ${from + 1} ยังไม่ผ่าน` : stage === from + 1 ? `ผ่านด่าน ${stage}` : `ผ่านด่าน ${from + 1}–${stage}`);

@@ -30,7 +30,7 @@ const none = (): Extras => ({ rice: 0, jaew: false, sauce: false });
 export function createGame(rng: () => number = Math.random, { stage = 0, practice = false, endless = false } = {}) {
   const events: GameEvent[] = [], emit = (e: GameEvent) => { events.push(e); }, int = (a: number, b: number) => a + Math.floor(rng() * (b - a + 1));
   let ids = 0, lastDoll = '', riderIn = Infinity, met = 0, visits = 0;
-  const st: Omit<Stats, 'passed'> = { score: 0, served: 0, perfect: 0, goodSticks: 0, rawSticks: 0, burntSticks: 0, shooed: 0, stolen: 0, left: 0, bestCombo: 0, binned: 0, blown: false, stage: 0, riders: 0, treated: 0, endless, wave: 1 };
+  const st: Omit<Stats, 'passed'> = { score: 0, served: 0, perfect: 0, goodSticks: 0, rawSticks: 0, burntSticks: 0, shooed: 0, stolen: 0, left: 0, bestCombo: 0, binned: 0, blown: false, stage: 0, riders: 0, treated: 0, endless, wave: 1, from: practice ? 0 : stage };
   /** ความเร็วของโหมดเล่นไปเรื่อยๆ: 1 จนครบของใหม่ แล้วไต่ถึงเพดาน */
   const pace = () => (endless ? Math.min(ENDLESS.max, 1 + Math.max(0, st.wave! - STAGES.length) * ENDLESS.step) : 1);
 

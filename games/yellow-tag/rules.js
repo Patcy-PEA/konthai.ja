@@ -4,13 +4,13 @@
 // fakes = มีป้าปลอมตัวเป็นคนจำเป็น, alert = ช่วงพิเศษที่มาเป็นรอบๆ, endless = เล่นจนมือหมดหรือเวลาหมด (gain = วิที่ได้ต่อชิ้น)
 // คืนหลังๆ ไม่มีป้าย 90% โผล่มั่ว ได้เฉพาะช่วงป้าบุกสั้นๆ
 const LATE = [0.3, 0.42, 0.28, 0];
-// darks = ไฟดับกี่รอบต่อคืน (ไม่ใส่ = 1), promo = ช่วงเจ้าของร้านแปะเองทั้งแผง
+// darks = ไฟดับกี่รอบต่อคืน (ไม่ใส่ = ไม่ดับ), promo = ช่วงเจ้าของร้านแปะเองทั้งแผง
 // คืนละ 1 อย่างใหม่ ของเก่าสะสมไป คืน 8 รวมของที่เคยเจอ ไม่เพิ่มกฎใหม่
-// ปิดไว้ก่อน (โค้ดยังอยู่): มนุษย์ลุง ผู้จัดการ ป้าบุก ไฟดับ ของกรอบทอง/รปภ. และชี้หมา (หมาเหลือเป็นตัวประดับ)
+// ปิดไว้ก่อน (โค้ดยังอยู่): มนุษย์ลุง ผู้จัดการ ป้าบุก ของกรอบทอง/รปภ. และชี้หมา (หมาเหลือเป็นตัวประดับ)
 const PAL = { first: 20, every: 35, walk: 2.8, times: 2 };
 const MIX = [0.25, 0.4, 0.23, 0.12];
 export const NIGHTS = [
-  { n: 1, name: 'กะแรก', time: 80, goal: 5, scoreGoal: 0, bonus: 6, hearts: 3, weights: [1, 0, 0, 0], soft: true, heatMax: 0,
+  { n: 1, name: 'กะแรก', time: 80, goal: 8, darks: 2, darkEvery: 22, scoreGoal: 0, bonus: 6, hearts: 3, weights: [1, 0, 0, 0], soft: true, heatMax: 0,
     icon: '🏷️', tip: 'กดค้าง → รอเขียว → ลากไปปล่อยอีกชิ้น' },
   { n: 2, name: 'ป้ายลดแรง', time: 80, goal: 8, scoreGoal: 20000, bonus: 6, hearts: 3, weights: MIX,
     icon: '💸', tip: 'ลดเยอะ = คะแนนคูณเยอะ หลอกหลายคนยิ่งพุ่ง' },
@@ -366,7 +366,7 @@ export function createGame({ night = NIGHT, rng = Math.random } = {}) {
 
   function tickDark(dt) {
     if (g.dark) { g.dark = Math.max(0, g.dark - dt); if (!g.dark) emit('light'); return; }
-    if (g.elapsed >= g.darkAt && g.darkCount < (night.darks ?? 1)) { g.darkCount++; g.dark = DARK.time; g.darkAt = g.elapsed + (night.darkEvery ?? Infinity); emit('dark'); }
+    if (g.elapsed >= g.darkAt && g.darkCount < night.darks) { g.darkCount++; g.dark = DARK.time; g.darkAt = g.elapsed + (night.darkEvery ?? Infinity); emit('dark'); }
   }
 
   function tickAlert(dt) {
@@ -428,7 +428,7 @@ export function createGame({ night = NIGHT, rng = Math.random } = {}) {
     if (g.holding) tickHold(dt);
     if (g.over) return;
     tickPeople(dt); tickSlots(dt); tickPromo(dt);
-    if (!g.promo) { tickCats(dt); if (night.needy) tickNeedy(dt); tickBully(dt); } // ช่วงโปรพักเหตุการณ์อื่นไว้ก่อน
+    if (!g.promo) { tickCats(dt); if (night.needy) tickNeedy(dt); tickBully(dt); if (night.darks) tickDark(dt); } // ช่วงโปรพักเหตุการณ์อื่นไว้ก่อน
     if (night.endless) { if (!g.passed && g.elapsed >= night.survive) g.passed = true; } else checkWin(); // คะแนนขึ้นได้หลายทาง เช็กทุกเฟรม
     if (g.timeLeft <= 0 && !g.over) { g.timeLeft = 0; finish(g.passed); }
   };

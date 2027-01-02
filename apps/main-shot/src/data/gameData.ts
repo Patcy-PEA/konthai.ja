@@ -5,7 +5,7 @@ export const PAUSE_NOTE = 'เมนยืนยิ้มค้างรออ�
 export const PLAY_LABEL = 'เข้างาน!';
 /** หน้ากติกา: ไอคอน หัวข้อ คำอธิบาย */
 export const RULES: [icon: string, head: string, text: string][] = [
-  ['🏃', 'วิ่งเข้าเฟรม', 'ยืนข้างเมนที่เลือกไว้ตรงวงแดง ยืนฝั่งคนอื่นได้แค่ติดเฟรม รอบถ่ายทั้งวงต้องยืนในวงไฟ'],
+  ['🏃', 'วิ่งเข้าเฟรม', 'ยืนข้างเมนที่เลือกไว้ตรงวงแดง ยืนฝั่งคนอื่นได้แค่ติดเฟรม รอบถ่ายทั้งวงต้องยืนในวงไฟ โฟโต้การ์ดตกพื้นเก็บได้แต้มแต่งตัว'],
   ['👊', 'เบียดป้า', 'ป้าบังกล้องก็ผลักเลย ผลักครบ 10 ครั้งได้ท่าไม้ตายใหม่'],
   ['✌️', 'โพสท่า', 'กดโพสตอนใกล้ลั่นชัตเตอร์ ได้แต้มเต็ม'],
   ['🥋', 'ท่าไม้ตายกับพลังติ่ง', 'พลังติ่งถ้าอยู่ในกรอบผ่านแน่ ไม้ตายกระโดดเตะเคลียร์คนบังทั้งหมด มีไม่กี่ครั้ง เก็บไว้ตอนจวนตัว'],
@@ -29,11 +29,11 @@ export const THANK_REPLY = ['เอ้า…แชะได้เลยน้อ
 /** ผ่านรอบต้องได้กี่แต้ม และพลาดได้กี่รูปก่อนจบเกม (ฟิลเดียวกับป้ายเหลือง ครบ 3 ครั้งจบ) */
 export const PASS_MIN = 2;
 /** 4 งาน เรียงตามความยาก (จำนวนดาว = ลำดับ) ผ่านได้เมื่อหัวใจไม่หมดและแต้มถึงขั้นต่ำ ผ่านแล้วปลดงานถัดไป */
-export const LEVELS: { name: string; short: string; min: number; hearts: number; speed: number; /** วินาทีเพิ่มต่อรูป */ extra: number; /** รอบที่มีคนเป็นลม */ faint: number[]; /** แก๊งป้าเอาเก้าอี้มายืน */ chair: boolean; /** มีป้าตัวแม่ */ boss: boolean; /** ตำแหน่งเมนเทียบกลางเฟรม */ stars: Record<Mode, number[]>; note: string }[] = [
-  { name: 'มินิอีเวนต์หน้าห้าง', short: 'มินิอีเวนต์', min: 8, hearts: 5, speed: 0.75, extra: 5, faint: [], chair: false, boss: false, stars: { duo: [-1.2], group: [-1.2] }, note: 'เมน 1 คน ป้าแย่ง 3 คน' },
-  { name: 'แฟนมีต', short: 'แฟนมีต', min: 17, hearts: 4, speed: 1, extra: 6, faint: [2, 5], chair: true, boss: false, stars: { duo: [-1.35, 1.35], group: [-1.35, 1.35] }, note: 'คู่เมน มีคนเป็นลม ป้ามีเก้าอี้' },
-  { name: 'คอนเสิร์ตใหญ่', short: 'คอนเสิร์ต', min: 22, hearts: 3, speed: 1.05, extra: 7, faint: [1, 4, 6], chair: true, boss: false, stars: { duo: [-2.45, -1.35, 1.35, 2.45], group: [-3.2, -1.35, 1.35, 3.2] }, note: 'เมนทั้งวง ป้าไวขึ้น' },
-  { name: 'เวิลด์ทัวร์รอบสุดท้าย', short: 'เวิลด์ทัวร์', min: 23, hearts: 3, speed: 1.1, extra: 7, faint: [1, 4, 6], chair: true, boss: true, stars: { duo: [-2.45, -1.35, 1.35, 2.45], group: [-3.2, -1.35, 1.35, 3.2] }, note: 'ป้าตัวแม่มาเอง เบียดทีเดียวไม่ขยับ' },
+export const LEVELS: { name: string; short: string; min: number; hearts: number; speed: number; /** วินาทีเพิ่มต่อรูป */ extra: number; /** รอบที่มีคนเป็นลม */ faint: number[]; /** แก๊งป้าเอาเก้าอี้มายืน */ chair: boolean; /** มีป้าตัวแม่ */ boss: boolean; /** รอบที่ป้ากางร่ม การ์ดกั้นโซน และมีโฟโต้การ์ดตก */ brolly: number[]; zone: number[]; card: number[]; /** ตำแหน่งเมนเทียบกลางเฟรม */ stars: Record<Mode, number[]>; note: string }[] = [
+  { name: 'มินิอีเวนต์หน้าห้าง', short: 'มินิอีเวนต์', min: 8, hearts: 5, speed: 0.75, extra: 5, faint: [], chair: false, boss: false, brolly: [], zone: [], card: [], stars: { duo: [-1.2], group: [-1.2] }, note: 'เมน 1 คน ป้าแย่ง 3 คน' },
+  { name: 'แฟนมีต', short: 'แฟนมีต', min: 22, hearts: 4, speed: 1, extra: 6, faint: [2, 5], chair: true, boss: false, brolly: [], zone: [], card: [1, 4, 6], stars: { duo: [-1.35, 1.35], group: [-1.35, 1.35] }, note: 'คู่เมน มีคนเป็นลม ป้ามีเก้าอี้' },
+  { name: 'คอนเสิร์ตใหญ่', short: 'คอนเสิร์ต', min: 26, hearts: 3, speed: 1.05, extra: 7, faint: [1, 4, 6], chair: true, boss: false, brolly: [1, 2, 4, 6], zone: [], card: [1, 5], stars: { duo: [-2.45, -1.35, 1.35, 2.45], group: [-3.2, -1.35, 1.35, 3.2] }, note: 'เมนทั้งวง ป้าไวขึ้น' },
+  { name: 'เวิลด์ทัวร์รอบสุดท้าย', short: 'เวิลด์ทัวร์', min: 28, hearts: 3, speed: 1.1, extra: 7, faint: [1, 4, 6], chair: true, boss: true, brolly: [], zone: [1, 4, 5], card: [2, 6], stars: { duo: [-2.45, -1.35, 1.35, 2.45], group: [-3.2, -1.35, 1.35, 3.2] }, note: 'ป้าตัวแม่มาเอง เบียดทีเดียวไม่ขยับ' },
 ];
 /** ป้าตัวแม่: บ่นตอนโดนเบียดทีแรก */
 export const BOSS_LINES = ['แรงแค่นี้เหรอลูก? อีกทีสิ', 'ป้าไม่ขยับ! ต้องสองที', 'ป้าแค่เซ เบียดมาอีก'], BOSS_SIGN = 'ป้า\nตัวแม่';
@@ -59,6 +59,13 @@ export const FRIEND_USES = 1;
 export const HELP_LINES = ['พี่ staff! มีคนเป็นลม!', 'ขอยาดมด่วนค่ะ!', 'หลบหน่อย ขอทางให้เปล!'];
 export const FRIEND_LINES = ['พลังติ่ง รวมร่าง!', 'เพื่อนมา ป้าหลบ!', 'ด้อมเรามากันครบ!'];
 /** ผ่านด่าน = หัวใจไม่หมด และแต้มถึงขั้นต่ำ */
+/** โหมด ∞: หัวใจ, เปลี่ยนงานทุกกี่รูป, เป๊ะติดกันกี่รูปได้หัวใจคืน */
+export const ENDLESS_OPEN: boolean = true; // false = ปิดปุ่ม ∞ ไว้สำหรับทุกคน
+export const ENDLESS_HEARTS = 3, EVENT_EVERY = 5, STREAK_HEART = 5;
+/** โฟโต้การ์ด 1 ใบแลกเป็นแต้มชุดได้เท่านี้ */
+export const CARD_POINTS = 3;
+export const ENDLESS_TITLES: [number, string][] = [[30, 'ตำนานแถวหน้า กล้องจำหน้าได้'], [20, 'ติ่งอึด เบียดได้ทั้งคืน'], [10, 'สายสู้ ป้ายังยอมรับ'], [0, 'ติ่งฝึกหัด เพิ่งเริ่มอุ่นเครื่อง']];
+export const endlessTitle = (rounds: number) => ENDLESS_TITLES.find(([min]) => rounds >= min)![1];
 export const isAlive = (level: number, totals: number[]) => totals.filter(t => t < PASS_MIN).length < LEVELS[level]!.hearts;
 /** ชุดแลกด้วยแต้มสะสม (แต้มทุกตาบวกเข้ากระเป๋า) */
 export const OUTFITS = [
@@ -174,7 +181,7 @@ export const DUO_ROUNDS = ROUNDS.filter(r => r.mode === 'duo').length, GROUP_ROU
 export const MAX_SCORE = ROUNDS.reduce((n, r) => n + (r.mode === 'duo' ? 5 : 4) + ('staff' in r && r.staff ? 1 : 0), 1) + Math.max(...LEVELS.map(l => l.faint.length)); // ตั้งต้น 1 = โบนัสวิ่งเต็มเกจ
 export const TITLES: { min: number; name: string; stamp: string; mood: 'proud' | 'happy' | 'meh' | 'cry'; lines: readonly string[] }[] = [
   { min: 27, name: 'ตัวแม่แถวหน้า เจ้าของเฟรม', stamp: 'ติ่งของจริง', mood: 'proud', lines: ['เมนจำหน้าได้แล้ว การ์ดก็จำได้เหมือนกัน', 'ด้อมยกให้เป็นประธาน โดยไม่ได้สมัคร'] },
-  { min: 22, name: 'ติ่งสู้ชีวิตแต่ยังติดกล้อง', stamp: 'ผ่านแบบหอบ', mood: 'happy', lines: ['เงินเดือนออกวันเดียว หมดที่บูธการ์ดสุ่ม', 'เสียงหายแล้ว แต่รูปได้อยู่'] },
+  { min: 22, name: 'ติ่งสู้ชีวิตแต่ยังติดกล้อง', stamp: 'หอบแต่ได้รูป', mood: 'happy', lines: ['เงินเดือนออกวันเดียว หมดที่บูธการ์ดสุ่ม', 'เสียงหายแล้ว แต่รูปได้อยู่'] },
   { min: 13, name: 'นักถ่ายติดขอบ (โฟกัสหลัง)', stamp: 'เกือบติด', mood: 'meh', lines: ['อยู่ในทุกรูป แต่ต้องวงแดงถึงจะเจอ', 'แฟนคลับตัวจริง ระยะไกล'] },
   { min: -99, name: 'ผู้ประสบภัยจากป้ายไฟป้า', stamp: 'โดนครอป', mood: 'cry', lines: ['ขอไว้อาลัยแด่ค่าบัตร กับหัวเข่าสองข้าง', 'กลับบ้านไปพร้อมรูปป้าเต็มกล้อง'] },
 ];

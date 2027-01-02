@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { bestShot, createGame, duoWins, groupWins, judge, STAR_AT, isAunt } from '../apps/main-shot/src/game/engine.ts';
+import { bestShot, createGame, ZONE, duoWins, groupWins, judge, STAR_AT, isAunt } from '../apps/main-shot/src/game/engine.ts';
 import { DUO_ROASTS, LEVELS, POSE_NAMES, BONUS, BACKDROP, MAX_SCORE, ROUNDS, SCORE_ROASTS, SHEETS, SNAP_TIME, SPRINT_TIME, TITLES, titleFor } from '../apps/main-shot/src/data/gameData.ts';
 
 const seeded = (s = 1) => () => ((s = Math.imul(s ^ (s >>> 15), 1 | s) + 0x6D2B79F5 | 0) >>> 0) / 2 ** 32;
@@ -156,4 +156,41 @@ test('ชื่อเมนที่แก้: ว่างใช้ชื่อ
   const n = cleanNames({ duo: ['   ', 'ก'.repeat(40)], group: ' วงใหม่ ' });
   assert.deepEqual([n.duo[0], n.duo[1].length, n.group, n.band], [DEFAULT_NAMES.duo[0], NAME_MAX, 'วงใหม่', DEFAULT_NAMES.band]);
   assert.deepEqual([0, 1, 2, 3].map(l => castIds(l).length), [1, 2, 4, 4]);
+});
+
+const noRivals = g => { g.rivals.forEach(r => { r.on = false; }); g.faint = null; g.zone = null; g.hazard = null; };
+const perfect = g => { noRivals(g); g.me.stun = 0; g.me.x = g.mode() === 'group' ? g.beam : g.spot(); g.me.z = 0.7; g.me.posing = 1; g.left = 0.02; g.tick(0.03, still); };
+const miss = g => { noRivals(g); g.me.x = 5.7; g.me.z = 4; g.left = 0.02; g.tick(0.03, still); };
+const onward = g => { g.left = 0; g.tick(0.01, still); };
+const toRound = (g, n) => { while (g.round < n) { perfect(g); onward(g); } };
+
+test('∞: เปลี่ยนงานทุก 5 รูป วนไปเรื่อยๆ เกินแปดรอบ จบเมื่อหัวใจหมด', () => {
+  const g = createGame(() => 0.9, 0, undefined, 0, false, 0, true);
+  assert.equal(g.hearts, 3);
+  for (let i = 0; i < 27; i++) { assert.equal(g.level, Math.floor(i / 5) % 4, `รูปที่ ${i + 1}`); perfect(g); assert.equal(g.shots.at(-1).base, 3, `รูปที่ ${i + 1}`); onward(g); }
+  assert.notEqual(g.phase, 'done');
+  for (let i = 0; i < 3; i++) { miss(g); onward(g); }
+  assert.deepEqual([g.phase, g.hearts, g.shots.length], ['done', 0, 30]);
+});
+test('∞: เป๊ะ 5 รูปติดได้หัวใจคืน ไม่เกิน 3', () => {
+  const g = createGame(() => 0.9, 0, undefined, 0, false, 0, true);
+  miss(g); onward(g); assert.equal(g.hearts, 2);
+  for (let i = 0; i < 4; i++) { perfect(g); onward(g); } assert.equal(g.hearts, 2);
+  perfect(g); assert.equal(g.hearts, 3); onward(g);
+  for (let i = 0; i < 5; i++) { perfect(g); onward(g); } assert.equal(g.hearts, 3);
+});
+test('ป้ากางร่ม: บังกว้างขึ้น เบียดแล้วร่มหุบ', () => {
+  const g = createGame(() => 0.9, 0, Infinity, 2); toRound(g, 1);
+  const a = g.rivals[0]; assert.ok(a.brolly && a.half > 0.95);
+  g.faint = null; a.x = g.me.x + 0.5; a.z = g.me.z + 0.3; a.on = true; g.push(); assert.deepEqual([a.brolly, a.half], [false, 0.95]);
+});
+test('การ์ดกั้นโซน: ช่วงกั้นเข้าฝั่งนั้นไม่ได้ พอเปิดก่อนชัตเตอร์เข้าได้', () => {
+  const g = createGame(() => 0.9, 0, Infinity, 3); toRound(g, 1);
+  const side = g.zone.side; g.rivals.forEach(r => { r.on = false; }); g.faint = null;
+  g.left = 4; g.me.x = g.c + side * 3; g.me.z = 1; g.tick(0.05, still); assert.ok(g.zone.on && side * (g.me.x - g.c) <= ZONE + 0.01);
+  g.left = 1.8; g.me.x = g.c + side * 3; g.tick(0.05, still); assert.ok(!g.zone.on && side * (g.me.x - g.c) > 2);
+});
+test('โฟโต้การ์ด: เดินไปเก็บได้หนึ่งใบ วางไว้นอกเฟรมคู่', () => {
+  const g = createGame(() => 0.9, 0, Infinity, 1); toRound(g, 1); noRivals(g);
+  assert.ok(Math.abs(g.card.x - g.to) > 2.7); g.me.x = g.card.x; g.me.z = g.card.z; g.tick(0.02, still); assert.deepEqual([g.cards, g.card], [1, null]);
 });

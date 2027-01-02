@@ -349,3 +349,8 @@ footer:has(.deck) > button[aria-label^="พักเกม"] { font-size: max(1e
 .pole[data-held="true"] { animation-play-state: paused; }
 .pole[data-held="true"] span { background: #2f8a1d; color: #fff; }
 @keyframes pole-slide { to { left: calc(96% - 76px); } }
+/* เสาจับ: อยู่ใต้ปุ่ม “ดูตั๋ว” และเหนือแผงปุ่ม ทุกขนาดจอ */
+.pole { top: 46%; height: min(180px, 28dvh); }
+@media (max-height: 520px) { .pole { top: 50%; height: 26dvh; } }
+/* จอแคบและเตี้ย: ชื่อภารกิจอยู่บรรทัดเดียว เว้นที่ให้ปุ่มเสียงมุมซ้าย (ซ่อนบาร์โค้ดซึ่งเป็นแค่ของตกแต่ง) */
+@media (max-height: 600px) and (orientation: portrait) { .ticket-top > header { padding-left: 60px; padding-right: 8px; } .ticket-top > header > :not(div) { display: none; } .ticket-top > header h2 { font-size: 1.2rem; white-space: nowrap; } .ticket-top > header p { font-size: 0.75rem; } }

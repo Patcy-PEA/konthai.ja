@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { cleared, createGame, scolded, titleFor, TOTAL_TIME } from '../apps/seat-war/src/game/engine.ts';
 import { BOARD, createQueue, gotSeat, inZone, planCuts } from '../apps/seat-war/src/game/queue.ts';
-import { RED_GROUP, RED_SEATS, LINES, MASTER, MAX_LEVEL, destFor, hurryFor, targetFor, POINTS, STATIONS, TITLES } from '../apps/seat-war/src/data/gameData.ts';
+import { RED_GROUP, RED_SEATS, LINES, MASTER, destFor, hurryFor, targetFor, POINTS, STATIONS, STORIES, TITLES } from '../apps/seat-war/src/data/gameData.ts';
 
 const seeded = (s = 1) => () => ((s = Math.imul(s ^ (s >>> 15), 1 | s) + 0x6D2B79F5 | 0) >>> 0) / 2 ** 32;
 const run = (g, sec) => { for (let t = 0; t < sec && !g.over; t += 1 / 60) g.tick(1 / 60); return g.drain(); };
@@ -73,8 +73,8 @@ test('ลงถูกสถานี +500, ลงผิดจบแบบหล�
   const h = createGame(seeded(4), 5); until(h, () => h.doorsOpen); h.getOff(); assert.equal(h.wrong, true); assert.equal(titleFor(h), 'wrong');
   const k = createGame(seeded(4), 3); run(k, 151); assert.equal(titleFor(k), 'missed'); assert.ok(k.time > 60 && k.time < 68);
 });
-test('ด่าน: ผ่านแล้วไกลขึ้นทีละสถานี ไม่เกิน 8 และไวขึ้น', () => {
-  assert.deepEqual(Array.from({ length: MAX_LEVEL }, (_, i) => destFor(i + 1) + 1), [7, 7, 7, 7, 7]); assert.ok(destFor(MAX_LEVEL) < STATIONS.length); assert.ok(hurryFor(MAX_LEVEL) < hurryFor(1) && hurryFor(MAX_LEVEL) > 0.75);
+test('ด่าน: ทุกด่านนั่ง 6 สถานี ด่านสูงไวขึ้น', () => {
+  assert.deepEqual(Array.from({ length: 5 }, (_, i) => destFor(i + 1) + 1), [7, 7, 7, 7, 7]); assert.ok(destFor(5) < STATIONS.length); assert.ok(hurryFor(5) < hurryFor(1) && hurryFor(5) > 0.75);
   assert.equal(cleared('king', 2250, targetFor(3)), true); assert.equal(cleared('king', 2249, targetFor(3)), false); assert.equal(cleared('missed', 9999, 100), false);
   const g = createGame(seeded(4), 7); run(g, 210); assert.equal(g.missed || g.kicked, true); const h = createGame(seeded(4), 7); until(h, () => { h.karma = 100; return h.station === 7; }, 210); h.getOff(); assert.equal(h.wrong, false);
 });
@@ -181,4 +181,11 @@ test('ป้ายอีเว้นขึ้นอยู่ เกมหยุ�
 });
 test('รถเบรกตอนนั่งอยู่ไม่โดนอะไร', () => {
   const g = ride('brake', true); const ev = run(g, 0.1); assert.equal(g.event.done, true); assert.ok(!keys(ev).includes('fell') && !keys(ev).includes('gripped'));
+});
+test('ด่านไม่จำกัด: ไวขึ้นเรื่อยๆ แต่มีพื้นให้ยังเล่นได้', () => {
+  assert.ok(hurryFor(6) < hurryFor(5)); assert.equal(hurryFor(50), 0.72); assert.equal(hurryFor(999), hurryFor(50)); assert.equal(destFor(999), destFor(1));
+});
+test('ภารกิจมีครบ: เพื่อน ทำฟัน กินข้าว คอนเสิร์ต ช้อปปิ้ง และมีตอนจบทุกแบบ', () => {
+  for (const w of ['เพื่อน', 'ทำฟัน', 'กินข้าว', 'คอนเสิร์ต', 'ช้อปปิ้ง']) assert.ok(STORIES.some(s => s.title.includes(w)), w);
+  for (const s of STORIES) assert.ok(s.win && s.missed && s.wrong && s.kicked && /^\d\d:\d\d$/.test(s.clock), s.title);
 });

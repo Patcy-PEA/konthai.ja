@@ -2,14 +2,14 @@ import { useEffect, useRef, useState } from 'react';
 import { GameBoard, type Result } from './components/GameBoard.tsx';
 import { ResultScreen } from './components/ResultScreen.tsx';
 import { StartScreen } from './components/StartScreen.tsx';
-import { MAX_LEVEL, STORIES } from './data/gameData.ts';
+import { STORIES } from './data/gameData.ts';
 import { cleared } from './game/engine.ts';
 import { TrainScene } from './scene/train.ts';
 import { unlockSound } from './utils/sound.ts';
 
 const HIGH_KEY = 'seatwar:high', LESSON_KEY = 'seatwar:lesson';
 const LEVEL_KEY = 'seatwar:level', dev = new URLSearchParams(location.search);
-const readLevel = () => Math.max(1, Math.min(MAX_LEVEL, Number(dev.has('dev') && dev.get('level')) || Number(localStorage.getItem(LEVEL_KEY)) || 1));
+const readLevel = () => Math.max(1, Math.floor(Number(dev.has('dev') && dev.get('level')) || Number(localStorage.getItem(LEVEL_KEY)) || 1));
 const readHigh = () => Number(localStorage.getItem(HIGH_KEY)) || 0;
 
 type Screen = { name: 'start' } | { name: 'play'; round: number; lesson: boolean } | { name: 'result'; round: number; result: Result; record: boolean };
@@ -34,7 +34,7 @@ export function App() {
   const learned = () => { localStorage.setItem(LESSON_KEY, '1'); play(); };
   const end = (result: Result) => {
     const record = result.score > high; if (record) { localStorage.setItem(HIGH_KEY, String(result.score)); setHigh(result.score); }
-    if (cleared(result.title, result.score, result.target)) goLevel(Math.min(MAX_LEVEL, result.level + 1));
+    if (cleared(result.title, result.score, result.target)) goLevel(result.level + 1);
     setScreen(s => ({ name: 'result', round: s.name === 'play' ? s.round : 1, result, record }));
   };
 

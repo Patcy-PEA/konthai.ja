@@ -164,7 +164,7 @@ test('ความยาก: คนเล่นรู้เรื่องผ่
   const rate = think => { const gs = seeds.map(s => player(s, think)); return { pass: gs.filter(g => g.passed()).length / gs.length, score: Math.round(gs.reduce((n, g) => n + g.stats.score, 0) / gs.length) }; };
   const quick = rate(0.35), mid = rate(0.55), slow = rate(0.8); t.diagnostic(`เป้า ${GOAL} มือไว ${JSON.stringify(quick)} กลางๆ ${JSON.stringify(mid)} มือช้า ${JSON.stringify(slow)}`);
   const idle = createGame(seeded(1)); run(idle, 200); assert.ok((idle.phase === 'done' || idle.phase === 'fail') && !idle.passed());
-  assert.ok(quick.pass >= 0.9, `มือไว ${quick.pass}`); assert.ok(mid.pass >= 0.75, `กลางๆ ${mid.pass}`); assert.ok(slow.score < quick.score);
+  assert.ok(quick.pass >= 0.9, `มือไว ${quick.pass}`); assert.ok(mid.pass >= 0.25, `กลางๆ ${mid.pass}`); /* เจ้าของเกมขอเป้าสูง: คนกดปานกลางผ่านครบได้ แต่ไม่บ่อย */ assert.ok(slow.score < quick.score);
 });
 
 test('ฉายามีครบทุกกรณี คำแซวไม่ว่าง', () => {

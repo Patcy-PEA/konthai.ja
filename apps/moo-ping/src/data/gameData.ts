@@ -24,11 +24,11 @@ export interface Stage {
   /** ป้าแซงคิว เก่งขึ้นทุกด่าน: มาครั้งแรก, คูลดาวน์ระหว่างรอบ, ต้องไล่กี่ที, ยืนนานแค่ไหนก่อนคว้าของ */ cut: { first: number; gap: number; hits: number; nerve: number; /** คว้าไปกี่ไม้ */ loot: number; /** มาสลับแบบปลอมตัวเป็นไรเดอร์ */ disguise?: boolean } | null;
 }
 export const STAGES: readonly Stage[] = [
-  { name: 'เช้าตรู่ปากซอย', goal: 170, news: 'หมูปิ้ง + ข้าวเหนียว ระวังป้า', time: 35, slots: 4, cards: 3, fat: false, jaew: false, sauce: false, rider: false, sticks: [1, 2], rice: 1, patience: 22, cut: { first: 6, gap: 99, hits: 1, nerve: 6, loot: 1 } },
-  { name: 'พนักงานรีบ', goal: 205, news: 'เตา 6 ช่อง หมูมัน/ไม่มัน และแจ่ว', time: 38, slots: 6, cards: 3, fat: true, jaew: true, sauce: false, rider: false, sticks: [1, 2], rice: 1, patience: 22, cut: { first: 6, gap: 16, hits: 1, nerve: 5, loot: 1 } },
-  { name: 'ชั่วโมงเร่งด่วน', goal: 215, news: 'ป้าเอาจริง คว้าทีละ 2 ไม้', time: 40, slots: 6, cards: 3, fat: true, jaew: true, sauce: false, rider: false, sticks: [1, 3], rice: 1, patience: 21, cut: { first: 5, gap: 9, hits: 1, nerve: 4.5, loot: 2 } },
-  { name: 'แถวยาวถึงหน้าปากซอย', goal: 225, news: 'น้ำราดเพิ่ม ออเดอร์ครบเครื่อง', time: 55, slots: 6, cards: 3, fat: true, jaew: true, sauce: true, rider: false, sticks: [2, 3], rice: 2, patience: 23, cut: { first: 6, gap: 8.5, hits: 2, nerve: 5, loot: 2 } },
-  { name: 'ไรเดอร์เหมาเตา', goal: 265, news: 'ไรเดอร์จ่ายสองเท่า ระวังป้าปลอม', time: 50, slots: 6, cards: 3, fat: true, jaew: true, sauce: true, rider: true, sticks: [1, 2], rice: 2, patience: 23, cut: { first: 9, gap: 10, hits: 2, nerve: 5, loot: 2, disguise: true } },
+  { name: 'เช้าตรู่ปากซอย', goal: 190, news: 'หมูปิ้ง + ข้าวเหนียว ระวังป้า', time: 35, slots: 4, cards: 3, fat: false, jaew: false, sauce: false, rider: false, sticks: [1, 2], rice: 1, patience: 22, cut: { first: 6, gap: 99, hits: 1, nerve: 6, loot: 1 } },
+  { name: 'พนักงานรีบ', goal: 225, news: 'เตา 6 ช่อง หมูมัน/ไม่มัน และแจ่ว', time: 38, slots: 6, cards: 3, fat: true, jaew: true, sauce: false, rider: false, sticks: [1, 2], rice: 1, patience: 22, cut: { first: 6, gap: 16, hits: 1, nerve: 5, loot: 1 } },
+  { name: 'ชั่วโมงเร่งด่วน', goal: 235, news: 'ป้าเอาจริง คว้าทีละ 2 ไม้', time: 40, slots: 6, cards: 3, fat: true, jaew: true, sauce: false, rider: false, sticks: [1, 3], rice: 1, patience: 21, cut: { first: 5, gap: 9, hits: 1, nerve: 4.5, loot: 2 } },
+  { name: 'แถวยาวถึงหน้าปากซอย', goal: 245, news: 'น้ำราดเพิ่ม ออเดอร์ครบเครื่อง', time: 55, slots: 6, cards: 3, fat: true, jaew: true, sauce: true, rider: false, sticks: [2, 3], rice: 2, patience: 23, cut: { first: 6, gap: 8.5, hits: 2, nerve: 5, loot: 2 } },
+  { name: 'ไรเดอร์เหมาเตา', goal: 285, news: 'ไรเดอร์จ่ายสองเท่า ระวังป้าปลอม', time: 50, slots: 6, cards: 3, fat: true, jaew: true, sauce: true, rider: true, sticks: [1, 2], rice: 2, patience: 23, cut: { first: 9, gap: 10, hits: 2, nerve: 5, loot: 2, disguise: true } },
 ];
 /** ไรเดอร์: สั่งหมูชนิดละกี่ไม้ รอได้นานแค่ไหน เว้นกี่วิถึงมีคันใหม่ */
 export const RIDER = { each: [2, 3] as [number, number], patience: 22, again: 6, pays: 2 };
@@ -41,7 +41,7 @@ export const TRAY = 8;
 export const PRICE = { stick: 5, rice: 5, tip: 4, combo: 2, comboMax: 6, shoo: 3, treat: 8, /** บุญหนุนหลังใส่บาตร บวกให้ออเดอร์ถัดไป */ bless: 10 };
 export const FUSE = { raw: 9, missing: 7, extra: 3, leave: 17, steal: 15, burnt: 2, perfect: -14, shoo: -5, monk: -25, stray: -8 };
 /** ยอดขั้นต่ำของทั้งรอบ (บาท) */
-export const GOAL = 1080; // = เป้าทุกด่านรวมกัน
+export const GOAL = 1180; // = เป้าทุกด่านรวมกัน
 
 /** แขกขาจร มาทีละราย: มาครั้งแรกเมื่อเล่นไปกี่วิ เว้นกี่วิ และรออยู่นานแค่ไหน */
 export const GUESTS = { order: ['monk', 'dog', 'cat'] as const, first: 9, gap: [10, 14] as [number, number], stay: 7 };

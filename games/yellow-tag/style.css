@@ -302,7 +302,7 @@ body.newbie #nights,body.newbie #goal,body.newbie #how,body.newbie #log,body.new
 #start .acts{flex-wrap:wrap;justify-content:center}
 #start .acts .plain{white-space:nowrap;padding-inline:.7em}
 /* คืนสอน/คืนแรก ไม่โชว์คะแนนกับตัวคูณ */
-body.soft #score,body.soft #scoreMax,body.soft .tags{display:none}
+body.soft .tags{display:none}
 #brief{position:fixed;inset:0;z-index:9;background:#241a2ef7;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;padding:24px;text-align:center;overflow-y:auto}
 #briefIcon{font-size:5rem;line-height:1.2}
 #briefName{font-size:1.9rem;font-weight:800;color:var(--tag);line-height:1.3}

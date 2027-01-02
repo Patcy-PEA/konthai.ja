@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState, type RefObject } from 'react';
-import { type EventKind, BRAKE_AT, EVENT_TIME, eventsFor, PEEKS, PEEK_COMBO, GRUMBLES, GRUMBLE_EVERY, ANNOUNCE, ANNOUNCE_AT, CLIP, CURSES, NEXT_AT, PRANKS, QUEUE_FIRST, QUEUE_LINES, QUEUE_TIME, RIDERS, FAKES, LINES, PASSING_AT, REASONS, targetFor, PRIORITY, STATIONS, STATION_TIME, TICKET_COLOR, DEPOT, drinkFor, destFor, HELPS, HELP_TIME, hurryFor, type HelpKind, type Story, type TitleId } from '../data/gameData.ts';
+import { type EventKind, BRAKE_AT, EVENT_TIME, eventsFor, PEEKS, PEEK_COMBO, GRUMBLES, GRUMBLE_EVERY, ANNOUNCE, ANNOUNCE_AT, CLIP, CURSES, NEXT_AT, PRANKS, QUEUE_FIRST, QUEUE_LINES, QUEUE_TIME, RIDERS, FAKES, LINES, PASSING_AT, REASONS, targetFor, PRIORITY, STATIONS, STATION_TIME, TICKET_COLOR, DEPOT, drinkFor, destFor, DECOY_EXTRA, HELPS, HELP_TIME, hurryFor, type HelpKind, type Story, type TitleId } from '../data/gameData.ts';
 import { createGame, scolded, titleFor, type Game, type GameEvent, type PointKey } from '../game/engine.ts';
 import type { Face, TrainScene } from '../scene/train.ts';
 import { crewFor, cutter } from '../scene/platform.ts';
@@ -41,7 +41,7 @@ const clockAt = (start: string, add: number) => { const [h, m] = start.split(':'
 const place = (el: RefObject<HTMLElement | null>, p: { x: number; y: number } | null, half = 0) => { if (el.current && p) el.current.style.transform = `translate(${Math.max(half + 8, Math.min(innerWidth - half - 8, p.x))}px, ${p.y}px)`; };
 
 export function GameBoard({ scene, high, level, story, onEnd, onRestart, onQuit, endless = false, lesson = false, onLessonDone }: Props) {
-  const [game] = useState(() => lesson ? createLesson(destFor(level)) : createGame(Math.random, destFor(level), endless ? 1 : hurryFor(level), true, endless, eventsFor(endless ? Infinity : level)));
+  const [game] = useState(() => lesson ? createLesson(destFor(level)) : createGame(Math.random, destFor(level, Math.random()), endless ? 1 : hurryFor(level), true, endless, eventsFor(endless ? Infinity : level), endless || level > 1 ? DECOY_EXTRA : 0));
   // หน้าอธิบายก่อนเล่น ครั้งเดียวต่อเครื่อง รอบสอนมีกรอบของตัวเองแล้ว
   const [guide, setGuide] = useState(() => !lesson && !localStorage.getItem('seatwar:guide'));
   const [step, setStep] = useState<Lesson['step']>('sit'), learned = useRef(onLessonDone);

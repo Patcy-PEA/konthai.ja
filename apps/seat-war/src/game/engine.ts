@@ -62,7 +62,7 @@ export interface Game {
   dash(): void; getOff(): void; yieldSeat(): void; sleep(on: boolean): void; tick(dt: number): void; drain(): GameEvent[];
 }
 
-export function createGame(rng: () => number = Math.random, dest = 5, base = 1, extras = false, endless = false, kinds: EventKind[] = ['brake', 'bag', 'call', 'kid']): Game {
+export function createGame(rng: () => number = Math.random, dest = 5, base = 1, extras = false, endless = false, kinds: EventKind[] = ['brake', 'bag', 'call', 'kid'], fool = 0): Game {
   let hurry = base;
   const pick = (n: number) => Math.floor(rng() * n);
   let events: GameEvent[] = [];
@@ -143,7 +143,7 @@ export function createGame(rng: () => number = Math.random, dest = 5, base = 1, 
       if (g.over || g.seat !== null) return;
       if (lock > 0) return;
       const o = g.offer;
-      if (!o) { lock = 0.5; calmAcc = 0; emit({ type: 'note', key: 'noSeat' }); return; } // กันกดรัว
+      if (!o) { lock = 1; calmAcc = 0; emit({ type: 'note', key: 'noSeat' }); return; } // กันกดรัว
       if (o.blocked) { o.blocked = false; lock = 0.35; emit({ type: 'note', key: 'excused' }); return; }
       if (o.decoy) { lock = 0.7; calmAcc = 0; g.stats.badSeat++; closeOffer(); fail('decoySeat'); return; }
       g.offer = null; g.seat = o.seat; g.seats[o.seat] = { by: 'me' }; g.stats.seats++;
@@ -251,7 +251,7 @@ export function createGame(rng: () => number = Math.random, dest = 5, base = 1, 
       g.offer.t += dt;
       if (g.offer.t >= g.offer.ttl) { const real = !g.offer.decoy; closeOffer(); if (real) emit({ type: 'note', key: 'missedSeat' }); }
     } else if ((gap -= dt) <= 0) {
-      const decoy = rng() < cfg().decoySeat ? DECOYS[pick(DECOYS.length)] : null, seat = pick(SEATS), was = g.seats[seat];
+      const decoy = rng() < cfg().decoySeat + fool ? DECOYS[pick(DECOYS.length)] : null, seat = pick(SEATS), was = g.seats[seat];
       g.seats[seat] = decoy ? { by: 'decoy', what: decoy } : { by: 'empty' };
       const stars = STAR_RIVALS.filter(i => !g.seats.some(s => s.by === 'rider' && s.who === i) && !(was.by === 'rider' && was.who === i));
       const rival = stars.length && rng() < STAR_CHANCE ? stars[pick(stars.length)] : newRider(was.by === 'rider' ? was.who : -1).who;
@@ -281,7 +281,7 @@ export function createGame(rng: () => number = Math.random, dest = 5, base = 1, 
     v.t += dt; if (v.t < v.ttl) return;
     redVisit = v.real; g.visit = null; visitIn = cfg().visitGap;
     if (!v.real) { if (g.asleep) give('dodge'); return; }
-    if (!g.asleep) { g.stats.noYield++; fail(onRed() ? 'redSeat' : 'noYield'); } else if (rng() < cfg().caught) caught(); else emit({ type: 'note', key: 'sleptThrough' });
+    if (!g.asleep) { g.stats.noYield++; fail(onRed() ? 'redSeat' : 'noYield'); } else if (rng() < cfg().caught) caught(); else give('sleptThrough');
   }
   function caught() { const red = onRed() && !!redVisit; g.asleep = false; g.visit = null; visitIn = cfg().visitGap; sleepLock = 1.5; g.stats.caught++; fail(red ? 'redSeat' : 'caught'); }
 

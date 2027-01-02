@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { cleared, createGame, scolded, titleFor, TOTAL_TIME } from '../apps/seat-war/src/game/engine.ts';
 import { BOARD, createQueue, gotSeat, inZone, planCuts } from '../apps/seat-war/src/game/queue.ts';
-import { RED_GROUP, RED_SEATS, LINES, MASTER, destFor, hurryFor, targetFor, eventsFor, POINTS, STATIONS, STORIES, TITLES } from '../apps/seat-war/src/data/gameData.ts';
+import { RED_GROUP, RED_SEATS, LINES, MASTER, DECOY_EXTRA, destFor, hurryFor, targetFor, eventsFor, POINTS, STATIONS, STORIES, TITLES } from '../apps/seat-war/src/data/gameData.ts';
 
 const seeded = (s = 1) => () => ((s = Math.imul(s ^ (s >>> 15), 1 | s) + 0x6D2B79F5 | 0) >>> 0) / 2 ** 32;
 const run = (g, sec) => { for (let t = 0; t < sec && !g.over; t += 1 / 60) g.tick(1 / 60); return g.drain(); };
@@ -74,7 +74,7 @@ test('ลงถูกสถานี +500, ลงผิดจบแบบหล�
   const k = createGame(seeded(4), 3); run(k, 151); assert.equal(titleFor(k), 'missed'); assert.ok(k.time > 72 && k.time < 80);
 });
 test('ด่าน: 1-3 นั่ง 6 สถานี 4-5 นั่ง 9 ถึงสุดสาย และไวขึ้น', () => {
-  assert.deepEqual(Array.from({ length: 5 }, (_, i) => destFor(i + 1) + 1), [7, 7, 7, 10, 10]); assert.ok(destFor(5) < STATIONS.length); assert.ok(hurryFor(5) < hurryFor(1) && hurryFor(5) > 0.75);
+  assert.deepEqual(Array.from({ length: 5 }, (_, i) => destFor(i + 1) + 1), [7, 7, 7, 9, 9]); assert.ok(destFor(5, 0.99) < STATIONS.length); assert.ok(hurryFor(5) < hurryFor(1) && hurryFor(5) > 0.75);
   assert.equal(cleared('king', 2700, targetFor(3)), true); assert.equal(cleared('king', 2699, targetFor(3)), false); assert.equal(cleared('missed', 9999, 100), false);
   const g = createGame(seeded(4), 7); run(g, 210); assert.equal(g.missed || g.kicked, true); const h = createGame(seeded(4), 7); until(h, () => { h.karma = 100; return h.station === 7; }, 210); h.getOff(); assert.equal(h.wrong, false);
 });
@@ -225,4 +225,21 @@ test('กั้นประตู: ต้องกดค้างครบ ไ�
 test('อีเว้นใหม่ค่อยๆ มา: ของหล่นด่าน 3 ประตูด่าน 4 ∞ ครบ', () => {
   assert.ok(eventsFor(1).includes('lean') && !eventsFor(2).includes('drop') && eventsFor(3).includes('drop') && !eventsFor(3).includes('door') && eventsFor(4).includes('door'));
   assert.equal(eventsFor(Infinity).length, 7);
+});
+test('แกล้งหลับรอดคนที่ควรลุกให้ ได้ +100 Karma ไม่ลด', () => {
+  const g = createGame(() => 0.99); until(g, () => g.offer); g.offer.decoy = null; g.dash(); g.visit = { real: true, who: 0, t: 0, ttl: 0.5, say: 0 }; g.sleep(true); g.drain();
+  const ev = run(g, 0.6).find(e => e.key === 'sleptThrough' || e.key === 'caught');
+  assert.equal(ev.key, 'sleptThrough'); assert.deepEqual([ev.score, ev.karma], [100, 0]);
+});
+test('กดพุ่งตอนไม่มีเบาะ ปุ่มล็อก 1 วิ', () => {
+  const g = createGame(seeded(4)); g.dash(); run(g, 0.8); g.offer = { seat: 0, decoy: null, rival: 7, t: 0, ttl: 3, blocked: false };
+  g.dash(); assert.equal(g.seat, null); run(g, 0.3); g.dash(); assert.notEqual(g.seat, null);
+});
+test('ปลายทางสุ่มต่อรอบ ด่าน 1-3 ลง H6-H8 ด่าน 4-5 ลง H8-H10', () => {
+  const span = level => [...new Set([0, 0.4, 0.99].map(r => destFor(level, r)))];
+  assert.deepEqual(span(1), [5, 6, 7]); assert.deepEqual(span(3), [5, 6, 7]); assert.deepEqual(span(4), [7, 8, 9]);
+});
+test('ด่าน 2 ขึ้นไปเจอเบาะของจองได้ตั้งแต่ป้ายแรก', () => {
+  const offer = fool => { const g = createGame(() => 0.1, 6, 1, false, false, [], fool); until(g, () => g.offer); return g.offer.decoy; };
+  assert.equal(offer(0), null); assert.notEqual(offer(DECOY_EXTRA), null);
 });

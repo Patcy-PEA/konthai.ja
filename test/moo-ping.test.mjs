@@ -25,9 +25,9 @@ test('ความสุกเกจเดียว: ดิบ สุกทอ�
   run(g, WARN); assert.equal(heatOf(s), 'burnt'); assert.ok(last(g.drain(), 'burn'));
 });
 
-test('5 ด่าน ด่านละ 22-25 วิ ของใหม่ทีละอย่าง', () => {
+test('5 ด่าน ด่านละ 35-45 วิ ของใหม่ทีละอย่าง', () => {
   assert.equal(STAGES.length, 5);
-  assert.ok(STAGES.every(s => s.time >= 22 && s.time <= 25));
+  assert.ok(STAGES.every(s => s.time >= 35 && s.time <= 45));
   assert.deepEqual(STAGES.map(s => [s.slots, s.fat, s.jaew, s.sauce, !!s.cut, s.rider]), [
     [4, false, false, false, true, false], [6, true, true, false, true, false], [6, true, true, false, true, false], [6, true, true, true, true, false], [6, true, true, true, true, true],
   ]);
@@ -292,9 +292,9 @@ test('ป้ายออเดอร์ไม่บังกัน: ดันอ
 });
 
 // ---------- ด่านแรกยากขึ้น เลือกด่านได้ และโหมดเล่นไปเรื่อยๆ ----------
-test('ด่านแรกปิ้งนานกว่าเดิมและเป้าสูงขึ้น', () => { assert.ok(COOK.plain.raw >= 5, `ดิบ ${COOK.plain.raw}`); assert.ok(STAGES[0].goal >= 60, `เป้า ${STAGES[0].goal}`); });
+test('ด่านแรก: ปิ้ง 4.5 วิ ลูกค้าสามคน เป้าสูงกว่าเดิม', () => { assert.equal(COOK.plain.raw, 4.5); assert.equal(open(0).cards.length, 3); assert.ok(STAGES[0].goal >= 70, `เป้า ${STAGES[0].goal}`); });
 test('เริ่มจากด่านกลางทางแล้วผ่านถึงด่านสุดท้ายนับว่าผ่าน', () => {
-  const g = open(3); g.stats.score += 999; g.left = 0.01; run(g, 0.05); assert.equal(g.phase, 'clear'); g.next(); run(g, BANNER + 0.05); g.stats.score += 70; g.left = 0.01; run(g, 0.05); assert.ok(g.phase === 'done' && g.passed());
+  const g = open(3); g.stats.score += 999; g.left = 0.01; run(g, 0.05); assert.equal(g.phase, 'clear'); g.next(); run(g, BANNER + 0.05); g.stats.score += 999; g.left = 0.01; run(g, 0.05); assert.ok(g.phase === 'done' && g.passed());
 });
 const endless = (seed = 3) => { const g = createGame(seeded(seed), { endless: true }); run(g, BANNER + 0.02); g.drain(); return g; };
 const surge = g => { g.fuse = 0; g.left = 0.01; run(g, 0.05); };
@@ -309,4 +309,8 @@ test('โหมดเล่นไปเรื่อยๆ: ครบของใ
 test('โหมดเล่นไปเรื่อยๆ: จบเมื่อฟิวส์ขาด คนเล่นเป็นอยู่ได้หลายรอบแต่ไม่ตลอดกาล', () => {
   const idle = endless(); run(idle, 600); assert.ok(idle.phase === 'done' && idle.final().endless && !idle.final().passed);
   const g = player(7, 0.5, { endless: true }); assert.equal(g.phase, 'done'); assert.ok(g.stats.wave >= 4, `อยู่ได้ ${g.stats.wave} รอบ`);
+});
+test('ด่านยาวขึ้นและเป้าสูงขึ้นไล่ตามด่าน', () => {
+  assert.deepEqual(STAGES.map(s => s.time), [35, 38, 40, 45, 45]); assert.ok(STAGES[0].goal >= 150); STAGES.slice(1).forEach((s, i) => assert.ok(s.goal > STAGES[i].goal, `เป้าด่าน ${i + 2}`));
+  assert.equal(GOAL, STAGES.reduce((n, s) => n + s.goal, 0));
 });

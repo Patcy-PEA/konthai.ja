@@ -12,7 +12,7 @@ export const INTRO_VIDEOS = ['./assets/intro.mp4', './assets/intro.webm'] as con
 
 export type Kind = 'lean' | 'fat';
 /** เวลาปิ้ง (วินาที): ดิบ แล้วเรืองทอง แล้วสั่นควันดำ WARN วิ แล้วไหม้ plain = ด่านที่ยังไม่แยกมัน */
-export const COOK = { plain: { raw: 4, gold: 4.5 }, lean: { raw: 4.4, gold: 5.2 }, fat: { raw: 3.6, gold: 3.8 } };
+export const COOK = { plain: { raw: 5.5, gold: 4.5 }, lean: { raw: 4.4, gold: 5.2 }, fat: { raw: 3.6, gold: 3.8 } };
 export const WARN = 2.2;
 /** ดิบเกินสัดส่วนนี้ของเวลาสุกถึงจะคีบได้ (กันแตะพลาดตอนเพิ่งวาง) คีบแล้วเสิร์ฟคือโดนแซว */
 export const HALF = 0.6;
@@ -24,7 +24,7 @@ export interface Stage {
   /** ป้าแซงคิว เก่งขึ้นทุกด่าน: มาครั้งแรก, คูลดาวน์ระหว่างรอบ, ต้องไล่กี่ที, ยืนนานแค่ไหนก่อนคว้าของ */ cut: { first: number; gap: number; hits: number; nerve: number; /** คว้าไปกี่ไม้ */ loot: number; /** มาสลับแบบปลอมตัวเป็นไรเดอร์ */ disguise?: boolean } | null;
 }
 export const STAGES: readonly Stage[] = [
-  { name: 'เช้าตรู่ปากซอย', goal: 50, news: 'หมูปิ้ง + ข้าวเหนียว ระวังป้า', time: 22, slots: 4, cards: 2, fat: false, jaew: false, sauce: false, rider: false, sticks: [1, 2], rice: 1, patience: 22, cut: { first: 6, gap: 99, hits: 1, nerve: 6, loot: 1 } },
+  { name: 'เช้าตรู่ปากซอย', goal: 70, news: 'หมูปิ้ง + ข้าวเหนียว ระวังป้า', time: 22, slots: 4, cards: 2, fat: false, jaew: false, sauce: false, rider: false, sticks: [1, 2], rice: 1, patience: 22, cut: { first: 6, gap: 99, hits: 1, nerve: 6, loot: 1 } },
   { name: 'พนักงานรีบ', goal: 60, news: 'เตา 6 ช่อง หมูมัน/ไม่มัน และแจ่ว', time: 23, slots: 6, cards: 3, fat: true, jaew: true, sauce: false, rider: false, sticks: [1, 2], rice: 1, patience: 22, cut: { first: 6, gap: 7, hits: 1, nerve: 5, loot: 1 } },
   { name: 'ชั่วโมงเร่งด่วน', goal: 60, news: 'ป้าเอาจริง คว้าทีละ 2 ไม้', time: 24, slots: 6, cards: 3, fat: true, jaew: true, sauce: false, rider: false, sticks: [1, 3], rice: 1, patience: 21, cut: { first: 5, gap: 9, hits: 1, nerve: 4.5, loot: 2 } },
   { name: 'แถวยาวถึงหน้าปากซอย', goal: 60, news: 'น้ำราดเพิ่ม ออเดอร์ครบเครื่อง', time: 24, slots: 6, cards: 3, fat: true, jaew: true, sauce: true, rider: false, sticks: [2, 3], rice: 2, patience: 23, cut: { first: 6, gap: 8.5, hits: 2, nerve: 5, loot: 2 } },
@@ -33,12 +33,15 @@ export const STAGES: readonly Stage[] = [
 /** ไรเดอร์: สั่งหมูชนิดละกี่ไม้ รอได้นานแค่ไหน เว้นกี่วิถึงมีคันใหม่ */
 export const RIDER = { each: [2, 3] as [number, number], patience: 22, again: 6, pays: 2 };
 
+/** โหมดเล่นไปเรื่อยๆ: ทุกรอบยาว time วิ สี่รอบแรกมีของใหม่ตามด่าน หลังจากนั้นเร่งขึ้นรอบละ step จนถึง max เท่า */
+export const ENDLESS = { time: 22, step: 0.12, max: 2.5 };
+
 export const TRAY = 8;
 /** เงิน (บาท) และความเดือดของฟิวส์ (เต็ม 100 = ฟิวส์ขาด) */
 export const PRICE = { stick: 5, rice: 5, tip: 4, combo: 2, comboMax: 6, shoo: 3, treat: 8, /** บุญหนุนหลังใส่บาตร บวกให้ออเดอร์ถัดไป */ bless: 10 };
 export const FUSE = { raw: 9, missing: 7, extra: 3, leave: 17, steal: 15, burnt: 2, perfect: -14, shoo: -5, monk: -25, stray: -8 };
 /** ยอดขั้นต่ำของทั้งรอบ (บาท) */
-export const GOAL = 300; // = เป้าทุกด่านรวมกัน
+export const GOAL = 320; // = เป้าทุกด่านรวมกัน
 
 /** แขกขาจร มาทีละราย: มาครั้งแรกเมื่อเล่นไปกี่วิ เว้นกี่วิ และรออยู่นานแค่ไหน */
 export const GUESTS = { order: ['monk', 'dog', 'cat'] as const, first: 9, gap: [10, 14] as [number, number], stay: 7 };
@@ -107,6 +110,7 @@ export const RULES: readonly [string, string, string][] = [
   ['💨', 'สั่นควันดำ', 'ยังคีบทัน ปล่อยเกิน 2.2 วิ ดำเกรียม แตะทิ้งลงถัง'],
   ['🧾', 'ของเคียง', 'ดูป้ายเหนือหัวลูกค้า กดปุ่มข้างล่าง ครบแล้วส่งเอง'],
   ['💰', 'เป้าแต่ละด่าน', 'จบทีละด่าน ขายถึงเป้าของด่านถึงได้ไปต่อ ไม่ถึงเล่นด่านเดิมใหม่'],
+  ['♾️', 'เล่นไปเรื่อยๆ', 'เลือก ∞ ที่หน้าแรก ไม่มีจบด่าน ของใหม่โผล่ทีละรอบแล้วเร่งขึ้น จบเมื่อฟิวส์ขาด'],
   ['👵', 'ป้าแซงคิว', 'มาทุกด่าน กด “ไล่ป้า” ก่อนโดนคว้า ด่าน 5 ระวังป้าปลอมเป็นไรเดอร์'],
   ['🙏', 'แขกขาจร', 'แบ่งหมูสุกหนึ่งไม้ พระ: โมโหลด ออเดอร์หน้า +10฿ · หมาแมว: +8฿'],
   ['😤', 'โมโหหิวส์', 'ฟิวส์เต็มเมื่อไร ร้านปิดเมื่อนั้น'],
@@ -167,7 +171,7 @@ export const INTRO = {
 export const introBeat = (t: number) => INTRO.at.reduce<number>((n, at, i) => (t >= at ? i : n), 0);
 
 // ---------- ฉายา ----------
-export interface Stats { score: number; served: number; perfect: number; goodSticks: number; rawSticks: number; burntSticks: number; shooed: number; stolen: number; left: number; bestCombo: number; binned: number; blown: boolean; /** ผ่านมากี่ด่าน */ stage: number; riders: number; /** ใส่บาตรกับเลี้ยงหมาแมวกี่ครั้ง */ treated: number; passed: boolean }
+export interface Stats { /** โหมดเล่นไปเรื่อยๆ กับจำนวนรอบที่ไปถึง */ endless?: boolean; wave?: number; score: number; served: number; perfect: number; goodSticks: number; rawSticks: number; burntSticks: number; shooed: number; stolen: number; left: number; bestCombo: number; binned: number; blown: boolean; /** ผ่านมากี่ด่าน */ stage: number; riders: number; /** ใส่บาตรกับเลี้ยงหมาแมวกี่ครั้ง */ treated: number; passed: boolean }
 export interface Title { id: string; name: string; line: string; mood: 'proud' | 'happy' | 'meh' | 'cry'; when: (s: Stats) => boolean }
 /** ไล่จากบนลงล่าง ตรงข้อไหนก่อนได้ฉายานั้น */
 export const TITLES: readonly Title[] = [
@@ -185,7 +189,7 @@ export const TITLES: readonly Title[] = [
 ];
 export const titleFor = (s: Stats) => TITLES.find(t => t.when(s))!;
 export const COMMENTS = { pass: ['พรุ่งนี้เอาแบบเดิม 20 ไม้', 'อร่อยจนป้ายอมต่อแถว', 'ร้านนี้ต้องลับ อย่าไปบอกใคร'], fail: ['หิวกว่าก่อนมาซื้ออีก', 'ให้ห้าดาว ดาวบนท้องฟ้านะ', 'ไปซื้อไส้กรอกก็ได้'], blown: ['ฟิวส์ขาดทั้งซอย ตามช่างไฟด่วน', 'โมโหหิวส์ของจริง ไม่ใช่สแตนด์อิน'] } as const;
-export const SHARE = (s: Stats, title: string, url: string) => `ป้าอย่าแซง โมโหหิวส์\nขายได้ ${s.score} บาท ผ่าน ${s.stage}/${STAGES.length} ด่าน\nฉายา "${title}"\nเสิร์ฟ ${s.goodSticks + s.rawSticks + s.burntSticks} ไม้ ไล่ป้า ${s.shooed} คน\nมาแก้มือให้หน่อย ${url}`;
+export const SHARE = (s: Stats, title: string, url: string) => `ป้าอย่าแซง โมโหหิวส์\nขายได้ ${s.score} บาท ${s.endless ? `ยืนได้ ${s.wave} รอบ` : `ผ่าน ${s.stage}/${STAGES.length} ด่าน`}\nฉายา "${title}"\nเสิร์ฟ ${s.goodSticks + s.rawSticks + s.burntSticks} ไม้ ไล่ป้า ${s.shooed} คน\nมาแก้มือให้หน่อย ${url}`;
 
 /** มุมกล้องช่วงประจันหน้า: โคลสอัพคนที่กำลังพูด แล้วถอยกว้าง (null = ยังไม่ถึง) */
 export const introShot = (t: number): 'aunt' | 'me' | 'wide' | null => (t < INTRO.at[3] ? null : t >= INTRO.wide ? 'wide' : INTRO.duel.reduce<boolean>((a, l) => (t >= l.at ? l.aunt : a), true) ? 'aunt' : 'me');

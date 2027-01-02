@@ -15,9 +15,9 @@ const last = (events, type) => events.filter(e => e.type === type).at(-1);
 
 test('ความสุกเกจเดียว: ดิบ สุกทอง เตือน ไหม้ ตามเวลาที่กำหนด', () => {
   assert.deepEqual([COOK.plain.gold, COOK.fat.gold, COOK.lean.gold, WARN], [4.5, 3.8, 5.2, 2.2]);
-  assert.ok(COOK.fat.raw < COOK.plain.raw && COOK.plain.raw < COOK.lean.raw);
+  assert.ok(COOK.fat.raw < COOK.lean.raw);
   // ลูกค้าขอ: วางแล้วรอราว 4 วิก็เรืองแสง ไม่ว่าจะไม้ไหน
-  for (const c of Object.values(COOK)) assert.ok(Math.abs(c.raw - 4) <= 0.4 + 1e-9, `รอ ${c.raw} วิ`);
+  for (const c of [COOK.lean, COOK.fat]) assert.ok(Math.abs(c.raw - 4) <= 0.4 + 1e-9, `รอ ${c.raw} วิ`);
   const g = open(0); g.place(); const s = g.slots[0];
   run(g, COOK.plain.raw - 0.1); assert.equal(heatOf(s), 'raw');
   run(g, 0.2); assert.equal(heatOf(s), 'good'); assert.ok(last(g.drain(), 'ready'));
@@ -140,9 +140,9 @@ test('ตาใหม่ไม่มีของเก่าค้าง', () =>
 });
 
 /** คนเล่น: ทำทีละอย่างทุก think วินาที */
-const player = (seed, think) => {
-  const g = createGame(seeded(seed)); let wait = 0, n = 0;
-  while (g.phase !== 'done' && g.phase !== 'fail' && n++ < 60 * 200) {
+const player = (seed, think, opts) => {
+  const g = createGame(seeded(seed), opts); let wait = 0, n = 0;
+  while (g.phase !== 'done' && g.phase !== 'fail' && n++ < 60 * 900) {
     g.tick(1 / 60); if (g.phase === 'clear') g.next(); g.drain(); wait -= 1 / 60; if (wait > 0 || g.phase !== 'play') continue; wait = think;
     if (g.cutter && g.shooCd <= 0) { g.shoo(); continue; }
     const need = (c, k) => c.need[k] - c.got.filter(s => s.kind === k).length;
@@ -289,4 +289,24 @@ test('ป้ายออเดอร์ไม่บังกัน: ดันอ
   const a = spread([200, 210, 220], [110, 90, 90], 2, 410, 3); assert.deepEqual(ok(a, [110, 90, 90], 2, 410), [0, 1, 2], 'ลำดับซ้ายขวาเหมือนเดิม');
   ok(spread([390, 405, 400], [100, 100, 100], 2, 318, 3), [100, 100, 100], 2, 318);
   ok(spread([-200, 20, 600], [100, 100, 100], 2, 318, 3), [100, 100, 100], 2, 318);
+});
+
+// ---------- ด่านแรกยากขึ้น เลือกด่านได้ และโหมดเล่นไปเรื่อยๆ ----------
+test('ด่านแรกปิ้งนานกว่าเดิมและเป้าสูงขึ้น', () => { assert.ok(COOK.plain.raw >= 5, `ดิบ ${COOK.plain.raw}`); assert.ok(STAGES[0].goal >= 60, `เป้า ${STAGES[0].goal}`); });
+test('เริ่มจากด่านกลางทางแล้วผ่านถึงด่านสุดท้ายนับว่าผ่าน', () => {
+  const g = open(3); g.stats.score += 999; g.left = 0.01; run(g, 0.05); assert.equal(g.phase, 'clear'); g.next(); run(g, BANNER + 0.05); g.stats.score += 70; g.left = 0.01; run(g, 0.05); assert.ok(g.phase === 'done' && g.passed());
+});
+const endless = (seed = 3) => { const g = createGame(seeded(seed), { endless: true }); run(g, BANNER + 0.02); g.drain(); return g; };
+const surge = g => { g.fuse = 0; g.left = 0.01; run(g, 0.05); };
+test('โหมดเล่นไปเรื่อยๆ: ไม่มีจบด่าน ของใหม่เข้ามาทีละรอบโดยของบนเตาไม่หาย', () => {
+  const g = endless(); g.place('lean', 0); assert.deepEqual([g.stage, g.slots.length, g.stats.wave], [0, 4, 1]); surge(g);
+  assert.deepEqual([g.phase, g.stage, g.slots.length, g.cards.length, g.stats.wave, !!g.slots[0]], ['play', 1, 6, 3, 2, true]); assert.ok(g.drain().some(e => e.type === 'wave' && e.wave === 2));
+});
+test('โหมดเล่นไปเรื่อยๆ: ครบของใหม่แล้วเร่งขึ้นเรื่อยๆ มีเพดาน', () => {
+  const g = endless(); for (let i = 0; i < 4; i++) surge(g); assert.deepEqual([g.stage, g.pace()], [4, 1]);
+  surge(g); const a = g.pace(); assert.ok(a > 1); for (let i = 0; i < 30; i++) surge(g); assert.deepEqual([g.stage, g.phase, g.pace()], [4, 'play', 2.5]); assert.ok(g.cards.length === 3);
+});
+test('โหมดเล่นไปเรื่อยๆ: จบเมื่อฟิวส์ขาด คนเล่นเป็นอยู่ได้หลายรอบแต่ไม่ตลอดกาล', () => {
+  const idle = endless(); run(idle, 600); assert.ok(idle.phase === 'done' && idle.final().endless && !idle.final().passed);
+  const g = player(7, 0.5, { endless: true }); assert.equal(g.phase, 'done'); assert.ok(g.stats.wave >= 4, `อยู่ได้ ${g.stats.wave} รอบ`);
 });

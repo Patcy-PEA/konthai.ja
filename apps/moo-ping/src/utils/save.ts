@@ -8,3 +8,8 @@ export const hasSeenTutorial = () => get(TUTORIAL) === '1';
 export const markTutorial = () => set(TUTORIAL, '1');
 export const seenStage = (i: number) => (get(SEEN) ?? '').split(',').includes(String(i));
 export const markStage = (i: number) => { if (!seenStage(i)) set(SEEN, [...(get(SEEN) ?? '').split(',').filter(Boolean), String(i)].join(',')); };
+/** ด่านไกลสุดที่เคยไปถึง (0 = ด่าน 1) เลือกเริ่มจากด่านพวกนี้ได้ */
+export const reachedStage = () => Math.max(0, ...(get(SEEN) ?? '').split(',').map(Number).filter(n => n > 0 && n < 5));
+const ENDLESS = 'mooping_endless';
+export const bestEndless = () => Number(get(ENDLESS)) || 0;
+export const saveEndless = (n: number) => set(ENDLESS, String(n));

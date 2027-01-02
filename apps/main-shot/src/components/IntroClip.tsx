@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { announce, sfx, unlockSound } from '@seat/utils/sound.ts';
 import { INTRO_LINES, INTRO_TIME } from '../data/gameData.ts';
 import { cheer } from '../utils/crowd.ts';
+import { withNames } from '../utils/names.ts';
 import { duck, playMusic } from '../utils/music.ts';
 import type { StageScene } from '../scene/stage.ts';
 
@@ -18,7 +19,7 @@ export function IntroClip({ scene, onDone }: { scene: StageScene; onDone: () => 
   }, [scene]);
   return (
     <>
-      <p key={line} className="intro-line chunky" data-fire={line === INTRO_LINES.length - 2} role="status">{INTRO_LINES[line]![1]}</p>
+      <p key={line} className="intro-line chunky" data-fire={line === INTRO_LINES.length - 2} role="status">{withNames(INTRO_LINES[line]![1])}</p>
       <button type="button" className="intro-skip" onClick={() => { unlockSound(); onDone(); }}>ข้าม</button>
     </>
   );

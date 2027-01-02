@@ -11,7 +11,7 @@ const play = (seed, brain) => { const g = createGame(seeded(seed), 0, Infinity);
 const mean = a => a.reduce((x, y) => x + y, 0) / a.length, seeds = Array.from({ length: 60 }, (_, i) => i + 1);
 
 /** คนเล่นรู้เรื่อง: วิ่งเข้าจุด เบียดคนที่บัง โพสตอนใกล้ลั่น (ช้ากว่าคนจริงนิดๆ: ตัดสินใจทุก 0.25 วิ) */
-const player = () => { let dir = still, at = 0; return (g, t) => { if (t < at) return dir; at = t + 0.25; const x = g.mode() === 'group' && g.left < 2.2 ? g.beam : g.c, dx = x - g.me.x, dz = 0.7 - g.me.z, d = Math.hypot(dx, dz); dir = d < 0.25 ? still : { x: dx / d, z: dz / d };
+const player = () => { let dir = still, at = 0; return (g, t) => { if (t < at) return dir; at = t + 0.25; const x = g.mode() === 'group' && g.left < 2.2 ? g.beam : g.spot(), dx = x - g.me.x, dz = 0.7 - g.me.z, d = Math.hypot(dx, dz); dir = d < 0.25 ? still : { x: dx / d, z: dz / d };
   if (g.rivals.some(r => r.on && r.stun <= 0 && Math.hypot(r.x - g.me.x, r.z - g.me.z) < 1.8)) g.push(); if (g.left < 1.1 && g.me.posing <= 0) g.pose(); return dir; }; };
 
 test('8 รอบ คู่ดารา 6 วงเต็ม 2 (รอบ 4 กับ 8) ทั้งเกมราว 60 วิ', () => {
@@ -117,7 +117,7 @@ test('ป้าตัวแม่: ต้องเบียดสองที �
 
 test('โพสท่า: ไม่มีท่าที่ต้องตรง กดทีเดียวได้แต้มเต็ม ท่ายังวน 3 จาก 12', () => {
   assert.equal(new Set(POSE_NAMES).size, 12);
-  const shoot = presses => { const g = createGame(seeded(5), 0, Infinity); g.rivals.forEach(r => { r.on = false; }); g.me.x = g.c; g.me.z = 0.6; g.left = 0.5; for (let i = 0; i < presses; i++) g.pose(); while (!g.shots.length) g.tick(0.05, still); return g.shots[0]; };
+  const shoot = presses => { const g = createGame(seeded(5), 0, Infinity); g.rivals.forEach(r => { r.on = false; }); g.me.x = g.spot(); g.me.z = 0.6; g.left = 0.5; for (let i = 0; i < presses; i++) g.pose(); while (!g.shots.length) g.tick(0.05, still); return g.shots[0]; };
   assert.deepEqual([shoot(1).total, shoot(2).total, shoot(3).total, shoot(0).total], [4, 4, 4, 3]); assert.equal(createGame(seeded(5)).want, undefined);
   const seen = new Set(); for (let s = 1; s <= 80; s++) createGame(seeded(s)).deck.forEach(p => seen.add(p)); assert.equal(seen.size, 12);
 });
@@ -134,4 +134,26 @@ test('เรียกพลังติ่งแล้วอยู่ในก�
   const shot = x => judge({ me: { x, z: 1, vx: 0, vz: 0, stun: 0, pose: 0, posing: 0, cool: 0, dx: 0 }, rivals: [{ id: 'auntie', x, z: 2, half: 0.95, on: true }], c: 0, beam: 0, hazard: null, round: 0, palsOn: true }, [-1.35, 1.35], 'duo');
   const near = shot(-1.35); assert.deepEqual([near.penalty, near.by, near.total >= 2], [false, null, true]);
   assert.equal(shot(5.7).total, 0);
+});
+
+test('เลือกเมน: ต้องยืนฝั่งเมนคนนั้นถึงได้แต้มเต็ม ยืนข้างคนอื่นแค่ติดเฟรม', () => {
+  const shoot = (level, oshi, dx) => { const g = createGame(() => 0.9, 0, Infinity, level, false, oshi); g.rivals.forEach(r => { r.on = false; }); g.faint = null; g.left = 0.04; g.me.x = g.spot() + dx; g.me.z = 0.7; g.pose(); g.tick(0.05, still); return g.shots[0]; };
+  for (const [level, count] of [[1, 2], [2, 4], [3, 4]]) for (let oshi = 0; oshi < count; oshi++) {
+    const s = shoot(level, oshi, 0); assert.deepEqual([s.total, s.bonus, s.penalty], [4, true, false], `งาน ${level} เมน ${oshi}`);
+  }
+  // คู่เมน: ไปยืนฝั่งอีกคนไม่ได้โบนัส และยืนตรงกลางก็ไม่ได้
+  const at = oshi => { const g = createGame(() => 0.9, 0, Infinity, 1, false, oshi); return g.spot() - g.c; };
+  assert.ok(Math.sign(at(0)) !== Math.sign(at(1)));
+  const other = shoot(1, 0, -2 * at(0)); assert.deepEqual([other.bonus, other.total < 4], [false, true]); assert.equal(shoot(1, 0, -at(0)).bonus, false);
+});
+
+test('เมนคนเดียวจุดยืนคือกลางเฟรมเหมือนเดิม', () => {
+  const g = createGame(() => 0.9, 0, Infinity, 0); assert.equal(g.spot(), g.c);
+});
+
+test('ชื่อเมนที่แก้: ว่างใช้ชื่อเดิม ยาวเกินตัด และทุกงานมีเมนครบตามจำนวน', async () => {
+  const { cleanNames, DEFAULT_NAMES, NAME_MAX } = await import('../apps/main-shot/src/utils/names.ts'), { castIds } = await import('../apps/main-shot/src/data/gameData.ts');
+  const n = cleanNames({ duo: ['   ', 'ก'.repeat(40)], group: ' วงใหม่ ' });
+  assert.deepEqual([n.duo[0], n.duo[1].length, n.group, n.band], [DEFAULT_NAMES.duo[0], NAME_MAX, 'วงใหม่', DEFAULT_NAMES.band]);
+  assert.deepEqual([0, 1, 2, 3].map(l => castIds(l).length), [1, 2, 4, 4]);
 });

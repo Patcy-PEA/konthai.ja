@@ -7,7 +7,7 @@ import { IntroClip } from './components/IntroClip.tsx';
 import { ResultScreen } from './components/ResultScreen.tsx';
 import { StartScreen } from './components/StartScreen.tsx';
 import { StageScene } from './scene/stage.ts';
-import { LEVELS, OUTFITS, isAlive } from './data/gameData.ts';
+import { LEVELS, OUTFITS, castIds, isAlive } from './data/gameData.ts';
 import { load, pickOutfit, store, type Save } from './utils/save.ts';
 
 const HIGH_KEY = 'mainshot:high';
@@ -21,6 +21,8 @@ export function App() {
   useEffect(() => { scene?.wear(OUTFITS[save.wear]!.id); }, [scene, save.wear]);
   useEffect(() => { try { const s = new StageScene(host.current!); setScene(s); return () => s.dispose(); } catch { setFailed(true); } }, []);
 
+  const oshi = Math.min(save.oshi?.[save.level] ?? 0, castIds(save.level).length - 1);
+  const pickOshi = (i: number) => { const all = LEVELS.map((_, l) => save.oshi?.[l] ?? 0); all[save.level] = i; keep({ ...save, oshi: all }); };
   // key={round} สร้างหน้าจอเล่นใหม่ทั้งก้อนทุกตา ไม่มีสถานะตาเก่าค้าง
   const start = () => { unlockSound(); setScreen(s => ({ name: 'sprint', round: !('round' in s) ? 1 : s.round + 1, boost: 0 })); };
   // กดเข้างานจากหน้าแรก: คลิปเปิดก่อน จบหรือกดข้ามแล้วต่อเข้าฉากวิ่งทันที ส่วนปุ่ม ▶ คลิป ดูจบแล้วกลับหน้าแรก
@@ -33,12 +35,12 @@ export function App() {
       <div ref={host} className="absolute inset-0" aria-hidden="true" />
       {failed && <p className="absolute inset-x-6 top-1/2 text-center font-extrabold">เครื่องนี้เปิดภาพ 3D ไม่ได้ ลองเปิดด้วยเบราว์เซอร์อื่นหรืออัปเดตเบราว์เซอร์ก่อน</p>}
       {scene && screen.name === 'intro' && <IntroClip scene={scene} onDone={screen.play ? start : home} />}
-      {scene && screen.name === 'start' && <StartScreen onIntro={() => clip(false)} scene={scene} high={high} save={save} onPick={i => keep({ ...save, level: i })} onOutfit={i => keep(pickOutfit(save, i))} onPlay={() => clip(true)} onPractice={practise} />}
+      {scene && screen.name === 'start' && <StartScreen onOshi={pickOshi} onIntro={() => clip(false)} scene={scene} high={high} save={save} onPick={i => keep({ ...save, level: i })} onOutfit={i => keep(pickOutfit(save, i))} onPlay={() => clip(true)} onPractice={practise} />}
       {scene && screen.name === 'lesson' && <GameBoard key={screen.round} scene={scene} boost={0} level={0} practice onEnd={end} onPlay={start} onRestart={practise} onQuit={home} />}
       {scene && screen.name === 'sprint' && <IntroSprint key={screen.round} scene={scene} onRestart={start} onQuit={home} onDone={boost => setScreen(s => (s.name === 'sprint' ? { name: 'play', round: s.round, boost } : s))} />}
-      {scene && screen.name === 'play' && <GameBoard key={screen.round} scene={scene} boost={screen.boost} level={save.level} onEnd={end} onPlay={start} onRestart={start} onQuit={home} />}
-      {scene && screen.name === 'bonus' && <BonusClip key={screen.round} scene={scene} level={save.level} score={screen.result.score} onDone={framed => setScreen(s => (s.name === 'bonus' ? { ...s, name: 'result', framed } : s))} />}
-      {scene && screen.name === 'result' && <ResultScreen key={screen.round} scene={scene} result={screen.result} level={save.level} points={save.points} record={screen.record} framed={screen.framed} onPlay={start} onNext={() => { keep({ ...save, level: save.level + 1 }); start(); }} onHome={home} />}
+      {scene && screen.name === 'play' && <GameBoard key={screen.round} scene={scene} boost={screen.boost} level={save.level} oshi={oshi} onEnd={end} onPlay={start} onRestart={start} onQuit={home} />}
+      {scene && screen.name === 'bonus' && <BonusClip key={screen.round} scene={scene} level={save.level} oshi={oshi} score={screen.result.score} onDone={framed => setScreen(s => (s.name === 'bonus' ? { ...s, name: 'result', framed } : s))} />}
+      {scene && screen.name === 'result' && <ResultScreen key={screen.round} scene={scene} result={screen.result} level={save.level} oshi={oshi} points={save.points} record={screen.record} framed={screen.framed} onPlay={start} onNext={() => { keep({ ...save, level: save.level + 1 }); start(); }} onHome={home} />}
     </main>
   );
 }

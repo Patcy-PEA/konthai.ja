@@ -4,7 +4,7 @@ import { DUO_ROUNDS, GROUP_ROUNDS, MAX_SCORE, SEAL, SIGNED } from '../data/gameD
 
 export const CERT = { w: 1080, h: 1500 };
 const INK = '#17323b', VIOLET = '#5a2894', GOLD = '#c8921a', RED = '#d4141c';
-export interface CertInfo { name: string; title: string; line: string; stamp: string; score: number; record: boolean; duo: number; group: number; photo: CanvasImageSource; face: CanvasImageSource; caption: string }
+export interface CertInfo { name: string; title: string; line: string; stamp: string; score: number; record: boolean; duo: number; group: number; photo: CanvasImageSource; face: CanvasImageSource; caption: string; /** เมนที่เลือกของงานนั้น */ idol: string }
 
 export async function drawCertificate(o: CertInfo) {
   await Promise.all([document.fonts.load('800 80px Kanit', 'กA1'), document.fonts.load('500 40px Kanit', 'กA1')]);
@@ -15,7 +15,7 @@ export async function drawCertificate(o: CertInfo) {
   c.strokeStyle = '#ffc929'; c.lineWidth = 26; c.strokeRect(13, 13, W - 26, H - 26); c.strokeStyle = GOLD; c.lineWidth = 8; c.strokeRect(40, 40, W - 80, H - 80); c.lineWidth = 3; c.strokeRect(54, 54, W - 108, H - 108);
   mid('ใบประกาศเกียรติคุณสายติ่ง', 182, 800, 82, VIOLET); mid('ให้ไว้เพื่อแสดงว่า', 262, 500, 34);
   mid(o.name, 372, 800, 56, INK, 760); c.strokeStyle = GOLD; c.lineWidth = 4; c.setLineDash([4, 8]); c.beginPath(); c.moveTo(190, 394); c.lineTo(W - 190, 394); c.stroke(); c.setLineDash([]);
-  mid('ได้เบียดป้าจนได้ฉายา', 440, 500, 34); mid(o.title, 518, 800, 56, RED); mid(o.line, 574, 500, 36);
+  mid(`ได้เบียดป้าไปหา${o.idol} จนได้ฉายา`, 440, 500, 34); mid(o.title, 518, 800, 56, RED); mid(o.line, 574, 500, 36);
   // โพลารอยด์เอียงๆ กับหน้าเรา
   c.save(); c.translate(424, 822); c.rotate(-0.045); c.shadowColor = '#0004'; c.shadowBlur = 24; c.shadowOffsetY = 10; c.fillStyle = '#fff'; c.fillRect(-310, -218, 620, 446); c.shadowColor = 'transparent'; c.drawImage(o.photo, 0, 0, 640, 480, -284, -194, 568, 340); c.strokeStyle = '#17323b33'; c.lineWidth = 2; c.strokeRect(-310, -218, 620, 446);
   let z = 32, ls: string[]; do { f(800, z--); ls = wrap(c, o.caption, 560); } while (ls.length > 2 && z > 20); c.fillStyle = '#1546b0'; c.textAlign = 'center'; ls.forEach((l, i) => c.fillText(l, 0, (ls.length > 1 ? 178 : 196) + i * 36)); c.restore();

@@ -8,6 +8,7 @@ import type { CertInfo } from '../utils/certificate.ts';
 import { playMusic } from '../utils/music.ts';
 import { sfx } from '../utils/sound.ts';
 import { FrameWall } from './BonusClip.tsx';
+import { memberNames } from '../utils/names.ts';
 import { CertificateCard } from './CertificateCard.tsx';
 import { CopyIcon, HangerIcon, PhotosIcon, SaveIcon, ShareIcon } from './icons.tsx';
 import type { Result, Snap } from './GameBoard.tsx';
@@ -17,13 +18,13 @@ async function copy(text: string) {
   try { await navigator.clipboard.writeText(text); return true; } catch { const t = document.createElement('textarea'); t.value = text; t.style.position = 'fixed'; t.style.opacity = '0'; document.body.append(t); t.select(); const ok = document.execCommand('copy'); t.remove(); return ok; }
 }
 
-export function ResultScreen({ scene, result, level, points, record, framed, onPlay, onNext, onHome }: { scene: StageScene; result: Result; level: number; points: number; record: boolean; /** รูปคู่เมนจากคลิปโบนัส */ framed?: HTMLCanvasElement[]; onPlay: () => void; onNext: () => void; onHome: () => void }) {
+export function ResultScreen({ scene, result, level, oshi, points, record, framed, onPlay, onNext, onHome }: { scene: StageScene; result: Result; level: number; oshi: number; points: number; record: boolean; /** รูปคู่เมนจากคลิปโบนัส */ framed?: HTMLCanvasElement[]; onPlay: () => void; onNext: () => void; onHome: () => void }) {
   const { score, snaps } = result, [name, setName] = useState(() => localStorage.getItem(NAME_KEY) ?? ''), [note, setNote] = useState(''), blob = useRef<Blob | null>(null), [ready, setReady] = useState(false), [view, setView] = useState<number | null>(null), [wall, setWall] = useState(false), [thumbs] = useState(() => framed?.map(p => p.toDataURL('image/jpeg', 0.8)));
   const title = titleFor(score), shots = snaps.map(s => s.shot), duo = duoWins(shots), group = groupWins(shots);
   const alive = isAlive(level, shots.map(s => s.total)), lv = LEVELS[level]!, cleared = alive && score >= lv.min;
   // ถ่ายหน้าและสุ่มเลขที่ครั้งเดียวต่อตา แก้ชื่อแล้วไม่เปลี่ยน
   const [fixed] = useState(() => { const best = snaps[shots.indexOf(bestShot(shots))]; return { photo: best.photo, caption: best.line, face: scene.face(title.mood), line: title.lines[Math.floor(Math.random() * title.lines.length)] }; });
-  const shown = name.trim() || DEFAULT_NAME, info = useMemo<CertInfo>(() => ({ ...fixed, name: shown, title: title.name, stamp: title.stamp, score, record, duo, group }), [fixed, shown, title, score, record, duo, group]);
+  const shown = name.trim() || DEFAULT_NAME, info = useMemo<CertInfo>(() => ({ ...fixed, idol: memberNames(level)[oshi]!, name: shown, title: title.name, stamp: title.stamp, score, record, duo, group }), [fixed, shown, title, score, record, duo, group]);
   const got = useCallback((b: Blob) => { blob.current = b; setReady(true); }, []); 
   // ผ่านด่านได้เพลงแฮปปี้ หัวใจหมดได้เพลงเศร้า
   useEffect(() => { if (!cleared) sfx.lose(); else if (!framed) sfx.win(); void playMusic(cleared ? 'win' : 'sad', cleared ? 1 : 2); }, [cleared, framed]);
@@ -45,13 +46,13 @@ export function ResultScreen({ scene, result, level, points, record, framed, onP
           <button type="button" disabled={!ready} onClick={async () => tell(await saveCard(blob.current!, 'ใบประกาศสายติ่ง.png'))}><SaveIcon />เซฟใบ</button>
           <button type="button" onClick={async () => tell((await copy(SHARE(shown, title.name, score, duo, group, location.origin + location.pathname))) ? 'คัดลอกแล้ว' : 'คัดลอกไม่ได้')}><CopyIcon />ก๊อปผล</button>
         </div>
-        {framed && thumbs && <button type="button" className="closet framed" onClick={() => setWall(true)}><img src={thumbs[0]} alt="" /><span><b>รูปคู่เมนกรอบทอง</b><small>แตะดู แก้ข้อความ หรือแชร์</small></span></button>}
+        {framed && thumbs && <button type="button" className="closet framed" onClick={() => setWall(true)}><img src={thumbs[0]} alt="" /><span><b>รูปคู่{memberNames(level)[oshi]}ในกรอบ</b><small>แตะดู แก้ข้อความ หรือแชร์</small></span></button>}
         <p className="cert-note" role="status">{note}</p>
         <h2>ถ่ายได้ {snaps.length} รูป</h2>
         <ul className="shots">{snaps.map((s, i) => <Thumb key={i} snap={s} n={i + 1} onOpen={() => setView(i)} />)}</ul>
         <HubLink />
       </div>
-      {wall && framed && <FrameWall scene={scene} photos={framed} level={level} score={score} action="กลับ" onClose={() => setWall(false)} />}
+      {wall && framed && <FrameWall scene={scene} photos={framed} oshi={oshi} level={level} score={score} action="กลับ" onClose={() => setWall(false)} />}
       {view !== null && <Viewer snaps={snaps} at={view} go={setView} />}
     </div>
   );

@@ -362,3 +362,4 @@ footer:has(.deck) > button[aria-label^="พักเกม"] { font-size: max(1e
 /* จอเตี้ย: แผงหน้าแรกต้องไม่ทับชื่อเกมกับปุ่มกลับด่าน 1 */
 @media (max-height: 640px) and (orientation: portrait) { .how > p { display: none; } .how .how-more { min-height: 44px; } .modes { padding-top: 4px; } }
 @media (max-height: 520px) { .how > ol, .how > p { display: none; } }
+.modes button:disabled { background: #e6e1ea; color: #6b6275; cursor: default; }

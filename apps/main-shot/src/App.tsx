@@ -4,6 +4,7 @@ import { GameBoard, type Result } from './components/GameBoard.tsx';
 import { IntroSprint } from './components/IntroSprint.tsx';
 import { BonusClip } from './components/BonusClip.tsx';
 import { IntroClip } from './components/IntroClip.tsx';
+import { FinaleClip } from './components/FinaleClip.tsx';
 import { ResultScreen } from './components/ResultScreen.tsx';
 import { StartScreen } from './components/StartScreen.tsx';
 import { StageScene } from './scene/stage.ts';
@@ -11,7 +12,7 @@ import { LEVELS, OUTFITS, castIds, isAlive } from './data/gameData.ts';
 import { load, pickOutfit, store, type Save } from './utils/save.ts';
 
 const HIGH_KEY = 'mainshot:high';
-type Screen = { name: 'start' } | { name: 'intro'; play?: boolean } | { name: 'lesson'; round: number } | { name: 'sprint' | 'play'; round: number; boost: number } | { name: 'bonus' | 'result'; round: number; result: Result; record: boolean; framed?: HTMLCanvasElement[] };
+type Screen = { name: 'start' } | { name: 'intro'; play?: boolean } | { name: 'lesson'; round: number } | { name: 'finale' } | { name: 'sprint' | 'play'; round: number; boost: number } | { name: 'bonus' | 'result' | 'finale'; round: number; result: Result; record: boolean; framed?: HTMLCanvasElement[] };
 
 export function App() {
   const host = useRef<HTMLDivElement>(null), [scene, setScene] = useState<StageScene | null>(null), [failed, setFailed] = useState(false);
@@ -28,17 +29,18 @@ export function App() {
   // กดเข้างานจากหน้าแรก: คลิปเปิดก่อน จบหรือกดข้ามแล้วต่อเข้าฉากวิ่งทันที ส่วนปุ่ม ▶ คลิป ดูจบแล้วกลับหน้าแรก
   const clip = (play: boolean) => { unlockSound(); setScreen({ name: 'intro', play }); };
   const home = () => setScreen({ name: 'start' }), practise = () => { unlockSound(); setScreen(s => ({ name: 'lesson', round: !('round' in s) ? 1 : s.round + 1 })); };
-  const end = (result: Result) => { const passed = isAlive(save.level, result.snaps.map(s => s.shot.total)) && result.score >= LEVELS[save.level]!.min; keep({ ...save, points: save.points + result.score, cleared: passed ? Math.max(save.cleared, save.level + 1) : save.cleared }); const record = result.score > high; if (record) { localStorage.setItem(HIGH_KEY, String(result.score)); setHigh(result.score); } setScreen(s => ({ name: passed ? 'bonus' : 'result', round: !('round' in s) ? 1 : s.round, result, record })); };
+  const end = (result: Result) => { const passed = isAlive(save.level, result.snaps.map(s => s.shot.total)) && result.score >= LEVELS[save.level]!.min; keep({ ...save, points: save.points + result.score, cleared: passed ? Math.max(save.cleared, save.level + 1) : save.cleared }); const record = result.score > high; if (record) { localStorage.setItem(HIGH_KEY, String(result.score)); setHigh(result.score); } setScreen(s => ({ name: passed ? (save.level === LEVELS.length - 1 ? 'finale' : 'bonus') : 'result', round: !('round' in s) ? 1 : s.round, result, record })); };
 
   return (
     <main className="fixed inset-0 overflow-hidden text-ink">
       <div ref={host} className="absolute inset-0" aria-hidden="true" />
       {failed && <p className="absolute inset-x-6 top-1/2 text-center font-extrabold">เครื่องนี้เปิดภาพ 3D ไม่ได้ ลองเปิดด้วยเบราว์เซอร์อื่นหรืออัปเดตเบราว์เซอร์ก่อน</p>}
       {scene && screen.name === 'intro' && <IntroClip scene={scene} onDone={screen.play ? start : home} />}
-      {scene && screen.name === 'start' && <StartScreen onOshi={pickOshi} onIntro={() => clip(false)} scene={scene} high={high} save={save} onPick={i => keep({ ...save, level: i })} onOutfit={i => keep(pickOutfit(save, i))} onPlay={() => clip(true)} onPractice={practise} />}
+      {scene && screen.name === 'start' && <StartScreen onOshi={pickOshi} onIntro={() => clip(false)} onFinale={save.cleared >= LEVELS.length ? () => { unlockSound(); setScreen({ name: 'finale' }); } : undefined} scene={scene} high={high} save={save} onPick={i => keep({ ...save, level: i })} onOutfit={i => keep(pickOutfit(save, i))} onPlay={() => clip(true)} onPractice={practise} />}
       {scene && screen.name === 'lesson' && <GameBoard key={screen.round} scene={scene} boost={0} level={0} practice onEnd={end} onPlay={start} onRestart={practise} onQuit={home} />}
       {scene && screen.name === 'sprint' && <IntroSprint key={screen.round} scene={scene} onRestart={start} onQuit={home} onDone={boost => setScreen(s => (s.name === 'sprint' ? { name: 'play', round: s.round, boost } : s))} />}
       {scene && screen.name === 'play' && <GameBoard key={screen.round} scene={scene} boost={screen.boost} level={save.level} oshi={oshi} onEnd={end} onPlay={start} onRestart={start} onQuit={home} />}
+      {scene && screen.name === 'finale' && <FinaleClip scene={scene} oshi={Math.min(save.oshi?.[LEVELS.length - 1] ?? 0, castIds(LEVELS.length - 1).length - 1)} onDone={() => setScreen(s => ('result' in s ? { ...s, name: 'bonus' } : { name: 'start' }))} />}
       {scene && screen.name === 'bonus' && <BonusClip key={screen.round} scene={scene} level={save.level} oshi={oshi} score={screen.result.score} onDone={framed => setScreen(s => (s.name === 'bonus' ? { ...s, name: 'result', framed } : s))} />}
       {scene && screen.name === 'result' && <ResultScreen key={screen.round} scene={scene} result={screen.result} level={save.level} oshi={oshi} points={save.points} record={screen.record} framed={screen.framed} onPlay={start} onNext={() => { keep({ ...save, level: save.level + 1 }); start(); }} onHome={home} />}
     </main>

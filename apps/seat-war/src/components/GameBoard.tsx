@@ -255,8 +255,9 @@ export function GameBoard({ scene, high, level, story, onEnd, onRestart, onQuit,
           <div className={`grid w-[78px] place-content-center rounded-xl border-4 border-ink text-center leading-none bg-gold`}><b className="text-2xl font-extrabold tabular-nums">{clockAt(told.clock, hud.time)}</b><small className="text-[13px]">เวลา</small></div>
           <MuteButton className="say say-sound grid w-12 place-content-center justify-items-center rounded-xl border-4 border-ink bg-paper" />
         </div>
-        <div hidden={lesson} className={`relative mt-2 flex min-h-11 justify-end [@media(max-height:520px)]:absolute [@media(max-height:520px)]:top-[106px] [@media(max-height:520px)]:left-2 [@media(max-height:520px)]:mt-0`}>
-          <button type="button" aria-label={peeksLeft ? `ดูตั๋ว ได้อีก ${peeksLeft} ครั้ง` : 'ดูตั๋วครบแล้ว'} disabled={!peeksLeft} onClick={lookTicket} className="flex h-11 items-center gap-1.5 rounded-xl border-4 border-ink bg-gold px-2 font-extrabold disabled:bg-[#cbc4d8] disabled:text-[#6b6480]">
+        <div className={`relative mt-2 flex min-h-11 justify-end gap-2 [@media(max-height:520px)]:absolute [@media(max-height:520px)]:top-[106px] [@media(max-height:520px)]:left-2 [@media(max-height:520px)]:mt-0`}>
+          <button type="button" aria-label="พักเกม หรือออกจากเกม" onClick={pause} className="grid size-11 shrink-0 place-content-center rounded-xl border-4 border-ink bg-paper"><svg viewBox="0 0 24 24" className="size-5 fill-current" aria-hidden="true"><path d="M6 4h4.500v16H6zM13.500 4H18v16h-4.500z" /></svg></button>
+          <button type="button" hidden={lesson} aria-label={peeksLeft ? `ดูตั๋ว ได้อีก ${peeksLeft} ครั้ง` : 'ดูตั๋วครบแล้ว'} disabled={!peeksLeft} onClick={lookTicket} className="flex h-11 items-center gap-1.5 rounded-xl border-4 border-ink bg-gold px-2 font-extrabold disabled:bg-[#cbc4d8] disabled:text-[#6b6480]">
             <TicketIcon />
             <span>{peeksLeft ? `ดูตั๋ว ${peeksLeft}` : 'ดูครบแล้ว'}</span>
           </button>
@@ -264,7 +265,6 @@ export function GameBoard({ scene, high, level, story, onEnd, onRestart, onQuit,
       </header>
 
       <footer hidden={!started} data-inset="bottom" className="absolute inset-x-0 bottom-0 z-20 text-center">
-        <button type="button" aria-label="พักเกม หรือออกจากเกม" onClick={pause} className="absolute bottom-[max(8px,env(safe-area-inset-bottom))] left-2 z-10 flex h-11 items-center gap-1 rounded-xl border-3 border-ink bg-paper px-2.5 font-extrabold"><svg viewBox="0 0 24 24" className="size-4 fill-current" aria-hidden="true"><path d="M6 4h4.500v16H6zM13.500 4H18v16h-4.500z" /></svg>พัก</button>
         <Controls seated={hud.seated} asleep={hud.asleep} offer={hud.offer} blocked={hud.blocked} busy={hud.busy} visitor={!!hud.bubble} doors={hud.doors} prank={hud.prank} help={hud.help} helpLeft={hud.helpLeft} goHelp={() => game.goHelp()} warn={() => game.warn()} dash={() => game.dash()} yieldSeat={() => game.yieldSeat()} getOff={() => game.getOff()} sleepDown={sleepDown} sleepUp={sleepUp} sleepToggle={sleepToggle} />
       </footer>
       {hud.event === 'brake' && !paused && !ending && <PoleGrab left={hud.eventLeft} teach={hud.teach} hold={on => game.hold(on)} />}

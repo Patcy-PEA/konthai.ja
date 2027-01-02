@@ -42,7 +42,7 @@ html, body, #root { height: 100%; overflow: hidden; overscroll-behavior: none; u
 }
 
 /* แผงปุ่ม: ลายคาดเดียวกับตัวรถ ปุ่มหนาแบบตู้เกม */
-.deck { position: relative; max-width: 700px; margin: auto; padding: 22px 12px max(60px, calc(env(safe-area-inset-bottom) + 52px)); border: 4px solid var(--color-ink); border-bottom: 0; border-radius: 26px 26px 0 0; background: linear-gradient(var(--color-violet) 0 8px, var(--color-gold) 8px 12px, #e6e0ef 12px); }
+.deck { position: relative; max-width: 700px; margin: auto; padding: 22px 12px max(14px, calc(env(safe-area-inset-bottom) + 8px)); border: 4px solid var(--color-ink); border-bottom: 0; border-radius: 26px 26px 0 0; background: linear-gradient(var(--color-violet) 0 8px, var(--color-gold) 8px 12px, #e6e0ef 12px); }
 .keys { display: flex; gap: 10px; }
 .key { --face: #fff; --lip: #ddd; position: relative; flex: 1 1 0; min-width: 0; min-height: 116px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; padding: 6px 4px 14px; border: 4px solid var(--color-ink); border-radius: 22px; background: var(--face); color: var(--color-ink); line-height: 1.15; touch-action: none; box-shadow: inset 0 4px 0 #ffffff70, inset 0 -9px 0 var(--lip), 0 5px 0 var(--color-ink); transition: transform 0.06s, background-color 0.12s; }
 .key[hidden] { display: none; }
@@ -250,8 +250,6 @@ html, body, #root { height: 100%; overflow: hidden; overscroll-behavior: none; u
 .key.key-off.key-say b { font-size: 1.15rem; font-weight: 800; white-space: nowrap; }
 .key.key-off.key-say svg { width: 30px; height: 30px; }
 .key.key-off.key-say[data-hot="true"]::after { border-radius: 30px; }
-/* จอแนวนอน: ปุ่มพักอยู่ชิดแผงปุ่ม วางคำไว้ใต้รูปจะได้ไม่กว้างจนทับปุ่มพุ่งนั่ง */
-@media (max-height: 520px) and (orientation: landscape) { footer:has(.deck) > button[aria-label^="พักเกม"] { flex-direction: column; justify-content: center; gap: 0; width: 44px; padding: 0; font-size: 0.7rem; line-height: 1; } }
 /* มือถือ: ย่อปุ่มเสริมให้พอดีจอ (ยังสูงเกิน 44px กดง่าย) */
 @media (max-width: 479px), (max-height: 520px) {
   .key.key-off.key-say { height: 50px; gap: 4px; padding: 0 14px 4px 10px; border-radius: 25px; }
@@ -269,16 +267,14 @@ html, body, #root { height: 100%; overflow: hidden; overscroll-behavior: none; u
 @media (max-width: 479px) and (orientation: portrait) { .deck .key:not(.key-exit) b { font-size: min(1.25rem, 5.2vw); white-space: nowrap; } .deck .key:not(.key-exit) small { font-size: min(0.85rem, 3.5vw); } }
 /* ตัวหนังสือเล็กสุด 12px ปุ่มเตี้ยสุด 44px */
 .say::after { font-size: 0.75rem; }
-footer:has(.deck) > button[aria-label^="พักเกม"] { font-size: max(1em, 0.75rem); }
 .peek > button { min-height: 44px; }
 @media (max-height: 520px) and (orientation: landscape) {
-  footer:has(.deck) > button[aria-label^="พักเกม"] { font-size: 0.75rem; }
   .ticket header p:first-child { font-size: 0.9rem; }
   .ticket ol b { font-size: 0.9rem; }
 }
 /* มือถือแนวตั้ง: ย่อแผงปุ่มและปุ่มลอยลง ให้เห็นคนในรถมากขึ้น */
 @media (max-width: 479px) and (orientation: portrait) {
-  .deck { padding: 16px 10px max(54px, calc(env(safe-area-inset-bottom) + 50px)); }
+  .deck { padding: 16px 10px max(12px, calc(env(safe-area-inset-bottom) + 8px)); }
   .deck .key:not(.key-exit) { min-height: 88px; padding: 4px 3px 10px; gap: 0; }
   .deck .key:not(.key-exit) b { font-size: min(1.1rem, 4.8vw); }
   .deck .key:not(.key-exit) small { font-size: 0.75rem; }
@@ -300,7 +296,6 @@ footer:has(.deck) > button[aria-label^="พักเกม"] { font-size: max(1e
   .deck { max-width: 900px; padding-inline: 20px; }
   .deck .key:not(.key-exit) { min-height: 116px; }
   .deck .key:not(.key-exit) .glyph { zoom: 1.25; }
-  footer:has(.deck) > button[aria-label^="พักเกม"] { height: 60px; width: auto; padding-inline: 18px; font-size: 1.25rem; }
   button[aria-label^="ดูตั๋ว"] { min-height: 56px; font-size: 1.2rem; }
   .deck .key:not(.key-exit) b { font-size: 1.8rem; }
   .deck .key:not(.key-exit) small { font-size: 1.1rem; }
@@ -312,8 +307,6 @@ footer:has(.deck) > button[aria-label^="พักเกม"] { font-size: max(1e
   .float-mute.right.album-icon.say { right: 88px; }
 }
 @media (max-width: 479px) and (orientation: portrait) { .deck .key:not(.key-exit) { min-height: 68px; padding: 2px 3px 6px; line-height: 1.2; } .deck .key:not(.key-exit) .glyph { zoom: 0.52; } }
-/* แท็บเล็ต: เว้นที่ใต้แผงให้ปุ่มพักที่ใหญ่ขึ้น */
-@media (min-width: 640px) and (min-height: 600px) and (pointer: coarse) { .deck { padding-bottom: max(80px, calc(env(safe-area-inset-bottom) + 72px)); } }
 /* ป้ายอีเว้น: การ์ดเล็กกลางจอ เห็นรถข้างหลัง ไม่ตะโกน (เกมหยุดรออยู่แล้ว ไม่ต้องเร่งด้วยขนาด) */
 .event-ask { background: #241a2e66; }
 .event-ask .help-box { justify-items: center; gap: 6px; width: min(80vw, 290px); padding: 10px 14px 12px; border-width: 3px; border-radius: 18px; box-shadow: 0 4px 0 var(--color-ink); text-align: center; animation: var(--animate-stamp); }

@@ -248,7 +248,7 @@ export function GameBoard({ scene, practice = false, mode = 0, taught = false, o
       <section data-inset="bottom" className="pork-deck" aria-label="โต๊ะทำงาน">
         <div className="deck-row">
           <div className="rest" aria-label="ถาดสแตนเลสพักของสุก">
-            {Array.from({ length: TRAY }, (_, i) => { const s = hud.tray[i]; return s ? <button key={i} type="button" data-done={s.heat} aria-label={`${s.kind === 'fat' && !plain ? 'หมูมัน' : 'หมู'} ${s.heat === 'raw' ? 'ดิบ แตะเพื่อย่างต่อ' : 'สุก แตะเพื่อใส่ออเดอร์ที่เลือก'}`} {...act(() => run(() => game.recheck(i)))}><Skewer kind={s.kind} heat={s.heat} />{s.heat === 'raw' && <small>ย่างต่อ</small>}</button> : <span key={i} aria-hidden="true" />; })}
+            {Array.from({ length: TRAY }, (_, i) => { const s = hud.tray[i]; return s ? <button key={i} type="button" data-done={s.heat} data-kind={plain ? undefined : s.kind} aria-label={`${s.kind === 'fat' && !plain ? 'หมูมัน' : 'หมู'} ${s.heat === 'raw' ? 'ดิบ แตะเพื่อย่างต่อ' : 'สุก แตะเพื่อใส่ออเดอร์ที่เลือก'}`} {...act(() => run(() => game.recheck(i)))}><Skewer kind={s.kind} heat={s.heat} />{s.heat === 'raw' ? <small>ย่างต่อ</small> : !plain && <small className="kind">{s.kind === 'fat' ? 'มัน' : 'เนื้อ'}</small>}</button> : <span key={i} aria-hidden="true" />; })}
             {!hud.tray.length && <p>ถาดพักของสุก</p>}
           </div>
           <button type="button" className="do-bin" data-hot={burnt} {...act(() => run(() => game.bin()))}><BinIcon /><b>ทิ้ง</b><kbd>X</kbd></button>

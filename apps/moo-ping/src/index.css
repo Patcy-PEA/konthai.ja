@@ -169,3 +169,10 @@
 @media (max-height: 520px) { .brief { padding: 8px; gap: 6px; } .brief h2 { font-size: 1.2rem; } .brief:not(.rules) ol { grid-template-columns: repeat(3, 1fr); width: min(100%, 720px); gap: 10px; } .brief:not(.rules) ol li { grid-template-columns: 36px 1fr; } .brief:not(.rules) ol li[data-on="true"] + li[data-on="true"]::after { content: none; } .brief-go { font-size: 1.2rem; } }
 @media (max-width: 340px) { .fuse small { font-size: 0.68rem; letter-spacing: -0.02em; } .fuse { padding-inline: 2px; } }
 @media (max-height: 520px) { .whack { justify-content: flex-start; gap: 3px; padding-block: 6px; } .whack h2 { font-size: 1.15rem; } .whack-how, .whack-score { font-size: 0.85rem; line-height: 1.3; } .whack-grid { gap: 6px; width: min(100%, 44dvh); } .whack-end { grid-auto-flow: column; align-items: center; } .whack-end .chunk-btn { min-height: 44px; font-size: 1rem; } }
+/* ถาดพัก: แยกหมูมันกับไม่มันด้วยสีพื้นและป้าย ชุดเดียวกับป้ายออเดอร์ */
+.rest button[data-kind] { overflow: hidden; border: 2px solid var(--color-ink); border-radius: 8px; } .rest button[data-kind="fat"] { background: #ffe9a8; } .rest button[data-kind="lean"] { background: #ffc4bd; }
+.rest button small.kind { position: absolute; left: 0; right: 0; bottom: 0; background: #fffc; color: var(--color-ink); font-size: 0.75rem; font-weight: 800; line-height: 1.25; text-align: center; }
+.rest button[data-kind] { padding: 0 0 12px; } .rest button[data-kind] :is(img, svg) { width: 100%; height: 100%; min-height: 0; object-fit: contain; }
+/* น้ำหมูปิ้งนองก้นถาดนิดนึง: แอ่งน้ำสีคาราเมลมีเงา วางทับลายตะแกรง ไม่บังการกด */
+.rest::after { content: ""; position: absolute; inset: auto 4px 3px; height: 34%; border-radius: 40% 55% 10px 10px / 70% 90% 10px 10px; pointer-events: none; background: radial-gradient(ellipse 18px 3px at 18% 45%, #fff9 0 60%, #0000 100%), radial-gradient(ellipse 26px 3px at 72% 62%, #fff7 0 60%, #0000 100%), radial-gradient(ellipse at 30% 100%, #8a3d08d0, #0000 62%), radial-gradient(ellipse at 74% 100%, #a8500ec0, #0000 58%), linear-gradient(#b8621400, #b8621470); }
+.rest button { z-index: 1; }

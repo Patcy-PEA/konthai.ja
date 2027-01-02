@@ -23,7 +23,7 @@ export function StartScreen({ scene, high, long, pick, reached, onPick, onPlay, 
         <p aria-live="polite">{pick === 'endless' ? `เล่นไปเรื่อยๆ ยิ่งนานยิ่งเดือด${long ? ` · ดีสุด ${long} บาท` : ''}` : `ด่าน ${pick + 1}/${STAGES.length} ${STAGES[pick]!.name} · เป้า ${STAGES[pick]!.goal} บาท`}</p>
         <div className="stages" role="group" aria-label="เลือกด่าน">
           {STAGES.map((lv, i) => <button key={lv.name} type="button" disabled={i > reached} aria-pressed={pick === i} aria-label={`ด่าน ${i + 1} ${lv.name}${i > reached ? ' ยังไม่ปลดล็อก' : ''}`} onClick={() => onPick(i)}>{i > reached ? '🔒' : i + 1}</button>)}
-          <button type="button" className="endless" aria-pressed={pick === 'endless'} onClick={() => onPick('endless')}>∞ เรื่อยๆ</button>
+          <button type="button" className="endless" aria-pressed={pick === 'endless'} aria-label="เล่นไปเรื่อยๆ" onClick={() => onPick('endless')}>∞</button>
         </div>
         <div><button type="button" onClick={onPractice}>ฝึกเล่น</button><button type="button" onClick={onClip}>ดูคลิป</button><button type="button" onClick={() => setRules(true)} aria-label="วิธีเล่น">กติกา ?</button></div>
       </section>

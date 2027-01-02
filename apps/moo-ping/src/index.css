@@ -145,6 +145,6 @@
 .hud-icon { width: 44px; } @media (max-width: 379px) { .hud-icon { width: 40px; } .sides { height: 44px; } }
 @media (min-width: 600px) and (max-height: 520px) { .sides button { gap: 2px; padding-inline: 2px; font-size: 0.82rem; white-space: nowrap; } }
 /* แถบเลือกด่านหน้าแรก กับโหมดเล่นไปเรื่อยๆ */
-.start-acts .stages { gap: 5px; } .start-acts .stages button { flex: 1; min-width: 0; padding: 0; font-size: 1.15rem; } .start-acts .stages button.endless { flex: 2.2; font-size: 1rem; }
+.start-acts .stages { gap: 5px; } .start-acts .stages button { flex: 1; min-width: 0; padding: 0; font-size: 1.15rem; } .start-acts .stages button.endless { color: var(--color-ink); font-size: 1.8rem; line-height: 1; }
 .start-acts .stages button[aria-pressed="true"] { background: var(--color-gold); box-shadow: 0 0 0 3px var(--color-red), 0 3px 0 var(--color-ink); } .start-acts .stages button:disabled { background: #c9ced1; font-size: 0.9rem; }
 @media (max-height: 520px) { .start-acts { bottom: 92px; gap: 6px; } }

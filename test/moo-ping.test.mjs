@@ -292,7 +292,7 @@ test('ป้ายออเดอร์ไม่บังกัน: ดันอ
 });
 
 // ---------- ด่านแรกยากขึ้น เลือกด่านได้ และโหมดเล่นไปเรื่อยๆ ----------
-test('ด่านแรกปิ้งนานกว่าเดิมและเป้าสูงขึ้น', () => { assert.ok(COOK.plain.raw >= 5, `ดิบ ${COOK.plain.raw}`); assert.ok(STAGES[0].goal >= 60, `เป้า ${STAGES[0].goal}`); });
+test('ด่านแรก: ปิ้ง 4.5 วิ ลูกค้าสามคน เป้าสูงกว่าเดิม', () => { assert.equal(COOK.plain.raw, 4.5); assert.equal(open(0).cards.length, 3); assert.ok(STAGES[0].goal >= 70, `เป้า ${STAGES[0].goal}`); });
 test('เริ่มจากด่านกลางทางแล้วผ่านถึงด่านสุดท้ายนับว่าผ่าน', () => {
   const g = open(3); g.stats.score += 999; g.left = 0.01; run(g, 0.05); assert.equal(g.phase, 'clear'); g.next(); run(g, BANNER + 0.05); g.stats.score += 70; g.left = 0.01; run(g, 0.05); assert.ok(g.phase === 'done' && g.passed());
 });

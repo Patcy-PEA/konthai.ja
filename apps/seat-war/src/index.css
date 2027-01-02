@@ -403,3 +403,4 @@ footer:has(.deck) > button[aria-label^="พักเกม"] { font-size: max(1e
   .ticket { zoom: 1.3; }
   .ticket ~ button[data-inset] { width: 460px; font-size: 1.9rem; }
 }
+.ride-guide button { position: sticky; bottom: 0; flex: none; box-shadow: 0 0 0 4px var(--color-paper); }

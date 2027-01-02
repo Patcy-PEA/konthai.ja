@@ -11,7 +11,10 @@ export const HOW_TO: { icon: 'door' | 'seat' | 'heart' | 'exit'; what: string; w
 export const KARMA_NOTE = 'ไม่ลุก Karma ลด หมดเมื่อไรโดนไล่ลง';
 
 /** ด่าน: ทุกอย่างไวขึ้นด่านละ 4% */
-export const destFor = (level: number) => (level >= LONG_LEVEL ? RIDE_STATIONS + 3 : RIDE_STATIONS);
+/** ปลายทางสุ่มทุกรอบ (r = 0..1) จะได้ต้องจำจริง ค่ากลางคือ RIDE_STATIONS หรือบวกอีก 2 ในด่านยาว */
+export const destFor = (level: number, r = 0.5) => (level >= LONG_LEVEL ? RIDE_STATIONS + 2 : RIDE_STATIONS) - 1 + Math.floor(r * 3);
+/** ด่าน 2 ขึ้นไปและ ∞: โอกาสเจอเบาะของจองเพิ่มจากค่าของสถานี */
+export const DECOY_EXTRA = 0.15;
 /** ด่านละกี่สถานี ตั้งแต่ด่าน LONG_LEVEL นั่งยาวถึงสุดสาย */
 export const RIDE_STATIONS = 6, LONG_LEVEL = 4;
 export const hurryFor = (level: number) => 1 - (level - 1) * 0.04;
@@ -59,9 +62,10 @@ export type LessonKey = keyof typeof LESSON;
 export const RIDE_GUIDE: [string, string, string][] = [
   ['❤️', 'หัวใจบนหัวคน', 'แดง = กด “ลุกให้” ส่วนม่วงคือหลอก ไม่ต้องลุก'],
   ['👋', 'คนบังเบาะ', 'กด “หลบหน่อย” ก่อน แล้วค่อยพุ่งนั่ง'],
+  ['😴', 'เนียนหลับ', 'หลับรอดคนที่ยืนรอได้ +100 ถ้าโดนจับได้หักหนัก'],
   ['🚨', 'รถจะเบรก', 'ยืนอยู่ให้แตะเสาที่เลื่อนไปมาให้ทัน ไม่งั้นหกล้ม นั่งอยู่ไม่โดน'],
   ['🛍️', 'ป้าฝากถือถุง', 'รับได้แต้ม แต่เบาะจะโดนแย่งไวขึ้นพักหนึ่ง'],
-  ['📱', 'แม่โทรมา', 'รับได้แต้ม แต่พุ่งนั่งไม่ได้ 3 วิ'],
+  ['📱', 'แม่โทรมา', 'รับได้แต้ม แต่พุ่งนั่งไม่ได้ 5 วิ'],
   ['👟', 'เด็กเตะเบาะ', 'ลุกหนีได้แต้ม ทนนั่งโดนหัก'],
   ['🆕', 'ด่านหลังๆ มีเพิ่ม', 'หลับพิงไหล่ · ของหล่น · กั้นประตู สอนตอนเจอครั้งแรก'],
   ['🚪', 'ถึงปลายทาง', 'จำป้ายให้ได้ แล้วกด “ลงสถานี”'],
@@ -134,6 +138,7 @@ export const POINTS = {
   calm: { score: 25, karma: 5 },
   tired: { score: -40, karma: 0 },
   dodge: { score: 60, karma: 0 },
+  sleptThrough: { score: 100, karma: 0 },
   coldSeat: { score: -260, karma: -5 },
   exit: { score: 500, karma: 0 },
   /** อีเว้นระหว่างทาง */
@@ -167,7 +172,7 @@ export const PEEKS = 1, PEEK_COMBO = 3;
 /** เหตุผลสั้นๆ ที่เด้งคู่กับแต้ม และใช้ในตารางแต้มบนตั๋ว */
 export const REASONS: Record<keyof typeof POINTS, string> = {
   tea: 'เช็ดน้ำหก', noTea: 'น้ำเลอะตู้', call: 'แจ้งพนักงาน', noCall: 'ไม่แจ้งเหตุ',
-  warn: 'เตือนตัวป่วน', noWarn: 'ปล่อยให้ป่วน', rush: 'รักษาคิวไว้ได้', seat: 'พุ่งนั่ง', fastSeat: 'พุ่งไวใน 0.8 วิ', sitting: 'นั่งต่อทุกวิ', yield: 'ลุกให้', exit: 'ลงถูกสถานี', dodge: 'หลับใส่ถูกคน', calm: 'ยืนชิล',
+  warn: 'เตือนตัวป่วน', sleptThrough: 'หลับรอด', noWarn: 'ปล่อยให้ป่วน', rush: 'รักษาคิวไว้ได้', seat: 'พุ่งนั่ง', fastSeat: 'พุ่งไวใน 0.8 วิ', sitting: 'นั่งต่อทุกวิ', yield: 'ลุกให้', exit: 'ลงถูกสถานี', dodge: 'หลับใส่ถูกคน', calm: 'ยืนชิล',
   gripped: 'จับราวทัน', fell: 'หกล้ม!', leanOk: 'ดันหัวเนียนๆ', overshoot: 'เลยป้าย', wrongStop: 'ลงผิดป้าย', leanWoke: 'ปลุกเขาตื่น', returned: 'เก็บของคืน', doorHeld: 'กั้นประตู', carry: 'ช่วยถือของ', callYes: 'รับสายแม่', callNo: 'ไม่รับสายแม่', kidStay: 'ทนเด็กเตะ', kidUp: 'หลบเด็ก',
   noYield: 'ไม่ลุกให้', redSeat: 'ไม่ลุกเบาะแดง', caught: 'หลับโป๊ะ', fakeYield: 'ลุกผิดคน', decoySeat: 'เบาะมีของจอง', tired: 'ยืนจนเมื่อย', coldSeat: 'ลุกเร็วไป',
 };
@@ -200,6 +205,7 @@ export const LINES = {
   tired: ['เข่าสั่นแล้ว', 'กูจะเดรส', '🥵'],
   coldSeat: ['ลุกแล้วเหรอ?'],
   dodge: ['หลับถูกคน 😴', 'เนียน!'],
+  sleptThrough: ['เนียนมาก 😴', 'หลับรอด 😴'],
   tea: ['ขอบคุณมากค่ะ 🥹', 'วิ้งเลย ✨'],
   noTea: ['เหนียวทั้งตู้เลย', 'รองเท้าติดพื้น! 👟'],
   call: ['พนักงานมาแล้ว! 👮', 'โทรไวมาก 👍', 'ความกล้ากูทั้งชีวิต'],
@@ -210,7 +216,6 @@ export const LINES = {
   excused: ['หลบหน่อยครับ 🙏', 'ขอดูนิดนึงนะ'],
   standUp: ['เข้มแข็งมาก 💪', 'ขออนุญาตมาดเด้อ'],
   needSeat: ['ต้องได้นั่งก่อน'],
-  sleptThrough: ['เนียนมาก 😴'],
   brake: ['เบรกหัวทิ่ม! 😵', 'โอ๊ยตกใจหมด มากอดเค้าเลย', 'เช็คเกลียว', 'ไหลทั้งแถว!'],
   overslept: ['หลับจริงเฉย 😴'],
   nearMiss: ['เฉียด! 😱', 'แค่สวนราง'],

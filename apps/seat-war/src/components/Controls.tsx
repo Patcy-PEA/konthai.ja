@@ -42,7 +42,7 @@ export function Controls({ seated, asleep, offer, blocked, busy, visitor, doors,
         <button type="button" {...act(yieldSeat)} aria-disabled={!seated} data-hot={seated && visitor} className="key key-yield">
           <i className="glyph"><SignGlyph help /></i><span><b>ลุกให้</b><small>เจอหัวใจแดง</small></span><kbd>S</kbd>
         </button>
-        <button type="button" aria-disabled={!seated} aria-pressed={asleep} data-down={asleep} data-hot={seated && visitor && !asleep} className="key key-sleep"
+        <button type="button" aria-disabled={!seated} aria-pressed={asleep} data-down={asleep} className="key key-sleep"
           onPointerDown={e => { e.preventDefault(); e.currentTarget.setPointerCapture(e.pointerId); sleepDown(); }} onPointerUp={sleepUp} onPointerCancel={sleepUp} onClick={e => { if (e.detail === 0) sleepToggle(); }} onContextMenu={e => e.preventDefault()}>
           <i className="glyph"><SignGlyph help={false} /></i><span><b>{asleep ? 'คร่อก…' : 'เนียนหลับ'}</b><small>{asleep ? 'แตะเพื่อตื่น' : 'ก่อนมีคนมา'}</small></span><kbd>D</kbd>
         </button>

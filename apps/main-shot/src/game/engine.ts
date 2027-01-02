@@ -5,6 +5,8 @@ import { ROUNDS, SHOO_PER_ULT, ULT_MAX, THANK_REACH, PASS_MIN, LEVELS, FRIEND_US
 export const LENS = 12, FIELD = { x: 5.7, z: 5.4 }, HALF: Record<Mode, number> = { duo: 2.7, group: 4.3 };
 export const STAR_AT: Record<Mode, number[]> = { duo: [-1.35, 1.35], group: [-3.2, -1.35, 1.35, 3.2] };
 export const SPECIAL_USES = 1, SPECIAL_TIME = 2.2, PUSH_CD = 1, PUSH_REACH = 1.9, POSE_TIME = 1.2, BEAM = 1.25, NEAR = 0.75, CENTER = 0.45;
+/** มีเมนหลายคน: จุดยืนห่างจากเมนที่เลือกเข้ามาทางกลางเฟรมเท่านี้ */
+const OSHI_GAP = 0.6;
 const CHAIR = 0.25, SIDES = [-2.4, 0, 2.4], SPEED = 5.2, ME_R = 0.42;
 
 export type RivalId = 'auntie' | 'auntie2' | 'auntie3' | 'lens' | 'bomb' | 'staff';
@@ -25,6 +27,7 @@ export interface Game {
   mode(): Mode; stars(): number[]; score(): number; /** แต้มขอบคุณ staff */ bonus: number; thanked: boolean; canThank(): boolean; thank(): void; faint: Faint | null; canHelp(): boolean; help(): void; /** เรียกเพื่อนได้อีกกี่ครั้ง และกำลังมาอยู่ไหม */ pals: number; palsOn: boolean; friends(): void; /** พลาดได้อีกกี่รูป */ hearts: number;
   /** ท่าที่ปุ่มโพสวนในรอบนี้ ท่าที่ทำอยู่ และท่าถัดไป (เลขใน POSE_NAMES) */ deck: number[]; poseNow(): number; poseNext(): number;
   /** ขั้นของรอบฝึกเล่น null = เล่นจริง */ lesson: LessonStep | null;
+  /** เมนที่เลือก (ลำดับซ้ายไปขวา) และจุดยืนคู่เมนคนนั้นตอนนี้ */ readonly oshi: number; spot(): number;
   push(): void; pose(): void; special(): void; tick(dt: number, dir: { x: number; z: number }): void; drain(): GameEvent[];
 }
 
@@ -37,7 +40,9 @@ export function coverOf(p: { x: number; z: number }, b: { x: number; z: number; 
   return clamp((b.half + ME_R - Math.abs(onPhoto(p, c) - onPhoto(b, c))) / (ME_R * 2), 0, 1);
 }
 
-export function judge(g: Pick<Game, 'me' | 'rivals' | 'c' | 'beam' | 'hazard' | 'round'> & { palsOn?: boolean }, stars: number[], mode: Mode): Shot {
+export function judge(g: Pick<Game, 'me' | 'rivals' | 'c' | 'beam' | 'hazard' | 'round'> & { palsOn?: boolean }, stars: number[], mode: Mode, mark = g.c): Shot {
+  // เลือกเมนจากหลายคน: ยืนเบียดข้างกันได้ใกล้กว่า โดนหักเมื่อบังหน้าจริงๆ
+  const blocks = mark === g.c ? 0.8 : 0.4;
   const { me, c } = g, half = HALF[mode], at = onPhoto(me, c), posed = me.posing > 0, inside = Math.abs(at) <= half;
   let cover = 0, by: Shot['by'] = null;
   for (const r of g.rivals) if (r.on) { const v = coverOf(me, r, c); if (v > cover) { cover = v; by = r.id; } }
@@ -46,15 +51,15 @@ export function judge(g: Pick<Game, 'me' | 'rivals' | 'c' | 'beam' | 'hazard' | 
   const backed = !!g.palsOn && inside; if (backed) { cover = 0; by = null; }
   let base: Shot['base'], fault: Fault = '';
   if (!inside) { base = 0; fault = 'out'; } else if (cover >= 0.8) { base = 0; fault = 'hidden'; } else if (cover >= 0.25) { base = 1; fault = 'partial'; }
-  else base = posed && (mode === 'group' ? Math.abs(at) <= half - 0.4 : Math.abs(me.x - c) <= NEAR && me.z <= 1.9) ? 3 : 2;
+  else base = posed && (mode === 'group' ? Math.abs(at) <= half - 0.4 : Math.abs(me.x - mark) <= NEAR && me.z <= 1.9) ? 3 : 2;
   // วงเต็ม: อยู่นอกลำแสง แต้มลด
   if (!backed && mode === 'group' && base > 0 && Math.abs(me.x - g.beam) > BEAM) { base = (base - 1) as Shot['base']; fault ||= 'dark'; }
-  const aunts = g.rivals.filter(r => isAunt(r.id) && r.on), bonus = mode === 'duo' && base > 0 && Math.abs(me.x - c) <= CENTER && me.z <= 1.9 && !aunts.some(a => coverOf(me, a, c) >= 0.25);
-  const penalty = !backed && mode === 'duo' && inside && stars.some(x => me.z > 0.35 && Math.abs(onPhoto({ x, z: 0 }, c) - at) < 0.8);
+  const aunts = g.rivals.filter(r => isAunt(r.id) && r.on), bonus = mode === 'duo' && base > 0 && Math.abs(me.x - mark) <= CENTER && me.z <= 1.9 && !aunts.some(a => coverOf(me, a, c) >= 0.25);
+  const penalty = !backed && mode === 'duo' && inside && stars.some(x => me.z > 0.35 && Math.abs(onPhoto({ x, z: 0 }, c) - at) < blocks);
   return { round: g.round, mode, base, bonus, penalty, total: Math.max(0, base + (bonus ? 1 : 0) - (penalty ? 1 : 0)), posed, cover, by, fault };
 }
 
-export function createGame(rng: () => number = Math.random, boost = 0, hearts?: number, level = 1, practice = false): Game {
+export function createGame(rng: () => number = Math.random, boost = 0, hearts?: number, level = 1, practice = false, oshi = 0): Game {
   const lv = LEVELS[level]!;
   let events: GameEvent[] = [], beamTo = 0, moved = false, dashed = false, beeped = 9, presses = 0, braced = false, hazardSeed = rng() < 0.5;
   const emit = (e: GameEvent) => { events.push(e); }, pick = <T,>(a: T[]) => a[Math.floor(rng() * a.length)];
@@ -62,7 +67,11 @@ export function createGame(rng: () => number = Math.random, boost = 0, hearts?: 
   const cfg = () => ROUNDS[g.round];
 
   const g: Game = {
-    level,
+    level, oshi: Math.max(0, Math.min(oshi, lv.stars.duo.length - 1)),
+    spot() {
+      const at = lv.stars.duo; if (at.length < 2) return g.c;
+      const x = at[g.swapped && at.length === 2 ? 1 - g.oshi : g.oshi]!; return g.c + x - Math.sign(x) * OSHI_GAP;
+    },
     me: { ...body(0, 4.6), pose: 0, posing: 0, cool: 0, dx: 0, ult: SPECIAL_USES, big: false, used: 0, shooed: 0 }, bonus: boost >= 1 ? 1 : 0, thanked: false, hearts: hearts ?? lv.hearts, faint: null, pals: FRIEND_USES, palsOn: false, deck: [0, 1, 2], lesson: practice ? 'walk' : null,
     poseNow: () => g.deck[Math.max(0, presses - 1) % DECK]!, poseNext: () => g.deck[presses % DECK]!,
     rivals: [{ ...body(-4.6, 3), id: 'auntie', half: 0.95, on: true, up: false }, { ...body(5.2, 2.6), id: 'lens', half: 0.5, on: false, up: false }, { ...body(-5.2, 4.4), id: 'bomb', half: 0.6, on: false, up: false },
@@ -115,7 +124,7 @@ export function createGame(rng: () => number = Math.random, boost = 0, hearts?: 
       if (r.mode === 'group') { const k = clamp((g.left - 1) / 0.9, 0, 1), sweep = Math.sin((r.time + lv.extra - g.left) * 2.3) * 3.2; const want = beamTo * (1 - k) + sweep * k; g.beam += clamp(want - g.beam, -9 * dt, 9 * dt); }
       faint(dt); hazard(dt); g.rivals.forEach(v => { if (v.on) think(v, dt); }); for (const b of [me, ...g.rivals]) slide(b, dt); collide();
       const n = Math.ceil(g.left); if (n <= 3 && n >= 1 && n < beeped) { beeped = n; emit({ type: 'beep', n }); }
-      if (g.left <= 0) { const shot = judge(g, g.stars(), r.mode); g.shots.push(shot); if (shot.total < PASS_MIN) g.hearts--; g.phase = 'snap'; g.left = SNAP_TIME; emit({ type: 'shutter', shot }); }
+      if (g.left <= 0) { const shot = judge(g, g.stars(), r.mode, g.spot()); g.shots.push(shot); if (shot.total < PASS_MIN) g.hearts--; g.phase = 'snap'; g.left = SNAP_TIME; emit({ type: 'shutter', shot }); }
     },
     drain() { const e = events; events = []; return e; },
   };

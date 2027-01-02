@@ -1,8 +1,9 @@
 import { useCallback, useEffect, useRef, useState, type PointerEvent } from 'react';
 import { MuteButton } from '@seat/components/Corner.tsx';
 import { PauseDialog } from '@seat/components/PauseDialog.tsx';
-import { AUNTIE_GRUMBLES, AUNTIE_IDLE, BAND_NAME, BOSS_LINES, LESSON, POSE_NAMES, DUO_NAMES, LEVELS, FRIEND_USES, PASS_MIN, PAUSE_NOTE, POSE_TEASE, MY_POSE, BUMPED, HELP_LINES, FRIEND_LINES, THANKS, THANK_REPLY, PUSH_LINES, RIVAL_LINES, ROUNDS, SPECIALS, WHIFF, XL_SIGN } from '../data/gameData.ts';
+import { AUNTIE_GRUMBLES, AUNTIE_IDLE, BOSS_LINES, LESSON, POSE_NAMES, LEVELS, FRIEND_USES, PASS_MIN, PAUSE_NOTE, POSE_TEASE, MY_POSE, BUMPED, HELP_LINES, FRIEND_LINES, THANKS, THANK_REPLY, PUSH_LINES, RIVAL_LINES, ROUNDS, SPECIALS, WHIFF, XL_SIGN } from '../data/gameData.ts';
 import type { LessonStep } from '../data/gameData.ts';
+import { getNames, memberNames } from '../utils/names.ts';
 import { createGame, isAunt, PUSH_CD, SPECIAL_USES, type GameEvent, type Shot } from '../game/engine.ts';
 import { roastFor } from '../game/roast.ts';
 import type { StageScene } from '../scene/stage.ts';
@@ -17,8 +18,8 @@ const pick = <T,>(a: readonly T[]) => a[Math.floor(Math.random() * a.length)];
 const LABEL = { 3: 'เป๊ะ!', 2: 'ติดเฟรม', 1: 'โดนบัง', 0: 'ไม่ติด' } as const, HITSTOP = 0.07;
 type Who = 'me' | 'auntie' | 'auntie2' | 'auntie3' | 'staff' | 'lens' | 'bomb' | 'guard';
 
-export function GameBoard({ scene, boost, level, practice = false, onEnd, onPlay, onRestart, onQuit }: { scene: StageScene; boost: number; level: number; practice?: boolean; onEnd: (r: Result) => void; onPlay: () => void; onRestart: () => void; onQuit: () => void }) {
-  const [game] = useState(() => createGame(Math.random, boost, undefined, level, practice)), [names] = useState(() => pick(DUO_NAMES)), done = useRef(onEnd);
+export function GameBoard({ scene, boost, level, oshi = 0, practice = false, onEnd, onPlay, onRestart, onQuit }: { scene: StageScene; boost: number; level: number; oshi?: number; practice?: boolean; onEnd: (r: Result) => void; onPlay: () => void; onRestart: () => void; onQuit: () => void }) {
+  const [game] = useState(() => createGame(Math.random, boost, undefined, level, practice, oshi)), [names] = useState(getNames), [members] = useState(() => memberNames(level)), done = useRef(onEnd);
   const thanks = useRef<HTMLButtonElement>(null), ults = useRef<HTMLButtonElement>(null), medic = useRef<HTMLButtonElement>(null);
   const [hud, setHud] = useState<Hud>({ next: game.poseNext(), lesson: game.lesson, round: 0, score: 0, left: 5, hot: false, sign: 0, warn: 0, thank: 0, hearts: LEVELS[level]!.hearts, medic: false, pals: FRIEND_USES, cool: false, posing: false, ult: SPECIAL_USES, snap: null }), [ult, setUlt] = useState(''), [talk, setTalk] = useState({ id: 0, text: '' }), [flash, setFlash] = useState(0);
   const stage = useRef<HTMLDivElement>(null), finder = useRef<HTMLDivElement>(null), bubble = useRef<HTMLDivElement>(null), knob = useRef<HTMLElement>(null);
@@ -89,7 +90,7 @@ export function GameBoard({ scene, boost, level, practice = false, onEnd, onPlay
         {hud.warn !== 0 && <p className="xl-warn" data-side={hud.warn} role="status">ป้ากำลังยกป้าย!</p>}
         <div ref={bubble} hidden={!talk.text || !!snap} className="absolute top-0 left-0" role="status"><p key={talk.id} className="talk talk-up animate-quip">{talk.text}</p></div>
         {ult && !snap && <p className="ult-call chunky">{ult}</p>}
-        {!snap && !practice && <p key={`r${hud.round}`} className="round-call chunky">{group ? 'ตามไฟไป!' : hud.round === 0 ? (stars === 1 ? 'ไปยืนข้างเมน!' : 'แทรกกลางให้ทัน!') : `รูปที่ ${hud.round + 1}`}</p>}
+        {!snap && !practice && <p key={`r${hud.round}`} className="round-call chunky">{group ? 'ตามไฟไป!' : hud.round === 0 ? (stars === 1 ? 'ไปยืนข้างเมน!' : `ไปหา${members[game.oshi]}!`) : `รูปที่ ${hud.round + 1}`}</p>}
       </div>
       {flash > 0 && <div key={flash} className="flash" aria-hidden="true" />}
       {snap && <Polaroid key={hud.round} snap={snap} />}
@@ -100,7 +101,7 @@ export function GameBoard({ scene, boost, level, practice = false, onEnd, onPlay
       {!practice && <header data-inset="top" className="pointer-events-none absolute inset-x-0 top-0 z-20 mx-auto max-w-[760px] px-2.5 pt-[max(10px,env(safe-area-inset-top))]">
         <div className="flex items-stretch gap-2">
           <div className="hud-box bg-gold"><b>{hud.round + 1}/{ROUNDS.length}</b><small>รอบ</small><small className="hearts" aria-label={`พลาดได้อีก ${hud.hearts} รูป`}>{'♥'.repeat(Math.max(0, hud.hearts))}<i>{'♥'.repeat(LEVELS[level]!.hearts - Math.max(0, hud.hearts))}</i></small></div>
-          <div className="hud-box mode flex-1" data-group={group}><b>{stars > 2 ? BAND_NAME : stars === 1 ? names[0] : `${names[0]} × ${names[1]}`}</b><small>{group ? 'ยืนในวงไฟ' : stars === 1 ? 'ยืนข้างเมน' : 'แทรกตรงกลาง'}</small></div>
+          <div className="hud-box mode flex-1" data-group={group}><b>{stars > 2 ? names.group : members.join(' × ')}</b><small>{group ? 'ยืนในวงไฟ' : stars === 1 ? 'ยืนข้างเมน' : `ยืนข้าง ${members[game.oshi]}`}</small></div>
           <div className="hud-box bg-paper"><b>{hud.score}</b><small>ผ่านที่ {LEVELS[level]!.min}</small></div>
           <MuteButton className="pointer-events-auto grid w-12 place-content-center rounded-xl border-4 border-ink bg-paper" />
         </div>
@@ -129,7 +130,7 @@ function Polaroid({ snap: { shot, photo, line } }: { snap: Snap }) {
       <span className="mark" data-score={shot.total === 0 ? 0 : shot.base}>+{shot.total}<small>{shot.total === 0 && shot.base > 0 ? 'โดนหัก' : LABEL[shot.base]}</small></span>
       <figcaption>{line}</figcaption>
       <p><b className={shot.total >= PASS_MIN ? 'up' : 'down'}>{shot.total >= PASS_MIN ? 'ผ่าน! ไปต่อ' : 'ไม่ผ่าน เสียหัวใจ 1 ดวง'}</b></p>
-      {(shot.bonus || shot.penalty || shot.fault === 'dark') && <p>{shot.bonus && <b className="up">แทรกกลาง +1</b>}{shot.penalty && <b className="down">บังเมนคนอื่น −1</b>}{shot.fault === 'dark' && <b className="down">ไม่ได้ยืนในวงไฟ −1</b>}</p>}
+      {(shot.bonus || shot.penalty || shot.fault === 'dark') && <p>{shot.bonus && <b className="up">ประกบเมน +1</b>}{shot.penalty && <b className="down">บังเมนคนอื่น −1</b>}{shot.fault === 'dark' && <b className="down">ไม่ได้ยืนในวงไฟ −1</b>}</p>}
     </figure></div>
   );
 }

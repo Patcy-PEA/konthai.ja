@@ -2,7 +2,8 @@
 import * as THREE from 'three';
 import { mat } from '@dolls';
 import { G, Figure, part, type Pose } from '@seat/scene/figure.ts';
-import { BACKDROP, BAND_NAME, BOSS_SIGN, DUO_NAMES, LEVELS, FAN_SIGNS, SPRINT_TIME, type ActorId, type Cell, type Mode as ShotMode, type OutfitId, type BonusAct } from '../data/gameData.ts';
+import { BACKDROP, BOSS_SIGN, LEVELS, FAN_SIGNS, SPRINT_TIME, type ActorId, type Cell, type Mode as ShotMode, type OutfitId, type BonusAct } from '../data/gameData.ts';
+import { getNames } from '../utils/names.ts';
 import { HALF, LENS, type Game, type Rival } from '../game/engine.ts';
 import { Bonus } from './bonus.ts';
 import { room } from './room.ts';
@@ -31,14 +32,12 @@ export class StageScene {
   shake = 0;
   /** มุมกล้องที่ผู้เล่นลากหมุนเอง (เรเดียน) */
   yaw = 0;
-  private introAt = 0; private glitter = new THREE.Group(); private loveEyes: THREE.Group[] = []; private bandBoards: THREE.Group[] = []; private fire = new THREE.Group();
+  private introAt = 0; private glitter = new THREE.Group(); private loveEyes: THREE.Group[] = []; private bandBoards: THREE.Group[] = []; private fire = new THREE.Group(); private oshiMark = new THREE.Mesh(new THREE.OctahedronGeometry(0.3), new THREE.MeshBasicMaterial({ color: '#ffd60a' }));
   /** ประกายทองกับตาหัวใจของแฟนคลับ ใช้เฉพาะคลิปเปิด */
   private sparkle() {
     // ไฟลุกหลังนางเอกตอนจบคลิป
     const flame = new THREE.ConeGeometry(1, 1, 7); const hot = ['#ff2a00', '#ff7a00', '#ffd000'].map(color => new THREE.MeshBasicMaterial({ color, transparent: true, opacity: 0.88, depthWrite: false }));
     for (let i = 0; i < 27; i++) this.fire.add(new THREE.Mesh(flame, hot[i % 3])); this.fire.visible = false; this.s.add(this.fire);
-    // ป้ายไฟชื่อวง สลับแทนป้ายเดิมของแฟนคลับตอนกรี๊ดในคลิป
-    [0, 2, 4].forEach((i, n) => { const b = board(BAND_NAME, 1.9, 1.15, '#1b1424', ['#ffc929', '#8ff0ff', '#ff9ccc'][n]); b.position.set(0, 5.95, 0.4); b.visible = false; this.crowd[i]!.f.root.add(b); this.bandBoards.push(b); });
     const star = new THREE.OctahedronGeometry(1), gold = ['#ffd23f', '#fff6c4'].map(color => new THREE.MeshBasicMaterial({ color }));
     for (let i = 0; i < 26; i++) { const m = new THREE.Mesh(star, gold[i % 2]); this.glitter.add(m); } this.glitter.visible = false; this.s.add(this.glitter);
     const red = new THREE.MeshBasicMaterial({ color: '#ff2e63' });
@@ -90,7 +89,7 @@ export class StageScene {
     // เก้าอี้พลาสติกแดงของแก๊งป้า
     this.chairs = [0, 1].map(() => { const c = new THREE.Group(); part(c, cube, '#e2342f', [0, 0.86, 0], [1, 0.1, 0.85]); [-1, 1].forEach(x => [-1, 1].forEach(z => part(c, cube, '#c2202f', [x * 0.4, 0.42, z * 0.32], [0.1, 0.84, 0.1]))); c.visible = false; S.add(c); return c; });
     const ink = [['#fffdf6', '#d23b2f', '#3aa0d8'], ['#0f2444', '#eaf6ff', '#c9d3de'], ['#14090d', '#ffd873', '#d9a93a'], ['#120a2e', '#8ff0ff', '#c58bff']] as const; this.name = new THREE.Group(); S.add(this.name);
-    this.titles = BACKDROP.map((b, i) => { const [bg, fg, edge] = ink[i]!, g = new THREE.Group(), /* ชื่อเมนตัวใหญ่สุดบนเวที ชื่องานอยู่ป้ายเล็กข้างล่าง งานแรกมีเมนคนเดียว */ name = board(`★ ${i ? DUO_NAMES[0].join(' × ') : DUO_NAMES[0][0]} ★`, i >= 2 ? 8.2 : 7, 1.7, '#ff2e7e', '#fffdf6', '#ffd60a'), sub = board(b.title, 4.6, 0.75, bg, fg, edge); name.position.set(0, 5.55, i === 0 ? -2.25 : -2.05); /* ตอนเป็นวง ป้ายขึ้นชื่อวงให้ตรงกับแถบด้านบน */ const band = board(`★ ${BAND_NAME} ★`, i >= 2 ? 8.2 : 7, 1.7, '#ff2e7e', '#fffdf6', '#ffd60a'); band.position.copy(name.position); band.visible = false; g.add(band); this.signsName[i] = { duo: name, band }; sub.position.set(0, 4.3, i === 0 ? -2.25 : -2.05); g.add(name, sub); this.name.add(g); return g; });
+    this.titles = BACKDROP.map((b, i) => { const [bg, fg, edge] = ink[i]!, g = new THREE.Group(), /* ป้ายชื่อเมนเขียนใน writeNames() */ sub = board(b.title, 4.6, 0.75, bg, fg, edge); sub.position.set(0, 4.3, i === 0 ? -2.25 : -2.05); g.add(sub); this.name.add(g); return g; });
     for (let i = 0; i < 13; i++) { const m = part(S, ball, new THREE.MeshBasicMaterial({ color: ['#ffd873', '#fff6dc'][i % 2] }), [-7.6 + i * 1.27, 0.2, -1.95], 0.11); m.castShadow = false; this.stars.push(m); }
     [-1, 1].forEach(s => { for (let i = 0; i < 5; i++) part(S, ball, ['#ff9ccc', '#ffc929', '#b98be0'][i % 3], [s * (6.6 + (i % 2) * 0.7), 0.6 + i * 1.05, -1.7], 0.62); part(S, cube, '#8d8896', [s * 7.6, 0.95, 3], [0.1, 0.12, 9]); for (let i = 0; i < 4; i++) part(S, cyl, '#8d8896', [s * 7.6, 0.48, -0.6 + i * 2.4], [0.06, 0.95, 0.06]); });
     // กรอบกล้องบนพื้น แคบลงเมื่อเข้าใกล้เลนส์
@@ -113,13 +112,26 @@ export class StageScene {
     fans.slice(0, 6).forEach((doll, i) => { const f = new Figure({ doll, scale: 0.95 }, i * 2.3); S.add(f.root); this.stick(f, i); this.side.push({ f, x: (i % 2 ? 1 : -1) * (8.5 + (i % 3) * 0.3), z: 0.2 + (i >> 1) * 2.1 }); });
     fans.forEach((doll, i) => { const f = new Figure({ doll, scale: doll === 'kid' ? 0.7 : 0.95 }, i * 1.9 + 1); S.add(f.root); f.root.visible = false; this.crowd.push({ f, stick: this.stick(f, i, i % 2 === 0 ? FAN_SIGNS[(i / 2 + 1) % FAN_SIGNS.length] : ''), at: i * 2.5 }); });
     for (let i = 0; i < 8; i++) this.tiles.push(part(S, cube, i % 2 ? '#ffc929' : '#fffaf0', [0, 0.02, 1.9], [1.5, 0.03, 0.22]));
-    this.sparkle(); this.ro = new ResizeObserver(() => this.measure()); this.ro.observe(host); this.measure(); this.raf = requestAnimationFrame(this.frame);
+    this.sparkle(); this.writeNames(); this.oshiMark.visible = false; S.add(this.oshiMark); this.ro = new ResizeObserver(() => this.measure()); this.ro.observe(host); this.measure(); this.raf = requestAnimationFrame(this.frame);
   }
 
   /** แท่งไฟหรือป้ายไฟเหนือหัว */
   private stick(f: Figure, i: number, text = '') {
     const g = new THREE.Group(); if (text) { const b = board(text, 1.9, 1.15, '#1b1424', ['#ffc929', '#8ff0ff', '#ff9ccc'][i % 3]); b.position.set(0, 5.95, 0.4); g.add(b); }
     else { part(g, cyl, '#fffaf0', [0.95, 4.9, 0.4], [0.06, 0.5, 0.06]); part(g, cyl, new THREE.MeshBasicMaterial({ color: ['#ff5fa8', '#b06cff', '#ffd447'][i % 3] }), [0.95, 5.5, 0.4], [0.13, 0.85, 0.13]); } f.root.add(g); return g;
+  }
+
+  /** เขียนป้ายชื่อเมนบนเวทีและป้ายไฟชื่อวงใหม่ ตอนเปิดเกมและหลังแก้ชื่อ */
+  writeNames() {
+    const n = getNames(), drop = (o: THREE.Object3D) => { o.removeFromParent(); o.traverse(m => { if (m instanceof THREE.Mesh) { const mt = m.material as THREE.MeshBasicMaterial; if (mt.map) { mt.map.dispose(); mt.dispose(); } } }); };
+    this.titles.forEach((g, i) => {
+      const old = this.signsName[i]; if (old) [old.duo, old.band].forEach(drop);
+      // ชื่อเมนตัวใหญ่สุดบนเวที งานแรกมีเมนคนเดียว ตอนเป็นวงป้ายขึ้นชื่อวงให้ตรงกับแถบด้านบน
+      const make = (text: string) => board(`★ ${text} ★`, i >= 2 ? 8.2 : 7, 1.7, '#ff2e7e', '#fffdf6', '#ffd60a'), duo = make(i ? n.duo.join(' × ') : n.duo[0]!), band = make(n.group);
+      duo.position.set(0, 5.55, i === 0 ? -2.25 : -2.05); band.position.copy(duo.position); band.visible = false; g.add(duo, band); this.signsName[i] = { duo, band };
+    });
+    // ป้ายไฟชื่อวง สลับแทนป้ายเดิมของแฟนคลับตอนกรี๊ดในคลิป
+    this.bandBoards.forEach(drop); this.bandBoards = [0, 2, 4].map((i, k) => { const b = board(n.group, 1.9, 1.15, '#1b1424', ['#ffc929', '#8ff0ff', '#ff9ccc'][k]); b.position.set(0, 5.95, 0.4); b.visible = false; this.crowd[i]!.f.root.add(b); return b; });
   }
 
   /** แต่งเวทีตามด่าน 0 ธรรมดา 1 ดูดี 2 ขึ้นไปแกรนด์ ป้ายชื่อกับป้าตัวแม่แยกตามด่าน */
@@ -158,7 +170,7 @@ export class StageScene {
 
   private draw(dt: number) {
     const { view: v, t } = this, lensAt = V(0, 3.4, 13); this.seen.clear(); const sprint = v.name === 'sprint', game = v.name === 'play' ? v.game : null;
-    this.glitter.visible = false; this.fire.visible = false; for (const h of this.loveEyes) h.visible = false; for (const b of this.bandBoards) b.visible = false; for (const c of this.crowd) c.stick.visible = true; this.guide.visible = !!game && game.phase === 'count'; this.arrow.visible = !!game; this.tripod.visible = !!game; this.cone.visible = this.pool.visible = !!game && game.mode() === 'group'; this.guard.root.visible = false; this.heart.visible = false; for (const c of this.chairs) c.visible = false; this.signs.auntie.visible = !sprint; this.name.visible = !!game || v.name === 'intro';
+    this.glitter.visible = false; this.oshiMark.visible = false; this.fire.visible = false; for (const h of this.loveEyes) h.visible = false; for (const b of this.bandBoards) b.visible = false; for (const c of this.crowd) c.stick.visible = true; this.guide.visible = !!game && game.phase === 'count'; this.arrow.visible = !!game; this.tripod.visible = !!game; this.cone.visible = this.pool.visible = !!game && game.mode() === 'group'; this.guard.root.visible = false; this.heart.visible = false; for (const c of this.chairs) c.visible = false; this.signs.auntie.visible = !sprint; this.name.visible = !!game || v.name === 'intro';
     this.side.forEach(({ f, x, z }, i) => { f.root.visible = !sprint; if (!sprint) f.update(dt, t, { x, z, y: Math.abs(Math.sin(t * 5 + i)) * 0.2, turn: x < 0 ? 0.7 : -0.7, wave: i % 3 !== 0, open: 0.8, look: V(0, 3, 0) }); }); this.crowd.forEach(c => { c.f.root.visible = sprint; }); this.tiles.forEach(m => { m.visible = sprint; });
     this.beams.forEach((g, i) => { g.rotation.z = Math.sin(t * 0.8 + i * 1.9) * 0.34; g.rotation.x = -0.12 + Math.sin(t * 0.6 + i) * 0.1; });
     const look = sprint ? ['#2b2026', '#1c1018'] : [['#b9966b', '#9fd0ea'], ['#39434f', '#101a2b'], ['#2b2026', '#1c1018'], ['#1d1533', '#0a0620']][game?.level ?? this.tier]!; (this.ground.material as THREE.MeshStandardMaterial).color.set(look[0]!); (this.s.background as THREE.Color).set(look[1]!);
@@ -249,7 +261,10 @@ export class StageScene {
     const f = g.faint; if (f) { this.put('faint', dt, { x: f.x, z: f.z, speed: 40, ...(f.down ? { y: 0.55, roll: -f.side * 1.5, dizzy: 1, open: 0.8, mood: -1 } : { roll: Math.sin(t * 7) * 0.16, hands: [0, 3.3, 0.6], dizzy: 1, mood: -0.6 }) }, f.down ? 'knocked' : 'pant');
       if (f.helped && !g.rivals.some(r => r.id === 'staff' && r.on)) this.put('staff', dt, { x: f.x + f.side * 1.4, z: f.z - 0.3, speed: 40, turn: f.side * 1.3, lean: 0.25, hands: [0, 2.4, 1.1], open: 0.8 }, 'run1'); }
     // กรอบ จุดยืน ลำแสง กล้อง
-    const half = HALF[mode]; this.guide.position.x = g.c; this.zone.scale.x = this.edge.scale.x = half; this.spot.visible = mode === 'duo'; this.spot.scale.setScalar(1 + Math.sin(t * 7) * 0.12); this.cone.position.x = this.pool.position.x = g.beam; this.tripod.position.set(g.c, 0, 6.7);
+    const half = HALF[mode]; this.guide.position.x = g.c; this.spot.position.x = g.spot() - g.c;
+    // เพชรทองลอยบอกว่าเมนที่เลือกคือคนไหน
+    if (spots.length > 1 && mode === 'duo') { const at = g.swapped && spots.length === 2 ? 1 - g.oshi : g.oshi, idol = this.actors.get(ids[at]!)!; this.oshiMark.visible = true; this.oshiMark.position.set(spots[at]!, idol.fig.headY() * idol.root.scale.y + 1.65 + Math.sin(t * 5) * 0.1, 0); this.oshiMark.rotation.y = t * 3; }
+    this.zone.scale.x = this.edge.scale.x = half; this.spot.visible = mode === 'duo'; this.spot.scale.setScalar(1 + Math.sin(t * 7) * 0.12); this.cone.position.x = this.pool.position.x = g.beam; this.tripod.position.set(g.c, 0, 6.7);
     // จอตั้ง: ซูมเข้าแล้วแพนตามเฟรม คนจะได้ตัวใหญ่
     const tall = this.w < (this.bottom - this.top) * 1.25, half2 = tall ? 4.75 : 6.1; this.eye += ((tall ? g.c * 0.6 : 0) - this.eye) * (1 - Math.exp(-6 * dt)); /* แท็บเล็ตจอเตี้ยกว่าสัดส่วนมือถือ เผื่อด้านบนให้ป้ายชื่อเมนพ้นแถบคะแนน */ const tab = this.w >= 700 && this.h >= 700; const reach = 15.2 - 1.7; this.aim(V(this.eye, tab ? 2.15 : 1.55, 1.7), V(this.eye + Math.sin(this.yaw) * reach, tab ? 9.8 : 9.2, 1.7 + Math.cos(this.yaw) * reach), half2, tab ? 4.45 : 3.75);
   }
@@ -272,7 +287,7 @@ export class StageScene {
   /** ถ่ายรูปจริงจากเลนส์หน้าเวที ใครบังก็บังจริง */
   photo(g: Game, w = 640, h = 480) {
     const half = HALF[g.mode()] * 1.12, c = this.lens, high = half * h / w; c.aspect = w / h; c.fov = THREE.MathUtils.radToDeg(2 * Math.atan(high / LENS)); c.position.set(g.c, Math.max(2.3, high - 0.35), LENS); c.lookAt(g.c, Math.max(2.3, high - 0.35), 0); c.updateProjectionMatrix();
-    this.draw(0); const hide = [this.guide, this.arrow, this.tripod].map(o => [o, o.visible] as const); hide.forEach(([o]) => { o.visible = false; }); const cv = this.shoot(c, w, h); hide.forEach(([o, on]) => { o.visible = on; }); return cv;
+    this.draw(0); const hide = [this.guide, this.arrow, this.tripod, this.oshiMark].map(o => [o, o.visible] as const); hide.forEach(([o]) => { o.visible = false; }); const cv = this.shoot(c, w, h); hide.forEach(([o, on]) => { o.visible = on; }); return cv;
   }
   /** เปลี่ยนชุดเรา: สร้างตุ๊กตาใหม่ทั้งตัว */
   wear(id: OutfitId) {

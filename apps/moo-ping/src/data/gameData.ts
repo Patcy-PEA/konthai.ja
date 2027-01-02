@@ -24,7 +24,7 @@ export interface Stage {
   /** ป้าแซงคิว เก่งขึ้นทุกด่าน: มาครั้งแรก, คูลดาวน์ระหว่างรอบ, ต้องไล่กี่ที, ยืนนานแค่ไหนก่อนคว้าของ */ cut: { first: number; gap: number; hits: number; nerve: number; /** คว้าไปกี่ไม้ */ loot: number; /** มาสลับแบบปลอมตัวเป็นไรเดอร์ */ disguise?: boolean } | null;
 }
 export const STAGES: readonly Stage[] = [
-  { name: 'เช้าตรู่ปากซอย', goal: 435, news: 'หมูปิ้ง + ข้าวเหนียว ระวังป้า', time: 60, slots: 4, cards: 3, fat: false, jaew: false, sauce: false, rider: false, sticks: [1, 2], rice: 1, patience: 22, cut: { first: 6, gap: 99, hits: 1, nerve: 6, loot: 1 } },
+  { name: 'เช้าตรู่ปากซอย', goal: 435, news: 'หมูปิ้ง + ข้าวเหนียว ระวังป้า', time: 65, slots: 4, cards: 3, fat: false, jaew: false, sauce: false, rider: false, sticks: [1, 2], rice: 1, patience: 22, cut: { first: 6, gap: 99, hits: 1, nerve: 6, loot: 1 } },
   { name: 'พนักงานรีบ', goal: 455, news: 'เตา 6 ช่อง หมูมัน/ไม่มัน และแจ่ว', time: 63, slots: 6, cards: 3, fat: true, jaew: true, sauce: false, rider: false, sticks: [1, 2], rice: 1, patience: 22, cut: { first: 6, gap: 32, hits: 1, nerve: 5, loot: 1 } },
   { name: 'ชั่วโมงเร่งด่วน', goal: 465, news: 'ป้าเอาจริง คว้าทีละ 2 ไม้', time: 75, slots: 6, cards: 3, fat: true, jaew: true, sauce: false, rider: false, sticks: [1, 3], rice: 1, patience: 21, cut: { first: 5, gap: 9, hits: 1, nerve: 4.5, loot: 2 } },
   { name: 'แถวยาวถึงหน้าปากซอย', goal: 470, news: 'น้ำราดเพิ่ม ออเดอร์ครบเครื่อง', time: 105, slots: 6, cards: 3, fat: true, jaew: true, sauce: true, rider: false, sticks: [2, 3], rice: 2, patience: 23, cut: { first: 6, gap: 8.5, hits: 2, nerve: 5, loot: 2 } },

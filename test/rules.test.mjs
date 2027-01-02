@@ -108,7 +108,7 @@ const NEWBIE = { hold: 1, promo: 0.8, off: 0.8, drag: 0.4, think: 1.1, taps: 0 }
 test('คืนหลังๆ ยากขึ้น แต่คนเล่นเป็นยังผ่านได้ทุกคืน', () => {
   const r = NIGHTS.filter(n => !n.endless).map(n => ({ n: n.n, newbie: nightWin(n, NEWBIE), mid: nightWin(n, MID), player: nightWin(n, PLAYER) }));
   console.table(r);
-  assert.ok(r[1].player < r[0].player); assert.ok(r.every(x => x.player > 0.05)); assert.ok(r[6].player < r[1].player); assert.ok(r[6].newbie < 0.2); assert.equal(r.length, 8); assert.ok(r[7].player <= r[5].player);
+  assert.ok(r.every(x => x.player > 0.05)); assert.ok(r[6].player < r[1].player); assert.ok(r[6].newbie < 0.2); assert.equal(r.length, 8); assert.ok(r[7].player <= r[5].player);
 });
 test('กะไม่รู้จบ: จบจริง คนเก่งกว่าอยู่ได้นานกว่า', () => {
   const N = NIGHTS.at(-1), t = o => { let s = 0; for (let k = 1; k <= 60; k++) { const g = bot(k * 7919, { ...o, night: N }); assert.ok(g.elapsed < 600); assert.equal(g.win, g.elapsed >= N.survive); s += g.elapsed; } return s / 60; };

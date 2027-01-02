@@ -28,12 +28,13 @@ export const THANKS = ['ขอบคุณนะคะพี่ staff 🙏', '�
 export const THANK_REPLY = ['เอ้า…แชะได้เลยน้อง', 'ปากหวาน พี่ให้ผ่าน', 'น่ารักแบบนี้พี่ไม่ไล่'];
 /** ผ่านรอบต้องได้กี่แต้ม และพลาดได้กี่รูปก่อนจบเกม (ฟิลเดียวกับป้ายเหลือง ครบ 3 ครั้งจบ) */
 export const PASS_MIN = 2;
+export const FRIEND_USES = 1;
 /** 4 งาน เรียงตามความยาก (จำนวนดาว = ลำดับ) ผ่านได้เมื่อหัวใจไม่หมดและแต้มถึงขั้นต่ำ ผ่านแล้วปลดงานถัดไป */
-export const LEVELS: { name: string; short: string; min: number; hearts: number; speed: number; /** วินาทีเพิ่มต่อรูป */ extra: number; /** รอบที่มีคนเป็นลม */ faint: number[]; /** แก๊งป้าเอาเก้าอี้มายืน */ chair: boolean; /** มีป้าตัวแม่ */ boss: boolean; /** รอบที่ป้ากางร่ม การ์ดกั้นโซน และมีโฟโต้การ์ดตก */ brolly: number[]; zone: number[]; card: number[]; /** ตำแหน่งเมนเทียบกลางเฟรม */ stars: Record<Mode, number[]>; note: string }[] = [
-  { name: 'มินิอีเวนต์หน้าห้าง', short: 'มินิอีเวนต์', min: 11, hearts: 5, speed: 0.75, extra: 3, faint: [], chair: false, boss: false, brolly: [], zone: [], card: [], stars: { duo: [-1.2], group: [-1.2] }, note: 'เมน 1 คน ป้าแย่ง 3 คน' },
-  { name: 'แฟนมีต', short: 'แฟนมีต', min: 17, hearts: 4, speed: 1, extra: 3.5, faint: [2, 4], chair: true, boss: false, brolly: [], zone: [], card: [1, 3, 4], stars: { duo: [-1.35, 1.35], group: [-1.35, 1.35] }, note: 'คู่เมน มีคนเป็นลม ป้ามีเก้าอี้' },
-  { name: 'คอนเสิร์ตใหญ่', short: 'คอนเสิร์ต', min: 21, hearts: 3, speed: 1.05, extra: 4, faint: [1, 3, 5], chair: true, boss: false, brolly: [1, 3, 4], zone: [], card: [1, 4], stars: { duo: [-2.45, -1.35, 1.35, 2.45], group: [-3.2, -1.35, 1.35, 3.2] }, note: 'เมนทั้งวง ป้าไวขึ้น' },
-  { name: 'เวิลด์ทัวร์รอบสุดท้าย', short: 'เวิลด์ทัวร์', min: 25, hearts: 3, speed: 1.1, extra: 4, faint: [1, 3, 5], chair: true, boss: true, brolly: [], zone: [1, 3, 4], card: [1, 4], stars: { duo: [-2.45, -1.35, 1.35, 2.45], group: [-3.2, -1.35, 1.35, 3.2] }, note: 'ป้าตัวแม่มาเอง เบียดทีเดียวไม่ขยับ' },
+export const LEVELS: { name: string; short: string; min: number; hearts: number; speed: number; /** วินาทีเพิ่มต่อรูป */ extra: number; /** รอบที่มีคนเป็นลม */ faint: number[]; /** แก๊งป้าเอาเก้าอี้มายืน */ chair: boolean; /** มีป้าตัวแม่ */ boss: boolean; /** เรียกเพื่อนได้กี่ครั้ง */ pals: number; /** รอบที่ป้ากางร่ม การ์ดกั้นโซน และมีโฟโต้การ์ดตก */ brolly: number[]; zone: number[]; card: number[]; /** ตำแหน่งเมนเทียบกลางเฟรม */ stars: Record<Mode, number[]>; note: string }[] = [
+  { name: 'มินิอีเวนต์หน้าห้าง', short: 'มินิอีเวนต์', min: 11, hearts: 5, speed: 0.75, extra: 3, faint: [], chair: false, boss: false, pals: FRIEND_USES, brolly: [], zone: [], card: [], stars: { duo: [-1.2], group: [-1.2] }, note: 'เมน 1 คน ป้าแย่ง 3 คน' },
+  { name: 'แฟนมีต', short: 'แฟนมีต', min: 17, hearts: 4, speed: 1, extra: 3.5, faint: [2, 4], chair: true, boss: false, pals: FRIEND_USES, brolly: [], zone: [], card: [1, 3, 4], stars: { duo: [-1.35, 1.35], group: [-1.35, 1.35] }, note: 'คู่เมน มีคนเป็นลม ป้ามีเก้าอี้' },
+  { name: 'คอนเสิร์ตใหญ่', short: 'คอนเสิร์ต', min: 21, hearts: 3, speed: 1.05, extra: 4, faint: [1, 3, 5], chair: true, boss: false, pals: FRIEND_USES + 1, brolly: [1, 3, 4], zone: [], card: [1, 4], stars: { duo: [-2.45, -1.35, 1.35, 2.45], group: [-3.2, -1.35, 1.35, 3.2] }, note: 'เมนทั้งวง ป้าไวขึ้น' },
+  { name: 'เวิลด์ทัวร์รอบสุดท้าย', short: 'เวิลด์ทัวร์', min: 23, hearts: 3, speed: 1.1, extra: 4, faint: [1, 3, 5], chair: true, boss: true, pals: FRIEND_USES + 1, brolly: [], zone: [1, 3, 4], card: [1, 4], stars: { duo: [-2.45, -1.35, 1.35, 2.45], group: [-3.2, -1.35, 1.35, 3.2] }, note: 'ป้าตัวแม่มาเอง เบียดทีเดียวไม่ขยับ' },
 ];
 /** ป้าตัวแม่: บ่นตอนโดนเบียดทีแรก */
 export const BOSS_LINES = ['แรงแค่นี้เหรอลูก? อีกทีสิ', 'ป้าไม่ขยับ! ต้องสองที', 'ป้าแค่เซ เบียดมาอีก'], BOSS_SIGN = 'ป้า\nตัวแม่';
@@ -55,7 +56,6 @@ export const CAPTIONS = [
   'วันธรรมดามีความหมาย เพราะมีเมนให้ตาม', 'ดีใจที่ได้เห็นเมนโตในแบบของตัวเอง', 'อยู่แถวไหนก็ซัพพอร์ตเสมอ',
 ];
 /** เรียกเพื่อนติ่งได้กี่ครั้งต่อเกม */
-export const FRIEND_USES = 1;
 export const HELP_LINES = ['พี่ staff! มีคนเป็นลม!', 'ขอยาดมด่วนค่ะ!', 'หลบหน่อย ขอทางให้เปล!'];
 export const FRIEND_LINES = ['พลังติ่ง รวมร่าง!', 'เพื่อนมา ป้าหลบ!', 'ด้อมเรามากันครบ!'];
 /** ผ่านด่าน = หัวใจไม่หมด และแต้มถึงขั้นต่ำ */

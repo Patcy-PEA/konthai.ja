@@ -10,11 +10,14 @@ export const HOW_TO: { icon: 'door' | 'seat' | 'heart' | 'exit'; what: string; w
 ];
 export const KARMA_NOTE = 'ไม่ลุก Karma ลด หมดเมื่อไรโดนไล่ลง';
 
-/** ด่านไม่จำกัด: ทุกอย่างไวขึ้นด่านละ 4% จนถึงด่าน 8 แล้วคงที่ */
-export const destFor = (_level: number) => RIDE_STATIONS;
-/** ทุกด่านนั่งกี่สถานี ด่านสูงขึ้นต่างกันที่ความไว (hurryFor) */
-export const RIDE_STATIONS = 6;
-export const hurryFor = (level: number) => Math.max(0.72, 1 - (level - 1) * 0.04);
+/** ด่าน: ทุกอย่างไวขึ้นด่านละ 4% */
+export const destFor = (level: number) => (level >= LONG_LEVEL ? RIDE_STATIONS + 3 : RIDE_STATIONS);
+/** ด่านละกี่สถานี ตั้งแต่ด่าน LONG_LEVEL นั่งยาวถึงสุดสาย */
+export const RIDE_STATIONS = 6, LONG_LEVEL = 4;
+export const hurryFor = (level: number) => 1 - (level - 1) * 0.04;
+export const MAX_LEVEL = 5;
+/** โหมด ∞: ไวขึ้นป้ายละ 2% จนเหลือ 60% */
+export const ENDLESS_RAMP = 0.02, ENDLESS_FLOOR = 0.6;
 /** เลยสุดสายไปโผล่ที่ไหน */
 export const DEPOT = 'โรงจอดรถ';
 
@@ -25,12 +28,12 @@ export const RUSH_SEATS = 5, QUEUE_FIRST = 3, QUEUE_TIME = 14, QUEUE_START = -QU
 export const RED_SEATS = [5];
 export const RED_SIGN = 'คนท้อง\nคนพิการ';
 
-export const STATION_TIME = 20; // วิต่อสถานี
+export const STATION_TIME = 24; // วิต่อสถานี
 
 /** รถจอด ประตูเปิดให้ลงกี่วิแรกของแต่ละสถานี */
 export const EXIT_WINDOW = 7;
 /** เสียงประกาศ "สถานีต่อไป" ดังวินาทีที่เท่าไรหลังรถจอด */
-export const NEXT_AT = 15;
+export const NEXT_AT = 19;
 
 /** 3 ขั้นบนตั๋ว: ต้องลงที่ไหน ลงยังไง (ด่าน 1 มีป้ายช่วยจำ) */
 export const TICKET_STEPS = (dest: string, level: number) => [
@@ -58,6 +61,7 @@ export const RIDE_GUIDE: [string, string, string][] = [
   ['🛍️', 'ป้าฝากถือถุง', 'รับได้แต้ม แต่เบาะจะโดนแย่งไวขึ้นพักหนึ่ง'],
   ['📱', 'แม่โทรมา', 'รับได้แต้ม แต่พุ่งนั่งไม่ได้ 3 วิ'],
   ['👟', 'เด็กเตะเบาะ', 'ลุกหนีได้แต้ม ทนนั่งโดนหัก'],
+  ['🆕', 'ด่านหลังๆ มีเพิ่ม', 'หลับพิงไหล่ · ของหล่น · กั้นประตู สอนตอนเจอครั้งแรก'],
   ['🚪', 'ถึงปลายทาง', '“ขอทาง” 2 ที แล้วกด “ลงสถานี”'],
 ];
 
@@ -93,7 +97,9 @@ export const STATIONS: Station[] = [
   { name: 'ท่าพระเจ้าช่วย', code: 'H5', crowd: ['farang', 'genz', 'engineer'], joke: 'คิ้วกระตุกนะเรา 👀', seatTime: 2.6, seatGap: 1.1, decoySeat: 0.3, visitGap: 1.8, fakeVisit: 0.35, react: 2.8, caught: 0.95, glance: 0.3 },
   { name: 'หลักสองใจ', code: 'H6', crowd: ['nurse', 'engineer', 'farang'], joke: 'อย่าพังตอนท้าย!', seatTime: 2.5, seatGap: 0.9, decoySeat: 0.4, visitGap: 1.4, fakeVisit: 0.4, react: 2.5, caught: 0.8, glance: 0.2 },
   { name: 'บางซื่อบื้อ', code: 'H7', crowd: ['nurse', 'engineer', 'farang'], joke: 'ใกล้แล้ว สู้ๆ ✊', seatTime: 2.4, seatGap: 0.9, decoySeat: 0.4, visitGap: 1.4, fakeVisit: 0.4, react: 2.5, caught: 0.8, glance: 0.2 },
-  { name: 'สุดสายปลายฝัน', code: 'H8', crowd: ['chef', 'genz', 'nurse'], joke: 'สุดสายแล้ว! 🎉', seatTime: 2.3, seatGap: 0.9, decoySeat: 0.4, visitGap: 1.4, fakeVisit: 0.4, react: 2.4, caught: 0.8, glance: 0.2 },
+  { name: 'ลาดพร้าวจนใจ', code: 'H8', crowd: ['engineer', 'genz', 'farang'], joke: 'อีกนิดเดียว อย่าเพิ่งหลับ', seatTime: 2.35, seatGap: 0.9, decoySeat: 0.4, visitGap: 1.4, fakeVisit: 0.4, react: 2.45, caught: 0.8, glance: 0.2 },
+  { name: 'พร้อมงง', code: 'H9', crowd: ['genz', 'nurse', 'chef'], joke: 'ขาเริ่มสั่นแล้วนะ', seatTime: 2.32, seatGap: 0.9, decoySeat: 0.4, visitGap: 1.4, fakeVisit: 0.4, react: 2.42, caught: 0.8, glance: 0.2 },
+  { name: 'สุดสายปลายฝัน', code: 'H10', crowd: ['chef', 'genz', 'nurse'], joke: 'สุดสายแล้ว! 🎉', seatTime: 2.3, seatGap: 0.9, decoySeat: 0.4, visitGap: 1.4, fakeVisit: 0.4, react: 2.4, caught: 0.8, glance: 0.2 },
 ];
 
 export const FAST_DASH = 0.8;   // พุ่งไวกว่านี้ได้โบนัส
@@ -102,7 +108,7 @@ export const COMBO_MAX = 2;
 export const CALM_EVERY = 2;    // ยืนเกาะเสาสงบๆ ครบกี่วิได้แต้มหนึ่งครั้ง
 
 /** เกณฑ์ผ่านด่าน: ลงถูกสถานี และแต้มถึงเป้า (ยิ่งปลายทางไกล เป้ายิ่งสูง) */
-export const targetFor = (dest: number) => dest * 750;
+export const targetFor = (dest: number) => dest * 900;
 
 export const TIRED_AFTER = 10;  // ยืนติดกันเกินกี่วิแล้วเมื่อย แทนที่จะได้แต้มยืนชิลจะโดนลบ
 export const WARM_SEAT = 3;     // ลุกเองก่อนนั่งครบกี่วิ โดนริบแต้มพุ่งนั่ง
@@ -132,15 +138,23 @@ export const POINTS = {
   carry: { score: 200, karma: 8 },
   callYes: { score: 100, karma: 6 }, callNo: { score: -60, karma: -5 },
   kidStay: { score: -40, karma: -8 }, kidUp: { score: 150, karma: 5 },
+  leanOk: { score: 150, karma: 5 }, leanWoke: { score: -80, karma: -8 }, returned: { score: 200, karma: 8 }, doorHeld: { score: -50, karma: 10 },
 } as const;
 
 /** อีเว้นระหว่างทาง โผล่สถานีละอย่างหลังประตูปิด: หัวข้อ + ปุ่มรับ/ปุ่มปฏิเสธ (เบรกใช้ปุ่มเดียว กดค้าง) */
-export type EventKind = 'brake' | 'bag' | 'call' | 'kid';
+export type EventKind = 'brake' | 'bag' | 'call' | 'kid' | 'lean' | 'drop' | 'door';
+/** กดค้างกี่วิ: ดันหัวคนหลับ (สั้นกว่า MIN ไม่ขยับ เกิน MAX เขาตื่น) และกั้นประตู */
+export const LEAN_MIN = 0.35, LEAN_MAX = 1.1, DOOR_HOLD = 0.8;
+/** อีเว้นที่เจอได้ในแต่ละด่าน ของใหม่ค่อยๆ มา (∞ = Infinity เจอครบ) */
+export const eventsFor = (level: number): EventKind[] => ['brake', 'bag', 'call', 'kid', 'lean', ...(level >= 3 ? ['drop' as const] : []), ...(level >= 4 ? ['door' as const] : [])];
 export const EVENTS: Record<EventKind, { icon: string; title: string; /** บอกก่อนว่ากดแล้วได้เสียอะไร */ hint: string; /** คำอธิบายตอนเจอครั้งแรก */ how: string; yes: string; no?: string }> = {
   brake: { icon: '🚨', title: 'รถจะเบรก!', hint: 'ไม่ทัน = หกล้ม', how: 'เสาเลื่อนไปมา แตะให้ทันก่อนรถเบรก', yes: '✊ จับเสา' },
   bag: { icon: '🛍️', title: 'ป้าฝากถือถุง', hint: 'ได้แต้ม แต่พุ่งยากขึ้น', how: 'ป้าขอให้ช่วยถือถุง รับได้แต้ม แต่สักพักเบาะจะโดนแย่งไวขึ้น', yes: 'รับ', no: 'ไม่รับ' },
   call: { icon: '📱', title: 'แม่โทรมา!', hint: 'รับ = พุ่งไม่ได้ 3 วิ', how: 'รับสายได้แต้ม แต่ระหว่างคุยพุ่งนั่งไม่ได้ ตัดสายโดนหักนิดหน่อย', yes: 'รับสาย', no: 'ตัดสาย' },
   kid: { icon: '👟', title: 'เด็กเตะเบาะ!', hint: 'ลุก = ได้แต้ม เสียเบาะ', how: 'ลุกหนีได้แต้มแต่เสียเบาะ ทนนั่งต่อโดนหักนิดหน่อย', yes: 'ลุกหนี', no: 'ทนนั่ง' },
+  lean: { icon: '😴', title: 'คนข้างๆ หลับพิงไหล่', hint: 'ปล่อยตอนแถบอยู่ช่องเขียว', how: 'กดค้างดันเบาๆ แล้วปล่อยตอนแถบอยู่ช่องเขียว นานไปเขาตื่นมาด่า', yes: '🤏 กดค้าง ดันเบาๆ' },
+  drop: { icon: '👛', title: 'กระเป๋าตังค์หล่น', hint: 'แตะเก็บคืนเขา', how: 'แตะกระเป๋าที่ไถลไปมาให้ทัน', yes: '👛 เก็บคืน' },
+  door: { icon: '🚪', title: 'มีคนวิ่งมา! ประตูจะปิด', hint: 'กั้น = ได้ Karma โดนประกาศแซว', how: 'กดค้างกั้นประตูให้เขา ได้ Karma แต่เสียแต้ม หรือจะปล่อยไปก็ได้', yes: '✋ กั้นค้าง', no: 'ปล่อยไป' },
 };
 /** EVENT_AT วินาทีที่เท่าไรของสถานี, EVENT_TIME ให้ตัดสินใจกี่วิ, BRAKE_AT รถกระตุกกี่วิหลังเตือน, CARRY_TIME ถือของกี่วิ (เบาะหมดเร็วขึ้นเหลือ CARRY_RATE เท่า), CALL_BUSY คุยสายกี่วิ, EXIT_CROWD ต้องขอทางกี่ทีตอนถึงปลายทาง */
 export const EVENT_AT = 7.2, EVENT_TIME = 3.6, BRAKE_AT = 2.5, CARRY_TIME = 20, CARRY_RATE = 0.75, CALL_BUSY = 3, EXIT_CROWD = 2;
@@ -149,7 +163,7 @@ export const EVENT_AT = 7.2, EVENT_TIME = 3.6, BRAKE_AT = 2.5, CARRY_TIME = 20, 
 export const REASONS: Record<keyof typeof POINTS, string> = {
   tea: 'เช็ดน้ำหก', noTea: 'น้ำเลอะตู้', call: 'แจ้งพนักงาน', noCall: 'ไม่แจ้งเหตุ',
   warn: 'เตือนตัวป่วน', noWarn: 'ปล่อยให้ป่วน', rush: 'รักษาคิวไว้ได้', seat: 'พุ่งนั่ง', fastSeat: 'พุ่งไวใน 0.8 วิ', sitting: 'นั่งต่อทุกวิ', yield: 'ลุกให้', exit: 'ลงถูกสถานี', dodge: 'หลับใส่ถูกคน', calm: 'ยืนชิล',
-  gripped: 'จับราวทัน', fell: 'หกล้ม!', carry: 'ช่วยถือของ', callYes: 'รับสายแม่', callNo: 'ไม่รับสายแม่', kidStay: 'ทนเด็กเตะ', kidUp: 'หลบเด็ก',
+  gripped: 'จับราวทัน', fell: 'หกล้ม!', leanOk: 'ดันหัวเนียนๆ', leanWoke: 'ปลุกเขาตื่น', returned: 'เก็บของคืน', doorHeld: 'กั้นประตู', carry: 'ช่วยถือของ', callYes: 'รับสายแม่', callNo: 'ไม่รับสายแม่', kidStay: 'ทนเด็กเตะ', kidUp: 'หลบเด็ก',
   noYield: 'ไม่ลุกให้', redSeat: 'ไม่ลุกเบาะแดง', caught: 'หลับโป๊ะ', fakeYield: 'ลุกผิดคน', decoySeat: 'เบาะมีของจอง', tired: 'ยืนจนเมื่อย', coldSeat: 'ลุกเร็วไป',
 };
 
@@ -157,6 +171,7 @@ export const REASONS: Record<keyof typeof POINTS, string> = {
 export const LINES = {
   gripped: ['ขาแน่น! 💪', 'มือเหนียวจริง'],
   fell: ['ขอโทษครับๆ 🙇', 'เหยียบเท้าป้า!'],
+  leanOk: ['เนียนมาก 🤫', 'ไม่ตื่นด้วย'], leanWoke: ['ผลักทำไม! 😠', 'กำลังฝันดีเลย'], returned: ['ขอบคุณมากนะหนู 🥹', 'คนดีที่โลกลืม'], doorHeld: ['กรุณาอย่ากั้นประตูค่ะ 📢', 'ทันพอดี ขอบคุณครับ!'],
   carry: ['ขอบใจนะหลาน 🙏', 'หนักหน่อยนะ'],
   callYes: ['ครับแม่ ใกล้ถึงแล้ว', 'กินแล้วแม่ 🍚'],
   callNo: ['แม่งอนแน่ 🥲', 'กลับบ้านโดนแน่'],
@@ -323,7 +338,7 @@ export const QUEUE_LINES = {
 export const POSTERS = ['หาย! เบาะนั่ง\nเจอแล้วโทรกลับ', 'รักกันจริง\nต้องลุกให้นั่ง', 'รับสมัคร\nคนจองที่'];
 
 /** วินาทีที่มีรถขบวนอื่นวิ่งสวนเฉียดหน้าต่าง */
-export const PASSING_AT = [30, 70, 104];
+export const PASSING_AT = [36, 84, 125];
 
 // ---------- เนื้อเรื่อง ----------
 /** สุ่มไม่ซ้ำเรื่องเดิมติดกัน เพิ่มเรื่องใหม่ต่อท้ายได้เลย */
@@ -381,3 +396,6 @@ export const EXTRAS: (Character & { act: 'phone' | 'sleep' | 'gaze' })[] = [
   { doll: 'genz', act: 'phone' }, { doll: 'farang', act: 'gaze' }, { doll: 'chef', act: 'sleep' }, { doll: 'nurse', act: 'sleep' }, { doll: 'engineer', act: 'gaze' },
 ];
 
+
+/** 3 ขั้นบนตั๋วโหมด ∞ */
+export const ENDLESS_STEPS = ['นั่งได้เรื่อยๆ ยิ่งนานยิ่งไว', 'Karma หมด = โดนเชิญลง', 'พอใจเมื่อไร กด “ลงสถานี” เก็บแต้ม'];

@@ -299,7 +299,7 @@ export class TrainScene {
   }
 
   private paintView(station: number) {
-    const { ctx: c, tex } = this.view, W = 2048, H = 384; this.view.station = station; const sky = ['#bfe3f2', '#cdeae0', '#f6d9e6', '#ffe3bd', '#d8d3f5', '#f7cdb4', '#c9d3e8', '#d9e6c9'][station];
+    const { ctx: c, tex } = this.view, W = 2048, H = 384; this.view.station = station; const sky = ['#bfe3f2', '#cdeae0', '#f6d9e6', '#ffe3bd', '#d8d3f5', '#f7cdb4', '#c9d3e8', '#cfe8f5', '#fbe3c4', '#d9e6c9'][station];
     c.fillStyle = sky; c.fillRect(0, 0, W, H); c.fillStyle = '#ffffff99'; for (let i = 0; i < 26; i++) { const x = i * 79, h = 90 + (i * 61) % 150; c.fillRect(x, H - 60 - h, 60, h); } c.fillStyle = '#8d7bb0'; c.fillRect(0, H - 64, W, 64); c.fillStyle = GOLD; c.fillRect(0, H - 64, W, 10);
     for (let i = 0; i < 4; i++) { const x = i * 512 + 256; c.fillStyle = DEEP; c.fillRect(x - 215, 95, 430, 110); c.fillStyle = GOLD; c.fillRect(x - 215, 205, 430, 12); c.fillStyle = '#fffaf0'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.font = '800 62px Kanit'; c.fillText(STATIONS[station].name, x, 152, 400); }
     tex.needsUpdate = true;

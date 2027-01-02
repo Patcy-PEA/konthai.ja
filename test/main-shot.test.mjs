@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { bestShot, createGame, duoWins, groupWins, judge, STAR_AT } from '../apps/main-shot/src/game/engine.ts';
+import { bestShot, createGame, duoWins, groupWins, judge, STAR_AT, isAunt } from '../apps/main-shot/src/game/engine.ts';
 import { DUO_ROASTS, LEVELS, POSE_NAMES, BONUS, BACKDROP, MAX_SCORE, ROUNDS, SCORE_ROASTS, SHEETS, SNAP_TIME, SPRINT_TIME, TITLES, titleFor } from '../apps/main-shot/src/data/gameData.ts';
 
 const seeded = (s = 1) => () => ((s = Math.imul(s ^ (s >>> 15), 1 | s) + 0x6D2B79F5 | 0) >>> 0) / 2 ** 32;
@@ -11,8 +11,8 @@ const play = (seed, brain) => { const g = createGame(seeded(seed), 0, Infinity);
 const mean = a => a.reduce((x, y) => x + y, 0) / a.length, seeds = Array.from({ length: 60 }, (_, i) => i + 1);
 
 /** คนเล่นรู้เรื่อง: วิ่งเข้าจุด เบียดคนที่บัง โพสตอนใกล้ลั่น (ช้ากว่าคนจริงนิดๆ: ตัดสินใจทุก 0.25 วิ) */
-const player = () => { let dir = still, at = 0; return (g, t) => { if (t < at) return dir; at = t + 0.25; const x = g.mode() === 'group' && g.left < 2.2 ? g.beam : g.c, dx = x - g.me.x, dz = 0.7 - g.me.z, d = Math.hypot(dx, dz); dir = d < 0.25 ? still : { x: dx / d, z: dz / d };
-  if (g.rivals.some(r => r.on && r.stun <= 0 && Math.hypot(r.x - g.me.x, r.z - g.me.z) < 1.8)) g.push(); if (g.left < 1.1 && (g.me.posing <= 0 || g.poseNow() !== g.want)) g.pose(); return dir; }; };
+const player = () => { let dir = still, at = 0; return (g, t) => { if (t < at) return dir; at = t + 0.25; const x = g.mode() === 'group' && g.left < 2.2 ? g.beam : g.spot(), dx = x - g.me.x, dz = 0.7 - g.me.z, d = Math.hypot(dx, dz); dir = d < 0.25 ? still : { x: dx / d, z: dz / d };
+  if (g.rivals.some(r => r.on && r.stun <= 0 && Math.hypot(r.x - g.me.x, r.z - g.me.z) < 1.8)) g.push(); if (g.left < 1.1 && g.me.posing <= 0) g.pose(); return dir; }; };
 
 test('8 รอบ คู่ดารา 6 วงเต็ม 2 (รอบ 4 กับ 8) ทั้งเกมราว 60 วิ', () => {
   assert.deepEqual(ROUNDS.map(r => r.mode), ['duo', 'duo', 'duo', 'group', 'duo', 'duo', 'duo', 'group']); assert.ok(ROUNDS.every(r => r.time >= 4.5 && r.time <= 5)); assert.ok(ROUNDS.every((r, i) => !r.hazard || i >= 4));
@@ -41,7 +41,7 @@ test('โพสแล้วเดินช้าลง บัฟวิ่งม�
 test('ความยาก: เล่นรู้เรื่องได้ฉายาสูง ยืนเฉยๆ ได้ฉายาต่ำสุด', () => {
   const good = seeds.map(s => play(s, player()).score()), idle = seeds.map(s => play(s, () => still).score()); const mash = seeds.map(s => play(s, g => { g.push(); g.pose(); const d = g.c - g.me.x; return { x: Math.sign(d), z: -1 }; }).score());
   console.log('คนเล่นเป็น', mean(good).toFixed(1), 'กดรัว', mean(mash).toFixed(1), 'ยืนเฉย', mean(idle).toFixed(1));
-  assert.ok(mean(good) >= 19 && mean(good) <= 34, String(mean(good))); assert.ok(mean(idle) < 7, String(mean(idle))); assert.ok(mean(mash) < mean(good));
+  assert.ok(mean(good) >= 15 && mean(good) <= 34, String(mean(good))); /* ไม่มีแต้มท่าที่เมนขอแล้ว */ assert.ok(mean(idle) < 7, String(mean(idle))); assert.ok(mean(mash) < mean(good));
 });
 test('คำแซวกับฉายาครบ ช่อง sprite ตรงตาราง และรูปเด่นเลือกถูก', () => {
   for (const s of [0, 1, 2, 3]) assert.ok(SCORE_ROASTS[s].length); for (const l of Object.values(DUO_ROASTS)) assert.equal(l.length, 5); assert.equal(titleFor(MAX_SCORE), TITLES[0]); assert.equal(titleFor(0), TITLES[3]);
@@ -63,9 +63,9 @@ test('รอบท้ายมีแก๊งป้ากับ staff และ 
   assert.ok(g.drain().some(e => e.type === 'bump' && e.by === 'staff') && g.me.stun > 0);
 });
 
-test('ไล่ป้าครบ 6 ครั้งได้ไม้ตายเพิ่ม ถือได้สูงสุด 2 และขอบคุณ staff ใกล้ๆ ได้โบนัสรอบละครั้ง', () => {
+test('ไล่ป้าครบ 10 ครั้งได้ไม้ตายใหม่ ถือได้ครั้งเดียว และขอบคุณ staff ใกล้ๆ ได้โบนัสรอบละครั้ง', () => {
   const g = createGame(() => 0.5, 0, Infinity), a = g.rivals[0], shoo = n => { for (let i = 0; i < n; i++) { g.me.cool = 0; g.me.stun = 0; a.x = g.me.x + 0.2; a.z = g.me.z - 0.5; g.push(); } };
-  shoo(5); assert.equal(g.me.ult, 1); shoo(1); assert.equal(g.me.ult, 2); assert.ok(g.drain().some(e => e.type === 'unlock')); shoo(12); assert.equal(g.me.ult, 2);
+  g.special(); g.me.posing = 0; g.me.big = false; assert.equal(g.me.ult, 0); shoo(9); assert.equal(g.me.ult, 0); shoo(1); assert.equal(g.me.ult, 1); assert.ok(g.drain().some(e => e.type === 'unlock')); shoo(20); assert.equal(g.me.ult, 1);
   while (g.round < 6) g.tick(0.05, still);
   const s = g.rivals.find(r => r.id === 'staff'); g.me.stun = 0; s.x = g.me.x + 4; s.z = g.me.z; g.thank(); assert.equal(g.bonus, 0);
   s.x = g.me.x + 1; const before = g.score(); g.thank(); g.thank(); assert.deepEqual([g.bonus, g.score() - before], [1, 1]);
@@ -76,9 +76,8 @@ test('พลาดครบ 3 รูปจบเกม', () => {
   assert.deepEqual([g.phase, g.hearts, g.shots.length], ['done', 0, 3]);
 });
 
-test('3 ด่าน: ง่ายไม่มีแก๊งป้า ยากมาตั้งแต่รอบ 3 และแลกชุดตามแต้ม', async () => {
-  const gang = level => { const g = createGame(() => 0.5, 0, Infinity, level), seen = []; while (g.round < 7) { g.tick(0.05, still); if (g.rivals.find(r => r.id === 'auntie2').on) seen.push(g.round); } return seen[0]; };
-  assert.deepEqual([gang(0), gang(1), gang(2), gang(3)], [undefined, 5, 2, 2]);
+test('ทุกงานมีป้า 3 คนตั้งแต่รูปแรก และแลกชุดตามแต้ม', async () => {
+  for (let level = 0; level < 4; level++) assert.deepEqual(createGame(() => 0.5, 0, undefined, level).rivals.filter(r => isAunt(r.id) && r.on).map(r => r.id), ['auntie', 'auntie2', 'auntie3'], `งาน ${level}`);
   const { pickOutfit } = await import('../apps/main-shot/src/utils/save.ts'), s = { points: 40, owned: [0], wear: 0, cleared: 0, level: 0 };
   assert.deepEqual(pickOutfit(s, 1), { ...s, points: 10, owned: [0, 1], wear: 1 }); assert.equal(pickOutfit(s, 2), s);
 });
@@ -105,6 +104,7 @@ test('ช่วยคนเป็นลมตอนหัวใจเต็ม �
 test('4 ด่านชื่อตามงาน ยากขึ้นเรื่อยๆ มีฉากและคลิปโบนัสครบ', () => {
   assert.deepEqual(LEVELS.map(l => l.name), ['มินิอีเวนต์หน้าห้าง', 'แฟนมีต', 'คอนเสิร์ตใหญ่', 'เวิลด์ทัวร์รอบสุดท้าย']);
   assert.ok(LEVELS.every((l, i) => !i || (l.min > LEVELS[i - 1].min && l.speed >= LEVELS[i - 1].speed && l.hearts <= LEVELS[i - 1].hearts)));
+  assert.equal(new Set(BONUS.map(b => b.act)).size, 4, 'รูปรางวัลท่าไม่ซ้ำกันทุกงาน');
   assert.deepEqual([BONUS.length, BACKDROP.length, LEVELS.map(l => l.boss)], [4, 4, [false, false, false, true]]);
 });
 
@@ -115,12 +115,10 @@ test('ป้าตัวแม่: ต้องเบียดสองที �
   const normal = setup(2), boss = setup(3); normal.g.special(); boss.g.special(); assert.ok(Math.abs(boss.a.vx) <= Math.abs(normal.a.vx) / 2 && boss.a.stun <= normal.a.stun / 2); assert.ok(boss.a.half > normal.a.half);
 });
 
-test('เมนสั่งท่า: สุ่ม 3 จาก 12 ท่า กดวนถึงท่าที่ขอได้ +1', () => {
+test('โพสท่า: ไม่มีท่าที่ต้องตรง กดทีเดียวได้แต้มเต็ม ท่ายังวน 3 จาก 12', () => {
   assert.equal(new Set(POSE_NAMES).size, 12);
-  const g = createGame(seeded(5), 0, Infinity); assert.equal(new Set(g.deck).size, 3); assert.ok(g.deck.includes(g.want) && g.want !== g.deck[0]);
-  const shoot = (presses) => { const g = createGame(seeded(5), 0, Infinity); g.rivals.forEach(r => { r.on = false; }); g.me.x = g.c; g.me.z = 0.6; g.left = 0.5; for (let i = 0; i < presses(g); i++) g.pose(); while (!g.shots.length) g.tick(0.05, still); return g.shots[0]; };
-  const to = g => g.deck.indexOf(g.want) + 1;
-  assert.deepEqual([shoot(to).called, shoot(to).total], [true, 5]); assert.deepEqual([shoot(() => 1).called, shoot(() => 1).total], [false, 4]); assert.equal(shoot(() => 0).called, false);
+  const shoot = presses => { const g = createGame(seeded(5), 0, Infinity); g.rivals.forEach(r => { r.on = false; }); g.me.x = g.spot(); g.me.z = 0.6; g.left = 0.5; for (let i = 0; i < presses; i++) g.pose(); while (!g.shots.length) g.tick(0.05, still); return g.shots[0]; };
+  assert.deepEqual([shoot(1).total, shoot(2).total, shoot(3).total, shoot(0).total], [4, 4, 4, 3]); assert.equal(createGame(seeded(5)).want, undefined);
   const seen = new Set(); for (let s = 1; s <= 80; s++) createGame(seeded(s)).deck.forEach(p => seen.add(p)); assert.equal(seen.size, 12);
 });
 
@@ -129,5 +127,33 @@ test('ฝึกเล่น: ไม่จับเวลา ไม่ถ่า�
   assert.equal(g.lesson, 'walk'); run(900); assert.deepEqual([g.lesson, g.left, g.shots.length], ['walk', left, 0]);
   g.special(); g.friends(); assert.deepEqual([g.me.ult, g.pals], [1, 1], 'ยังไม่ถึงขั้นไม้ตาย กดไม่ได้');
   g.me.x = g.c; g.me.z = 0.8; run(2); assert.equal(g.lesson, 'push'); run(120); g.push(); run(2); assert.equal(g.lesson, 'pose');
-  for (let i = 0; i < 3 && g.lesson === 'pose'; i++) { g.pose(); run(1); } assert.equal(g.lesson, 'ult'); g.special(); run(2); assert.equal(g.lesson, 'done'); assert.equal(g.shots.length, 0);
+  g.pose(); run(1); assert.equal(g.lesson, 'ult'); g.special(); run(2); assert.equal(g.lesson, 'done'); assert.equal(g.shots.length, 0);
+});
+
+test('เรียกพลังติ่งแล้วอยู่ในกรอบ: ไม่โดนบัง ไม่โดนหัก ผ่านแน่ แต่อยู่นอกกรอบยังไม่ติด', () => {
+  const shot = x => judge({ me: { x, z: 1, vx: 0, vz: 0, stun: 0, pose: 0, posing: 0, cool: 0, dx: 0 }, rivals: [{ id: 'auntie', x, z: 2, half: 0.95, on: true }], c: 0, beam: 0, hazard: null, round: 0, palsOn: true }, [-1.35, 1.35], 'duo');
+  const near = shot(-1.35); assert.deepEqual([near.penalty, near.by, near.total >= 2], [false, null, true]);
+  assert.equal(shot(5.7).total, 0);
+});
+
+test('เลือกเมน: ต้องยืนฝั่งเมนคนนั้นถึงได้แต้มเต็ม ยืนข้างคนอื่นแค่ติดเฟรม', () => {
+  const shoot = (level, oshi, dx) => { const g = createGame(() => 0.9, 0, Infinity, level, false, oshi); g.rivals.forEach(r => { r.on = false; }); g.faint = null; g.left = 0.04; g.me.x = g.spot() + dx; g.me.z = 0.7; g.pose(); g.tick(0.05, still); return g.shots[0]; };
+  for (const [level, count] of [[1, 2], [2, 4], [3, 4]]) for (let oshi = 0; oshi < count; oshi++) {
+    const s = shoot(level, oshi, 0); assert.deepEqual([s.total, s.bonus, s.penalty], [4, true, false], `งาน ${level} เมน ${oshi}`);
+  }
+  // คู่เมน: ไปยืนฝั่งอีกคนไม่ได้โบนัส และยืนตรงกลางก็ไม่ได้
+  const at = oshi => { const g = createGame(() => 0.9, 0, Infinity, 1, false, oshi); return g.spot() - g.c; };
+  assert.ok(Math.sign(at(0)) !== Math.sign(at(1)));
+  const other = shoot(1, 0, -2 * at(0)); assert.deepEqual([other.bonus, other.total < 4], [false, true]); assert.equal(shoot(1, 0, -at(0)).bonus, false);
+});
+
+test('เมนคนเดียวจุดยืนคือกลางเฟรมเหมือนเดิม', () => {
+  const g = createGame(() => 0.9, 0, Infinity, 0); assert.equal(g.spot(), g.c);
+});
+
+test('ชื่อเมนที่แก้: ว่างใช้ชื่อเดิม ยาวเกินตัด และทุกงานมีเมนครบตามจำนวน', async () => {
+  const { cleanNames, DEFAULT_NAMES, NAME_MAX } = await import('../apps/main-shot/src/utils/names.ts'), { castIds } = await import('../apps/main-shot/src/data/gameData.ts');
+  const n = cleanNames({ duo: ['   ', 'ก'.repeat(40)], group: ' วงใหม่ ' });
+  assert.deepEqual([n.duo[0], n.duo[1].length, n.group, n.band], [DEFAULT_NAMES.duo[0], NAME_MAX, 'วงใหม่', DEFAULT_NAMES.band]);
+  assert.deepEqual([0, 1, 2, 3].map(l => castIds(l).length), [1, 2, 4, 4]);
 });

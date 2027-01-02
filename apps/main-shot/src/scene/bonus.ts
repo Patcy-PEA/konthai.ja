@@ -1,15 +1,15 @@
-// คลิปโบนัสท้ายด่าน: เรากับเมนหนึ่งคน สามแอ็ค มินิฮาร์ทคู่ ชูป้ายไฟ ชูสองนิ้ว ถ่าย close-up
+// คลิปโบนัสท้ายด่าน: เรากับเมนหนึ่งคน ถ่าย close-up รูปเดียว ท่าเปลี่ยนตามด่าน
 import * as THREE from 'three';
 import type { Pose } from '@seat/scene/figure.ts';
 import { part } from '@seat/scene/figure.ts';
 import { mat } from '@dolls';
-import type { ActorId } from '../data/gameData.ts';
+import type { ActorId, BonusAct } from '../data/gameData.ts';
 import { Actor, board, cube } from './actor.ts';
 
 const V = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z), UP = V(0, 1, 0), GAP = 0.53;
-/** วินาที: เริ่มซูมเข้า, เริ่มแอ็คแรก, ลั่นชัตเตอร์แต่ละแอ็ค, ค้างท่าหลังลั่น */
-export const BONUS_AT = { zoom: 1.7, heart: 2.1, shots: [4.8, 7.6, 10.4], hold: 0.35 };
-type Act = 'hi' | 'heart' | 'sign' | 'peace';
+/** วินาที: เริ่มซูมเข้า, เริ่มแอ็ค, ลั่นชัตเตอร์ */
+export const BONUS_AT = { zoom: 1.7, start: 2.1, shot: 4.8 };
+type Act = 'hi' | BonusAct;
 const ease = (k: number) => { const x = THREE.MathUtils.clamp(k, 0, 1); return x * x * (3 - 2 * x); };
 
 const shape = new THREE.Shape(); shape.moveTo(0, -0.3); shape.bezierCurveTo(-0.5, 0.02, -0.26, 0.36, 0, 0.14); shape.bezierCurveTo(0.26, 0.36, 0.5, 0.02, 0, -0.3);
@@ -27,12 +27,12 @@ function glow() {
 }
 
 export class Bonus {
-  s = new THREE.Scene(); t = 0;
+  s = new THREE.Scene(); t = 0; private chosen: BonusAct;
   at = V(0, 0, 0); from = V(0, 0, 0); hw = 1; hv = 1;
   private calm: boolean; private card: THREE.Group; private pair: { a: Actor; side: -1 | 1; pop: THREE.Mesh; thumbs: { at: THREE.Vector3; q: THREE.Quaternion }[] }[]; private floats: THREE.Mesh[] = [];
 
-  constructor(idol: ActorId, sign: string, calm: boolean) {
-    this.calm = calm; const S = this.s; S.background = new THREE.Color('#ef7fae'); const sun = new THREE.DirectionalLight('#fff4e4', 1.7), rim = new THREE.DirectionalLight('#ff9cc8', 1.3); sun.position.set(-3, 6, 8); rim.position.set(5, 5, -4);
+  constructor(idol: ActorId, chosen: BonusAct, sign: string, calm: boolean) {
+    this.calm = calm; this.chosen = chosen; const S = this.s; S.background = new THREE.Color('#ef7fae'); const sun = new THREE.DirectionalLight('#fff4e4', 1.7), rim = new THREE.DirectionalLight('#ff9cc8', 1.3); sun.position.set(-3, 6, 8); rim.position.set(5, 5, -4);
     S.add(new THREE.HemisphereLight('#ffffff', '#e0a5b5', 2), sun, rim); const wall = part(S, new THREE.PlaneGeometry(20, 20), new THREE.MeshBasicMaterial({ map: glow(), toneMapped: false }), [0, 3.3, -5]); wall.castShadow = false;
     this.pair = ([[new Actor('me', 1), -1], [new Actor(idol, 2), 1]] as const).map(([a, side]) => { const pop = heart('#ff2f63'); S.add(a.root, pop); a.root.position.set(side * GAP, 0, 0); if (a.fig.head) { const h = a.fig.head; part(h, GRIN, '#7a1420', [0, -0.2, 0.49], [0.19, 0.16, 0.08]); part(h, cube, '#ffffff', [0, -0.225, 0.55], [0.27, 0.05, 0.06]); } return { a, side, pop, thumbs: a.fig.arms!.map(x => ({ at: x.hand.children[5]!.position.clone(), q: x.hand.children[5]!.quaternion.clone() })) }; });
     this.card = board(sign, 1.5, 0.86, '#2a1238', '#ffe14d', '#ff5fa8'); this.pair[0]!.a.root.add(this.card);
@@ -40,16 +40,18 @@ export class Bonus {
     this.update(0);
   }
 
-  /** แอ็คที่เท่าไรของตอนนี้ (-1 = ยังทักทายอยู่) กับเวลาที่เริ่ม */
-  private act(): [Act, number] { const { heart, shots, hold } = BONUS_AT, t = this.t; if (t <= heart) return ['hi', 0]; if (t <= shots[0]! + hold) return ['heart', heart]; return t <= shots[1]! + hold ? ['sign', shots[0]! + hold] : ['peace', shots[1]! + hold]; }
-  /** ไปวินาทีลั่นของแอ็คที่ n ท่านิ่งและตาไม่กะพริบ */
-  settle(n: number) { const at = BONUS_AT.shots[n]!; if (this.t < at - 0.1) { this.t = at - 1.6; for (let i = 0; i < 40; i++) this.update(0.04); } while (this.blinking()) this.t += 0.02; this.update(0); }
+  /** ก่อนถึงเวลาเป็นช่วงทักทาย จากนั้นค้างท่าของด่านนี้ */
+  private act(): [Act, number] { return this.t <= BONUS_AT.start ? ['hi', 0] : [this.chosen, BONUS_AT.start]; }
+  /** ไปวินาทีลั่นชัตเตอร์ ท่านิ่งและตาไม่กะพริบ */
+  settle() { const at = BONUS_AT.shot; if (this.t < at - 0.1) { this.t = at - 1.6; for (let i = 0; i < 40; i++) this.update(0.04); } while (this.blinking()) this.t += 0.02; this.update(0); }
   private blinking() { return [1, 2].some(seed => (this.t * 0.7 + seed * 1.7) % 3.1 < 0.12); }
 
   private pose(act: Act, side: -1 | 1): Pose {
     const { t, calm } = this, base = { x: side * GAP, z: 0, turn: side * -0.1, roll: side * 0.035, look: V(side * -0.3, 3.3, 12), open: 0.3, mood: -0.35 };
     if (act === 'hi') return { x: side * (GAP + 0.12), y: calm ? 0 : Math.abs(Math.sin(t * 6 + side)) * 0.09, z: 0, turn: side * -0.35, look: V(-side * 3, 3.4, 3), one: [side, side * (1 + Math.sin(t * 10) * 0.14), 3.95, 0.45], open: 0.25, mood: -0.1 };
     if (act === 'heart') return { ...base, one: [side, side * 0.72, 3.5, 0.9] };
+    // ต่อครึ่งหัวใจคนละมือด้านใน ยกเหนือหัวตรงกลาง
+    if (act === 'big') return { ...base, x: side * GAP, one: [side < 0 ? 1 : -1, -side * 0.45, 4.35, 0.35], roll: side * -0.05, open: 0.6 };
     // เราชูป้ายสองมือ เมนชี้ป้าย
     if (act === 'sign') return side < 0 ? { ...base, x: -GAP - 0.1, hands: [0.05, 2.5, 1.08], spread: 0.6, open: 0.6 } : { ...base, x: GAP + 0.12, one: [-1, -0.5, 3.44, 0.95], turn: -0.2, roll: -0.03 };
     return { ...base, x: side * (GAP - 0.05), one: [side, side * 0.56, 3.45, 1], roll: side * 0.02 };
@@ -65,6 +67,7 @@ export class Bonus {
       // เมนชี้ป้าย: นิ้วชี้เหยียด ที่เหลือกำ
       if (point) { hand.rotation.set(0.15, -0.9, 0, 'YXZ'); hand.fingers.forEach((f, i) => { f.rotation.x = i === 3 ? 0 : 1.7 * k; }); return; }
       if (act === 'sign') return;
+      if (act === 'big') { const inner = arms[side < 0 ? 1 : 0]!.hand; pop.visible = side < 0 && k > 0.5; if (pop.visible) { a.root.updateMatrixWorld(true); inner.getWorldPosition(pop.position); pop.position.set(0, pop.position.y + 0.38, pop.position.z); pop.scale.setScalar(1.5 * ease((k - 0.5) * 2)); } return; }
       // มือตั้งขึ้น: มินิฮาร์ทไขว้นิ้วชี้กับนิ้วโป้ง หรือชูสองนิ้ว
       hand.rotation.set(-Math.PI / 2, 0, act === 'peace' ? side * 0.12 : 0); hand.scale.setScalar(1.2); hand.scale.x *= -side; if (act === 'hi') return;
       if (act === 'heart') { hand.fingers.forEach((f, i) => f.rotation.set(i === 3 ? 0.12 * k : 0.1 + 1.75 * k, i === 3 ? 0.42 * k : 0, 0)); thumb.position.set(0.2, -0.05, 0.2); thumb.quaternion.setFromUnitVectors(UP, V(-0.42, -0.1, 1).normalize()); }

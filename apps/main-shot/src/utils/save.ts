@@ -2,7 +2,7 @@
 import { OUTFITS } from '../data/gameData.ts';
 
 const KEY = 'mainshot:save';
-export interface Save { points: number; owned: number[]; wear: number; /** ผ่านมาแล้วกี่ด่าน */ cleared: number; level: number }
+export interface Save { points: number; owned: number[]; wear: number; /** ผ่านมาแล้วกี่ด่าน */ cleared: number; level: number; /** เมนที่เลือกของแต่ละงาน */ oshi?: number[] }
 const FRESH: Save = { points: 0, owned: [0], wear: 0, cleared: 0, level: 0 };
 export function load(): Save { try { const s = { ...FRESH, ...JSON.parse(localStorage.getItem(KEY) ?? '{}') } as Save; return OUTFITS[s.wear] ? s : { ...s, wear: 0 }; } catch { return FRESH; } }
 export function store(s: Save) { try { localStorage.setItem(KEY, JSON.stringify(s)); } catch { /* เก็บไม่ได้ก็เล่นต่อ */ } return s; }

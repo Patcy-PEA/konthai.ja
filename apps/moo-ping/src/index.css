@@ -117,6 +117,9 @@
 /* ของเคียง: ปุ่มใหญ่ใต้ถาด */
 .sides { height: 48px; } .sides button { flex: 1; display: flex; align-items: center; justify-content: center; gap: 6px; border: 3px solid var(--color-ink); border-radius: 14px; background: #fff; box-shadow: 0 3px 0 #0005; font-weight: 800; } .sides button:active { translate: 0 2px; }
 .sides button[data-want="true"] { background: #fff1b8; } .sides :is(svg, img) { width: 28px; height: 30px; object-fit: contain; } .sides i { position: absolute; top: -8px; right: -4px; min-width: 22px; padding: 0 5px; border: 2px solid var(--color-ink); border-radius: 999px; background: var(--color-red); color: #fff; font-style: normal; font-size: 0.8rem; }
+@media (max-width: 379px) { .hud-icon { width: 40px; } .hud-side { gap: 2px; } .pork-hud { gap: 3px; } .pork-hud .hud-box { min-width: 50px; padding: 1px 4px; } .fuse { padding: 2px 4px 4px; } .fuse small { font-size: 0.66rem; } .fuse svg { display: none; } .cook b { font-size: 0.7rem; padding: 0 3px; } .meat-tag small { display: none; } .do-shoo { flex-basis: 58px; font-size: 0.82rem; } }
+/* จอเตี้ย: เก็บป้ายร้าน บีบถาด ให้เตายังใหญ่ */
+@media (max-height: 740px) { .shop-sign { display: none; } .quip { height: 40px; margin-top: 10px; } .quip p { font-size: 0.78rem; } .meats { height: 100px; } .rest { height: 46px; } .rest svg, .rest img { height: 34px; } .pork-deck { gap: 6px; padding-top: 15px; } .meat-tag small { display: none; } }
 @media (max-height: 740px) { .cards { height: 106px; } .card-pork { min-height: 40px; } .card-pork img { height: 26px; } .card-pork[data-many="true"] :is(svg, img) { height: 34px; } .sides { height: 44px; } }
 @media (max-width: 379px) { .card { min-width: 76px; padding-inline: 3px; } .card > b { max-width: 92px; } .sides button { gap: 3px; font-size: 0.85rem; } }
 .stage-card.fail button { margin-top: 12px; } .fail-home { min-height: 44px; padding: 4px 16px; font-weight: 800; text-decoration: underline; }
@@ -130,3 +133,18 @@
 .pork-tip::after { content: ''; position: absolute; left: var(--tail); top: 100%; translate: -50% 0; border: 10px solid transparent; border-top-color: var(--color-ink); border-bottom: 0; }
 .pork-tip[data-below="true"]::after { top: auto; bottom: 100%; border-top: 0; border-bottom: 10px solid var(--color-ink); }
 @media (max-width: 360px) { .sides button { gap: 2px; padding-inline: 2px; font-size: 0.8rem; white-space: nowrap; } }
+/* แนวนอนเตี้ย: โต๊ะย้ายไปขวาเต็มความสูง */
+@media (min-width: 600px) and (max-height: 520px) { .pork-deck { top: 0; left: auto; right: 0; width: 320px; align-content: center; gap: 10px; padding: 12px 10px; border: 0; border-left: 4px solid var(--color-ink); border-radius: 0; background: #e7efe0; translate: none; } header:has(.pork-hud) { right: 320px; } .cards { height: 112px; margin-top: 4px; } .card-pork { min-height: 34px; } .card-pork img, .card-pork[data-many="true"] :is(svg, img) { height: 26px; } .card-pork small { display: none; } .quip { height: 34px; margin-top: 8px; } .meats { height: 130px; } .sides { height: 44px; } }
+.cert.pork-card { aspect-ratio: 1080 / 1500; border-radius: 6px; } .pork-tools { grid-template-columns: repeat(3, 1fr); } .pork-more { display: flex; gap: 8px; width: 100%; } .pork-more button { flex: 1; min-height: 48px; border: 3px solid var(--color-ink); border-radius: 14px; background: var(--color-violet); color: #fff; font-weight: 800; }
+@media (max-width: 379px) { .intro-vs { top: 31%; font-size: 2.8rem; } }
+@media (max-height: 520px) { .intro[data-two="true"]::after { height: 22%; } .intro-vs { top: 40%; font-size: 2.2rem; } .intro-btn { bottom: max(10px, env(safe-area-inset-bottom)); min-height: 56px; } }
+@media (prefers-reduced-motion: reduce) { .cell .cook b, .cell::before, .do-shoo, .fuse, .meat-pile::after, .link path, .link circle, .intro-btn, .intro-vs, .intro::before, .quip p { animation: none !important; } .brief ol li { transition: none !important; } }
+/* ---------- อ่านง่ายและแตะง่าย: ตัวหนังสือไม่ต่ำกว่า 12px ปุ่มกว้างสูงอย่างน้อย 44px ---------- */
+.rest small, .meat-tag small, .fuse small { font-size: 0.75rem; }
+.hud-pause { min-height: 44px; align-self: center; width: 56px; }
+.hud-icon { width: 44px; } @media (max-width: 379px) { .hud-icon { width: 40px; } .sides { height: 44px; } }
+@media (min-width: 600px) and (max-height: 520px) { .sides button { gap: 2px; padding-inline: 2px; font-size: 0.82rem; white-space: nowrap; } }
+/* แถบเลือกด่านหน้าแรก กับโหมดเล่นไปเรื่อยๆ */
+.start-acts .stages { gap: 5px; } .start-acts .stages button { flex: 1; min-width: 0; padding: 0; font-size: 1.15rem; } .start-acts .stages button.endless { flex: 2.2; font-size: 1rem; }
+.start-acts .stages button[aria-pressed="true"] { background: var(--color-gold); box-shadow: 0 0 0 3px var(--color-red), 0 3px 0 var(--color-ink); } .start-acts .stages button:disabled { background: #c9ced1; font-size: 0.9rem; }
+@media (max-height: 520px) { .start-acts { bottom: 92px; gap: 6px; } }

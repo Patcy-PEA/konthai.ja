@@ -194,3 +194,9 @@ test('โฟโต้การ์ด: เดินไปเก็บได้ห
   const g = createGame(() => 0.9, 0, Infinity, 1); toRound(g, 1); noRivals(g);
   assert.ok(Math.abs(g.card.x - g.to) > 2.7); g.me.x = g.card.x; g.me.z = g.card.z; g.tick(0.02, still); assert.deepEqual([g.cards, g.card], [1, null]);
 });
+
+test('ด่านยากเรียกเพื่อนได้ 2 ครั้ง ด่านง่ายครั้งเดียว', () => {
+  assert.deepEqual([0, 1, 2, 3].map(l => createGame(() => 0.9, 0, Infinity, l).pals), [1, 1, 2, 2]);
+  const g = createGame(() => 0.9, 0, Infinity, 3); g.friends(); g.friends(); assert.equal(g.pals, 1, 'รูปเดียวเรียกซ้ำไม่ได้');
+  while (g.round < 1) g.tick(0.05, still); g.me.stun = 0; g.friends(); assert.deepEqual([g.pals, g.palsOn], [0, true]);
+});

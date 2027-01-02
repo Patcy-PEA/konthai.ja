@@ -1,6 +1,6 @@
 // กติกาล้วนๆ ไม่แตะหน้าจอ ทดสอบได้ด้วย npm test ที่ root
 // แกน x ซ้าย-ขวา, z ยิ่งมากยิ่งใกล้กล้อง ดารายืนที่ z = 0 หันหน้าหากล้องที่ z = LENS
-import { ROUNDS, SHOO_PER_ULT, ULT_MAX, THANK_REACH, PASS_MIN, LEVELS, ENDLESS_HEARTS, EVENT_EVERY, STREAK_HEART, FRIEND_USES, SNAP_TIME, SPRINT_BUFF, POSE_NAMES, DECK, type LessonStep, type Mode } from '../data/gameData.ts';
+import { ROUNDS, SHOO_PER_ULT, ULT_MAX, THANK_REACH, PASS_MIN, LEVELS, ENDLESS_HEARTS, EVENT_EVERY, STREAK_HEART, SNAP_TIME, SPRINT_BUFF, POSE_NAMES, DECK, type LessonStep, type Mode } from '../data/gameData.ts';
 
 export const LENS = 12, FIELD = { x: 5.7, z: 5.4 }, HALF: Record<Mode, number> = { duo: 2.7, group: 4.3 };
 export const STAR_AT: Record<Mode, number[]> = { duo: [-1.35, 1.35], group: [-3.2, -1.35, 1.35, 3.2] };
@@ -76,7 +76,7 @@ export function createGame(rng: () => number = Math.random, boost = 0, hearts?: 
       const at = lv.stars.duo; if (at.length < 2) return g.c;
       const x = at[g.swapped && at.length === 2 ? 1 - g.oshi : g.oshi]!; return g.c + x - Math.sign(x) * OSHI_GAP;
     },
-    me: { ...body(0, 4.6), pose: 0, posing: 0, cool: 0, dx: 0, ult: SPECIAL_USES, big: false, used: 0, shooed: 0 }, bonus: boost >= 1 ? 1 : 0, thanked: false, hearts: hearts ?? top(), faint: null, pals: FRIEND_USES, palsOn: false, deck: [0, 1, 2], lesson: practice ? 'walk' : null,
+    me: { ...body(0, 4.6), pose: 0, posing: 0, cool: 0, dx: 0, ult: SPECIAL_USES, big: false, used: 0, shooed: 0 }, bonus: boost >= 1 ? 1 : 0, thanked: false, hearts: hearts ?? top(), faint: null, pals: lv.pals, palsOn: false, deck: [0, 1, 2], lesson: practice ? 'walk' : null,
     poseNow: () => g.deck[Math.max(0, presses - 1) % DECK]!, poseNext: () => g.deck[presses % DECK]!,
     rivals: [{ ...body(-4.6, 3), id: 'auntie', half: 0.95, on: true, up: false }, { ...body(5.2, 2.6), id: 'lens', half: 0.5, on: false, up: false }, { ...body(-5.2, 4.4), id: 'bomb', half: 0.6, on: false, up: false },
       { ...body(4.8, 4), id: 'auntie2', half: 0.8, on: false, up: false }, { ...body(-5.4, 2), id: 'auntie3', half: 0.8, on: false, up: false }, { ...body(5.6, 1), id: 'staff', half: 0.5, on: false, up: false }],

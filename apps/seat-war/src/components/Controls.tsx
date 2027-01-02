@@ -13,18 +13,18 @@ function useFirstTime(on: boolean, key: string) {
 }
 
 interface Props {
-  seated: boolean; asleep: boolean; offer: boolean; visitor: boolean; doors: boolean; prank: boolean; help: HelpKind | null; helpLeft: number; goHelp: () => void;
+  seated: boolean; asleep: boolean; offer: boolean; blocked: boolean; crowd: number; busy: boolean; visitor: boolean; doors: boolean; prank: boolean; help: HelpKind | null; helpLeft: number; goHelp: () => void;
   dash: () => void; warn: () => void; yieldSeat: () => void; getOff: () => void; sleepDown: () => void; sleepUp: () => void; sleepToggle: () => void;
 }
 
 /** แผงปุ่ม: ปุ่มที่ใช้ได้ตอนนี้นูนมีสี ปุ่มที่ยังใช้ไม่ได้ยุบสีเทา ถึงจังหวะจะมีวงทองกะพริบ */
-export function Controls({ seated, asleep, offer, visitor, doors, prank, help, helpLeft, goHelp, warn, dash, yieldSeat, getOff, sleepDown, sleepUp, sleepToggle }: Props) {
+export function Controls({ seated, asleep, offer, blocked, crowd, busy, visitor, doors, prank, help, helpLeft, goHelp, warn, dash, yieldSeat, getOff, sleepDown, sleepUp, sleepToggle }: Props) {
   const newWarn = useFirstTime(prank, 'seatwar:seen-warn'), newHelp = useFirstTime(!!help, 'seatwar:seen-help');
   return (
     <div className="deck">
-      <button type="button" hidden={!doors} {...act(getOff)} aria-label="ลงรถที่นี่" className="key key-exit key-off key-say">
+      <button type="button" hidden={!doors} {...act(getOff)} aria-label={crowd ? 'ขอทางลงรถ' : 'ลงรถที่นี่'} className="key key-exit key-off key-say">
         <ExitIcon />
-        <b>ลงสถานี</b>
+        <b>{crowd ? `ขอทาง ${crowd}` : 'ลงสถานี'}</b>
         <kbd>F</kbd>
       </button>
       <button type="button" hidden={!prank} {...act(warn)} aria-label={seated ? 'ลุกไปเตือนตัวป่วน' : 'เตือนตัวป่วน'} className="key key-exit key-warn key-help" data-hot={newWarn}>
@@ -35,9 +35,9 @@ export function Controls({ seated, asleep, offer, visitor, doors, prank, help, h
         {help && <><b><span aria-hidden="true">{help === 'tea' ? '🧽' : '📞'}</span> {HELPS[help].act}</b><small aria-hidden="true">{helpLeft} วิ</small></>}<kbd>F</kbd>
       </button>
       <div className="keys">
-        <button type="button" {...act(dash)} aria-disabled={seated} data-hot={offer && !seated} className="key key-dash">
+        <button type="button" {...act(dash)} aria-disabled={seated || busy} data-hot={offer && !seated && !busy} className="key key-dash">
           <i className="glyph"><SeatIcon /></i>
-          <span><b>พุ่งนั่ง</b><small>เห็นเบาะว่าง</small></span><kbd>A</kbd>
+          <span>{busy && !seated ? <><b>📱 คุยสาย</b><small>รอแป๊บ</small></> : blocked && !seated ? <><b>🙏 ขอทาง</b><small>มีคนบังเบาะ</small></> : <><b>พุ่งนั่ง</b><small>เห็นเบาะว่าง</small></>}</span><kbd>A</kbd>
         </button>
         <button type="button" {...act(yieldSeat)} aria-disabled={!seated} data-hot={seated && visitor} className="key key-yield">
           <i className="glyph"><SignGlyph help /></i><span><b>ลุกให้</b><small>เจอหัวใจแดง</small></span><kbd>S</kbd>

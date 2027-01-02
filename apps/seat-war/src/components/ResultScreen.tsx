@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { MASTER, MAX_LEVEL, SHARE, STATIONS, TITLES } from '../data/gameData.ts';
+import { MASTER, SHARE, STATIONS, TITLES } from '../data/gameData.ts';
 import { cleared } from '../game/engine.ts';
 import type { TrainScene } from '../scene/train.ts';
 import { drawCard, PHOTO, saveCard, shareCard } from '../utils/card.ts';
@@ -35,7 +35,7 @@ export function ResultScreen({ scene, result, high, record, onPlay }: { scene: T
     <div className="end">
       {card ? <img src={card.url} width={1080} height={1800} className="result-card" alt={`ใบเตือนผู้โดยสาร ฉายา ${title.name} คะแนน ${result.score} ${stamp}`} /> : <div className="flex-1" />}
       <div className="acts">
-        <button type="button" autoFocus className="tag" onClick={onPlay}>{!passed ? 'แก้มืออีกที' : result.level < MAX_LEVEL ? `ไปด่าน ${result.level + 1}` : 'เล่นด่านสุดท้ายอีก'}</button>
+        <button type="button" autoFocus className="tag" onClick={onPlay}>{!passed ? 'แก้มืออีกที' : `ไปด่าน ${result.level + 1}`}</button>
         <hr />
         {acts.map(([name, fn], i) => <button key={name} type="button" className="plain" disabled={!card} onClick={async () => { const t = await fn(); setNote({ at: i, text: t }); setTimeout(() => setNote(n => (n.at === i ? { at: -1, text: '' } : n)), 2200); }}>{note.at === i ? note.text : name}</button>)}
       </div>

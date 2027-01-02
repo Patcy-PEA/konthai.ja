@@ -60,7 +60,7 @@ export const HELP_LINES = ['พี่ staff! มีคนเป็นลม!', '
 export const FRIEND_LINES = ['พลังติ่ง รวมร่าง!', 'เพื่อนมา ป้าหลบ!', 'ด้อมเรามากันครบ!'];
 /** ผ่านด่าน = หัวใจไม่หมด และแต้มถึงขั้นต่ำ */
 /** โหมด ∞: หัวใจ, เปลี่ยนงานทุกกี่รูป, เป๊ะติดกันกี่รูปได้หัวใจคืน */
-export const ENDLESS_OPEN: boolean = false; // ปิดไว้ก่อน เปลี่ยนเป็น true เมื่อจะเปิดให้เล่น
+export const ENDLESS_OPEN: boolean = true; // false = ปิดปุ่ม ∞ ไว้สำหรับทุกคน
 export const ENDLESS_HEARTS = 3, EVENT_EVERY = 5, STREAK_HEART = 5;
 /** โฟโต้การ์ด 1 ใบแลกเป็นแต้มชุดได้เท่านี้ */
 export const CARD_POINTS = 3;

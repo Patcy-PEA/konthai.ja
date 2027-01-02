@@ -12,7 +12,7 @@
   - รัน: `cd apps/seat-war && npm install && npm run dev` (http://localhost:5220) แก้เสร็จต้อง `npm run build` แล้ว commit `games/seat-war/` ด้วย
   - ลองให้บอตเล่น: เปิดเกมด้วย `?dev` กดเริ่ม แล้วโหลด `test/seat-drive.js`
 - `apps/main-shot/` ซอร์สของ อยากถ่ายรูปกับเมนเท่านั้น (ชุดเครื่องมือเดียวกัน) ส่วน `games/main-shot/` คือไฟล์ที่ build แล้ว
-  - `src/data/gameData.ts` คำแซว ฉายา ชื่อดาราสมมติ จังหวะ 8 รอบ (`ROUNDS`) และช่องใส่ sprite sheet (`SHEETS` บอกขนาดกริดกับลำดับช่อง ใส่ `src` แล้วรูปจะแทนตุ๊กตา 3D)
+  - `src/data/gameData.ts` คำแซว ฉายา ชื่อดาราสมมติ จังหวะ 6 รอบ (`ROUNDS`) และช่องใส่ sprite sheet (`SHEETS` บอกขนาดกริดกับลำดับช่อง ใส่ `src` แล้วรูปจะแทนตุ๊กตา 3D)
   - `src/game/engine.ts` กติกา การบัง และคะแนน, `src/game/roast.ts` เลือกคำแซว, `src/scene/` ฉาก 3D กับการถ่ายรูปจริงจากฉาก, `src/utils/certificate.ts` ใบประกาศ
   - ใช้ตุ๊กตา เสียง ปุ่ม และ CSS ร่วมกับ `apps/seat-war/src` (ชื่อย่อ `@seat`) แก้ไฟล์ร่วมแล้วต้อง build ทั้งสองเกม
   - รัน: `cd apps/main-shot && npm install && npm run dev` (http://localhost:5230) บอตเล่นผ่านหน้าจอ: เปิด `?dev` แล้วโหลด `test/shot-drive.js`

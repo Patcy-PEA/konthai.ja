@@ -12,7 +12,7 @@ import { StageScene } from './scene/stage.ts';
 import { CARD_POINTS, ENDLESS_OPEN, LEVELS, OUTFITS, castIds, isAlive } from './data/gameData.ts';
 import { load, pickOutfit, store, type Save } from './utils/save.ts';
 
-const HIGH_KEY = 'mainshot:high';
+const HIGH_KEY = 'mainshot:high6';
 type Screen = { name: 'start' } | { name: 'intro'; play?: boolean } | { name: 'lesson'; round: number } | { name: 'finale' } | { name: 'sprint' | 'play'; round: number; boost: number } | { name: 'bonus' | 'result' | 'finale'; round: number; result: Result; record: boolean; framed?: HTMLCanvasElement[] };
 
 export function App() {

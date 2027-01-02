@@ -157,7 +157,7 @@ export function createGame(rng: () => number = Math.random, boost = 0, hearts?: 
   function go(b: Body, x: number, z: number, speed: number, dt: number) { const dx = x - b.x, dz = z - b.z, d = Math.hypot(dx, dz); if (d < 0.05) return true; const s = Math.min(d, speed * dt) / d; b.x += dx * s; b.z += dz * s; return d < 0.35; }
   function think(r: Rival, dt: number) {
     if (r.stun > 0) return;
-    const { me, c } = g, fast = (0.88 + (g.round % ROUNDS.length) * 0.05) * lv.speed * (1 + 0.1 * loop), half = HALF[cfg().mode], near = Math.abs(me.x - c) < half && me.z < 3.4;
+    const { me, c } = g, fast = (0.88 + (g.round % ROUNDS.length) * 0.07) * lv.speed * (1 + 0.1 * loop), half = HALF[cfg().mode], near = Math.abs(me.x - c) < half && me.z < 3.4;
     if (r.id === 'auntie') { const x = near ? me.x + 0.25 : c - 0.4; r.up = go(r, x, near ? Math.min(3.6, me.z + 1.35) : 2.2, 3 * fast, dt); }
     else if (isAunt(r.id)) { const off = r.id === 'auntie2' ? -0.9 : 1.1, x = near ? me.x + off : c + off * 2; r.up = go(r, x, near ? Math.min(4.2, me.z + 1.7) : 3, 2.5 * fast, dt); }
     else if (r.id === 'staff') {

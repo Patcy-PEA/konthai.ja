@@ -4,6 +4,7 @@ import { createGame, scolded, titleFor, type Game, type GameEvent, type PointKey
 import type { Face, TrainScene } from '../scene/train.ts';
 import { crewFor, cutter } from '../scene/platform.ts';
 import { NewTicket } from './NewTicket.tsx';
+import { ringPhone } from '../utils/ring.ts';
 import { PeekTicket } from './PeekTicket.tsx';
 import { RideGuide } from './RideGuide.tsx';
 import { Coach } from './Coach.tsx';
@@ -33,8 +34,8 @@ const LINE_OF: Partial<Record<PointKey, keyof typeof LINES>> = { caught: 'fakeSl
 const BAD = new Set<PointKey>(['fell', 'callNo', 'kidStay', 'redSeat', 'noYield', 'caught', 'fakeYield', 'decoySeat', 'coldSeat', 'noTea', 'noCall']);
 const signed = (n: number) => (n > 0 ? '+' : '−') + Math.abs(n);
 
-interface Hud { dest: number; tickets: number; score: number; karma: number; time: number; station: number; stops: number; seated: boolean; asleep: boolean; combo: number; bubble: string; real: boolean; offer: boolean; blocked: boolean; into: number; doors: boolean; prank: boolean; help: HelpKind | null; helpLeft: number; helping: boolean; event: EventKind | null; busy: boolean; teach: boolean; eventLeft: number; held: number }
-const hudOf = (g: Game): Hud => ({ score: g.score, karma: g.karma, time: Math.floor(g.time / 5), station: g.station, stops: g.stops, seated: g.seat !== null, asleep: g.asleep, combo: g.combo, bubble: g.visit ? (g.visit.real ? PRIORITY : FAKES)[g.visit.who].say[g.visit.say] : '', real: !!g.visit?.real, offer: !!g.offer, blocked: !!g.offer?.blocked, event: g.event && !g.event.done ? g.event.kind : null, dest: g.dest, tickets: g.tickets, busy: g.busy > 0, teach: !!g.event?.teach, held: Math.round((g.event?.held ?? 0) * 20) / 20, eventLeft: g.event && !g.event.done ? Math.ceil(((g.event.kind === 'brake' ? BRAKE_AT : EVENT_TIME) - g.event.t) * 10) / 10 : 0, into: Math.floor((g.time % STATION_TIME) * 10) / 10, doors: g.doorsOpen, prank: !!g.prank && !g.prank.done && g.prank.t > 0.6, help: g.help?.state === 'ask' && g.help.t > 0.6 ? g.help.kind : null, helpLeft: g.help ? Math.max(1, Math.ceil(HELP_TIME - g.help.t)) : 0, helping: g.help?.state === 'busy' });
+interface Hud { dest: number; tickets: number; score: number; karma: number; time: number; station: number; stops: number; seated: boolean; asleep: boolean; combo: number; bubble: string; real: boolean; offer: boolean; blocked: boolean; into: number; doors: boolean; prank: boolean; help: HelpKind | null; helpLeft: number; helping: boolean; event: EventKind | null; busy: number; teach: boolean; eventLeft: number; held: number }
+const hudOf = (g: Game): Hud => ({ score: g.score, karma: g.karma, time: Math.floor(g.time / 5), station: g.station, stops: g.stops, seated: g.seat !== null, asleep: g.asleep, combo: g.combo, bubble: g.visit ? (g.visit.real ? PRIORITY : FAKES)[g.visit.who].say[g.visit.say] : '', real: !!g.visit?.real, offer: !!g.offer, blocked: !!g.offer?.blocked, event: g.event && !g.event.done ? g.event.kind : null, dest: g.dest, tickets: g.tickets, busy: Math.max(0, Math.ceil(g.busy)), teach: !!g.event?.teach, held: Math.round((g.event?.held ?? 0) * 20) / 20, eventLeft: g.event && !g.event.done ? Math.ceil(((g.event.kind === 'brake' ? BRAKE_AT : EVENT_TIME) - g.event.t) * 10) / 10 : 0, into: Math.floor((g.time % STATION_TIME) * 10) / 10, doors: g.doorsOpen, prank: !!g.prank && !g.prank.done && g.prank.t > 0.6, help: g.help?.state === 'ask' && g.help.t > 0.6 ? g.help.kind : null, helpLeft: g.help ? Math.max(1, Math.ceil(HELP_TIME - g.help.t)) : 0, helping: g.help?.state === 'busy' });
 /** นาฬิกาในเรื่องเดิน 1 นาทีทุก 5 วิ */
 const clockAt = (start: string, add: number) => { const [h, m] = start.split(':').map(Number), t = h * 60 + m + add; return `${String(Math.floor(t / 60)).padStart(2, '0')}:${String(t % 60).padStart(2, '0')}`; };
 const place = (el: RefObject<HTMLElement | null>, p: { x: number; y: number } | null, half = 0) => { if (el.current && p) el.current.style.transform = `translate(${Math.max(half + 8, Math.min(innerWidth - half - 8, p.x))}px, ${p.y}px)`; };
@@ -208,6 +209,12 @@ export function GameBoard({ scene, high, level, story, onEnd, onRestart, onQuit,
 
   const low = hud.karma <= 35, target = goal;
   const sleepToggle = () => { sleepDown(); press.current.at = game.asleep && !press.current.wasAsleep ? 0 : 1; sleepUp(); };
+
+  // แม่โทรมา: ดังซ้ำจนกว่าจะรับหรือไม่รับ
+  const ringing = hud.event === 'call' && !paused && !ending;
+  useEffect(() => {
+    if (ringing) return ringPhone();
+  }, [ringing]);
 
   // รถจะเบรก: ฉาก 3D โยกแรงขึ้นเรื่อยๆ แล้วกระชากหนึ่งทีตอนเบรก
   const braking = hud.event === 'brake' && !paused && !ending;

@@ -1,4 +1,4 @@
-// เสียงทั้งหมดสังเคราะห์จาก Web Audio API ไม่มีไฟล์เสียง
+// เสียงสังเคราะห์จาก Web Audio API (ยกเว้นเสียงเรียกเข้าใน ring.ts ที่เป็นไฟล์)
 const MUTE_KEY = 'thaionly:mute'; // ใช้ร่วมกันทุกเกมในเว็บ
 let ac: AudioContext | undefined, master: GainNode | undefined;
 let muted = localStorage.getItem(MUTE_KEY) === '1';

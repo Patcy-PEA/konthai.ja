@@ -279,7 +279,7 @@ export class TrainScene {
     // คนที่หมดหน้าที่เดินออกข้างโบกี้
     for (const [key, f] of this.figures) if (f.root.visible && !used.has(key)) { if (!game) { f.root.visible = false; continue; } this.leaving.add(key); const dir = f.root.position.x < 0 ? -1 : 1; f.update(dt, t, { x: dir * 13, z: 1.6, turn: dir * 1.2, speed: 1.6 }); if (Math.abs(f.root.position.x) > 9.5) { f.root.visible = false; this.leaving.delete(key); } }
 
-    this.hop = Math.max(0, this.hop - dt * 2.6); this.me.update(dt, t, { ...pose, y: (pose.y ?? 0) + Math.sin(this.hop * Math.PI) * 0.9 });
+    this.hop = Math.max(0, this.hop - dt * 2.6); this.me.update(dt, t, { ...pose, call: !!game && !game.over && game.busy > 0, y: (pose.y ?? 0) + Math.sin(this.hop * Math.PI) * 0.9 });
     this.shoe.visible = this.lostShoe; this.shoe.position.set(stand.x + 0.3, 0, stand.z - 0.3); if (this.me.shoe) this.me.shoe.visible = !this.lostShoe;
     const h = game?.help, clean = h?.state === 'ok', hx = this.prankSide.side * (this.portrait ? 0.8 : 2.8), shown = (k: HelpKind) => !!game && !game.over && h?.kind === k && h.after < 1.9 && !(clean && k === 'tea');
     this.mess.tea.visible = shown('tea'); this.mess.tea.position.set(hx - this.prankSide.side * 0.6, 0, 4.2); this.mess.broken.visible = shown('broken'); this.mess.broken.position.set(hx, 5 + Math.sin(t * 5) * 0.06, 2.4); this.mess.broken.rotation.z = Math.sin(t * 5) * 0.06;

@@ -166,8 +166,8 @@ test('ตลอดเที่ยวได้เจออีเว้นหล�
 test('จับราวครั้งก่อนไม่ค้างไปถึงเบรกครั้งหน้า แม้ไม่ได้ส่งสัญญาณปล่อยนิ้ว', () => {
   const g = ride('brake'); g.hold(true); run(g, 3); g.event = { kind: 'brake', t: 0, done: false }; assert.ok(keys(run(g, 3)).includes('fell'));
 });
-test('คุยสายอยู่: บอกหน้าจอว่าพุ่งไม่ได้ แล้วหายเองใน 3 วิ', () => {
-  const g = ride('call'); run(g, 0.6); g.choose(true); assert.ok(g.busy > 2.9); run(g, 3.1); assert.ok(g.busy <= 0);
+test('คุยสายอยู่: บอกหน้าจอว่าพุ่งไม่ได้ แล้วหายเองใน 5 วิ', () => {
+  const g = ride('call'); run(g, 0.6); g.choose(true); assert.ok(g.busy > 4.9); run(g, 4.8); g.offer = { seat: 0, decoy: null, rival: 7, t: 0, ttl: 3, blocked: false }; g.dash(); assert.equal(g.seat, null); run(g, 0.4); assert.ok(g.busy <= 0);
 });
 test('อีเว้นโผล่สถานีเว้นสถานี', () => {
   const at = [], g = createGame(seeded(9), 7, 1, true); while (!g.over) { g.karma = 100; g.tick(1 / 30); if (g.event && !g.event.done && at.at(-1) !== g.station) at.push(g.station); } assert.ok(at.length > 0 && at.every(s => s % 2 === 1), at.join());

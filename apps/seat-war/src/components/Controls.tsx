@@ -13,7 +13,7 @@ function useFirstTime(on: boolean, key: string) {
 }
 
 interface Props {
-  seated: boolean; asleep: boolean; offer: boolean; blocked: boolean; busy: boolean; visitor: boolean; doors: boolean; prank: boolean; help: HelpKind | null; helpLeft: number; goHelp: () => void;
+  seated: boolean; asleep: boolean; offer: boolean; blocked: boolean; busy: number; visitor: boolean; doors: boolean; prank: boolean; help: HelpKind | null; helpLeft: number; goHelp: () => void;
   dash: () => void; warn: () => void; yieldSeat: () => void; getOff: () => void; sleepDown: () => void; sleepUp: () => void; sleepToggle: () => void;
 }
 
@@ -35,9 +35,9 @@ export function Controls({ seated, asleep, offer, blocked, busy, visitor, doors,
         {help && <><b><span aria-hidden="true">{help === 'tea' ? '🧽' : '📞'}</span> {HELPS[help].act}</b><small aria-hidden="true">{helpLeft} วิ</small></>}<kbd>F</kbd>
       </button>
       <div className="keys">
-        <button type="button" {...act(dash)} aria-disabled={seated || busy} data-hot={offer && !seated && !busy} className="key key-dash">
+        <button type="button" {...act(dash)} aria-disabled={seated || busy > 0} data-hot={offer && !seated && !busy} className="key key-dash">
           <i className="glyph"><SeatIcon /></i>
-          <span>{busy && !seated ? <><b>📱 คุยสาย</b><small>รอแป๊บ</small></> : blocked && !seated ? <><b>👋 หลบหน่อย</b><small>มีคนบังเบาะ</small></> : <><b>พุ่งนั่ง</b><small>เห็นเบาะว่าง</small></>}</span><kbd>A</kbd>
+          <span>{busy > 0 && !seated ? <><b>📱 คุยสาย</b><small>รออีก {busy} วิ</small></> : blocked && !seated ? <><b>👋 หลบหน่อย</b><small>มีคนบังเบาะ</small></> : <><b>พุ่งนั่ง</b><small>เห็นเบาะว่าง</small></>}</span><kbd>A</kbd>
         </button>
         <button type="button" {...act(yieldSeat)} aria-disabled={!seated} data-hot={seated && visitor} className="key key-yield">
           <i className="glyph"><SignGlyph help /></i><span><b>ลุกให้</b><small>เจอหัวใจแดง</small></span><kbd>S</kbd>

@@ -1,6 +1,6 @@
 // กติกาล้วนๆ ไม่แตะหน้าจอ ทดสอบได้ด้วย npm test ที่ root
 // แกน x ซ้าย-ขวา, z ยิ่งมากยิ่งใกล้กล้อง ดารายืนที่ z = 0 หันหน้าหากล้องที่ z = LENS
-import { ROUNDS, SHOO_PER_ULT, ULT_MAX, THANK_REACH, PASS_MIN, LEVELS, ENDLESS_HEARTS, EVENT_EVERY, STREAK_HEART, SNAP_TIME, SPRINT_BUFF, POSE_NAMES, DECK, type LessonStep, type Mode } from '../data/gameData.ts';
+import { ROUNDS, SHOO_PER_ULT, SHOO_FEW, ULT_MAX, THANK_REACH, PASS_MIN, LEVELS, ENDLESS_HEARTS, EVENT_EVERY, STREAK_HEART, SNAP_TIME, SPRINT_BUFF, POSE_NAMES, DECK, type LessonStep, type Mode } from '../data/gameData.ts';
 
 export const LENS = 12, FIELD = { x: 5.7, z: 5.4 }, HALF: Record<Mode, number> = { duo: 2.7, group: 4.3 };
 export const STAR_AT: Record<Mode, number[]> = { duo: [-1.35, 1.35], group: [-3.2, -1.35, 1.35, 3.2] };
@@ -108,7 +108,7 @@ export function createGame(rng: () => number = Math.random, boost = 0, hearts?: 
       }
       const flew = hit.filter(r => !boss(r) || !braced); emit({ type: 'push', hit: flew.map(r => r.id) });
       // ไล่ป้าครบทุก SHOO_PER_ULT ครั้ง ได้ไม้ตายเพิ่ม
-      for (const r of flew) if (isAunt(r.id) && ++me.shooed % SHOO_PER_ULT === 0 && me.ult < ULT_MAX) { me.ult++; emit({ type: 'unlock' }); }
+      for (const r of flew) if (isAunt(r.id) && ++me.shooed % (lv.aunts < 3 ? SHOO_FEW : SHOO_PER_ULT) === 0 && me.ult < ULT_MAX) { me.ult++; emit({ type: 'unlock' }); }
     },
     pose() { const { me } = g; if (g.phase !== 'count' || me.stun > 0) return; me.pose++; presses++; me.big = false; me.posing = POSE_TIME; emit({ type: 'pose' }); },
     special() {
@@ -203,7 +203,7 @@ export function createGame(rng: () => number = Math.random, boost = 0, hearts?: 
     if (endless) { at = Math.floor(g.round / EVENT_EVERY) % LEVELS.length; lv = LEVELS[at]!; loop = Math.floor(g.round / (EVENT_EVERY * LEVELS.length)); }
     const r = cfg(); g.phase = 'count'; g.left = r.time + extra(); g.palsOn = false; moved = dashed = false; beeped = 9; g.me.posing = 0; g.thanked = false; presses = 0; braced = false; deal(); g.rivals.forEach(v => { if (v.id === 'staff' || v.stun > 3) v.stun = 0; if (v.chair) { v.chair = false; v.half -= CHAIR; } shut(v); }); g.swapped = rng() < 0.5;
     g.to = r.mode === 'group' ? 0 : pick(g.round === 0 ? SIDES : SIDES.filter(s => s !== g.to)); if (g.round === 0) g.c = g.to;
-    beamTo = pick([-2.4, -1.9, 0, 1.9, 2.4]); g.rivals.forEach((v, i) => { v.on = isAunt(v.id) || (v.id === 'staff' ? !!r.staff : i < r.rivals); });
+    beamTo = pick([-2.4, -1.9, 0, 1.9, 2.4]); g.rivals.forEach((v, i) => { v.on = isAunt(v.id) ? Number(v.id.slice(6) || 1) <= lv.aunts : (v.id === 'staff' ? !!r.staff : i < r.rivals); });
     g.hazard = null; if (r.hazard) { hazardSeed = !hazardSeed; const dir = rng() < 0.5 ? -1 : 1; g.hazard = hazardSeed ? { kind: 'sign', side: dir, on: false } : { kind: 'guard', dir, x: -dir * 7.2, z: 1.7, on: false }; }
     if (lv.chair) for (const v of g.rivals) if (v.on && (v.id === 'auntie2' || v.id === 'auntie3')) { v.chair = true; v.half += CHAIR; }
     // ∞ สุ่มของกวน งานปกติกำหนดรอบไว้ งานแรกของ ∞ ยังไม่มี

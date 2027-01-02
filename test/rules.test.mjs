@@ -84,7 +84,7 @@ test('ล่อพลาดโดนหักคะแนนตามป้า�
   g.score = 120; g.cats[0] = { slot: 4, t: 5 }; g.lock = 0; g.press(4); g.release(); assert.equal(g.score, -380); assert.equal(g.drain().find(e => e.type === 'catTag').cut, 500);
 });
 test('ยิ่งนานยิ่งยาก ล่อเท่าเดิมแต่เกจคว้ามือขึ้นไวกว่า', () => {
-  const go = at => { const g = fresh(); g.elapsed = at; g.level = 2; g.press(4); run(g, 1.2); return g.danger; };
+  const go = at => { const g = fresh(); g.elapsed = at; g.level = 2; g.press(4); run(g, 0.8); return g.danger; };
   assert.ok(go(70) > go(0) * 1.3);
   const g = fresh(); g.started = true; assert.equal(run(g, 55).filter(e => e.type === 'harder').length, 2);
 });

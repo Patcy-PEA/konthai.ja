@@ -587,8 +587,8 @@ function drawOverlay(dt, t) {
   slots.forEach((s, i) => {
     s.pad.visible = g.holding && g.hover === i && g.slots[i].state === 'ready';
   });
-  ring.hidden = !(g.holding && g.hover !== null || g.holding && g.peak > 0); if (!ring.hidden) { const w = g.timing(); // เลื่อนทั้งเข็มและช่วงเขียวไปด้วยกันตาม lead เข้าเขียวตรงจังหวะจริงเหมือนเดิม
-    const lead = g.lead ?? 0, turn = x => (x + lead) / (1 + lead); ring.style.setProperty('--lo', turn(g.zone.lo)); ring.style.setProperty('--hi', turn(g.zone.hi)); ring.classList.toggle('go', w === 0 || w === 1); const [x, y] = gauge(); ring.style.transform = `translate(${x}px,${y}px)`; ring.style.setProperty('--v', ((g.peak ?? 0) + (g.lead ?? 0)) / (1 + (g.lead ?? 0))); ring.style.setProperty('--c', w === 2 ? '#ff3b30' : w < 0 ? '#ffd60a' : '#2fd67b'); }
+  ring.hidden = !(g.holding && g.hover !== null || g.holding && g.peak > 0); if (!ring.hidden) { const w = g.timing(); // มุมของวง = เวลา ช่วงเขียวแปลงด้วยเส้นเวลาเดียวกัน
+    const view = g.ringView(); ring.style.setProperty('--lo', view.lo); ring.style.setProperty('--hi', view.hi); ring.classList.toggle('go', w === 0 || w === 1); const [x, y] = gauge(); ring.style.transform = `translate(${x}px,${y}px)`; ring.style.setProperty('--v', ringNow()); ring.style.setProperty('--c', w === 2 ? '#ff3b30' : w < 0 ? '#ffd60a' : '#2fd67b'); }
   if (!$('ghost').hidden) { const k = (t % 2.8) / 2.8, a = project(slotTop(3, 0.3)), b = project(slotTop(5, 0.3)), m = THREE.MathUtils.smoothstep(k, 0.55, 0.75); $('ghost').hidden = false; $('ghost').firstElementChild.style.transform = `translate(${a[0] + (b[0] - a[0]) * m}px,${a[1] + (b[1] - a[1]) * m}px) scale(${k < 0.08 || k > 0.86 ? 1.4 : 0.9})`; $('ghost').style.opacity = g.holding || k > 0.94 ? 0 : 1; }
 }
 let hudKey = '';
@@ -614,9 +614,13 @@ function takePhoto(tag, { rank, slot }) {
   shots[tag] = { rank, img };
 }
 let woofIn = 8, power = 1, last = 0, clock = 0, acc = 0;
+// จอ 90/120Hz วาดถี่กว่าที่กติกาเดิน (60 ครั้ง/วิ): เกลี่ยค่าวงระหว่างสองจังหวะ จะได้ไม่ขยับๆ หยุดๆ
+let ringWas = 0;
+const ringAt = () => g.ringView().v;
+const ringNow = () => { const v = ringAt(); return ringWas > v ? v : ringWas + (v - ringWas) * Math.min(1, Math.max(0, acc * 60)); };
 function frame(ms) {
   requestAnimationFrame(frame); const dt = Math.min(0.05, (ms - last) / 1000 || 0); last = ms; clock += dt;
-  if (freeze > 0) freeze -= dt; else if (playing && !paused) for (acc += dt; acc >= 1 / 60 && !g.over; acc -= 1 / 60) g.tick(1 / 60);
+  if (freeze > 0) freeze -= dt; else if (playing && !paused) for (acc += dt; acc >= 1 / 60 && !g.over; acc -= 1 / 60) { ringWas = ringAt(); g.tick(1 / 60); }
   for (const e of g.drain()) { ON[e.type]?.(e); tutorEvent(e); }
   tutorDraw(); if (clip && clip.t > clip.dur) nextScene();
   if (playing) A.tension(g.holding ? g.danger : 0);

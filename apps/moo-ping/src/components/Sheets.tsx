@@ -32,7 +32,7 @@ export function Rules({ go, onGo, onPractice, onClose }: { go: string; onGo: () 
       <h2>กติกาหน้าเตา</h2>
       <ul>{RULES.map(([icon, what, why]) => <li key={what}><i aria-hidden="true">{icon}</i><div><b>{what}</b>{why}</div></li>)}</ul>
       <button type="button" autoFocus className="chunk-btn brief-go" onClick={onGo}>{go}</button>
-      <div className="brief-acts"><button type="button" onClick={onPractice}>ฝึกเล่น 4 ขั้น</button><button type="button" onClick={onClose}>กลับ</button></div>
+      <div className="brief-acts"><button type="button" onClick={onPractice}>ฝึกเล่น 5 ขั้น</button><button type="button" onClick={onClose}>กลับ</button></div>
     </Sheet>
   );
 }

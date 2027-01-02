@@ -231,3 +231,19 @@
 .rename { display: grid; gap: 8px; width: min(100%, 420px); margin: 0 auto; }
 .rename label { display: grid; gap: 2px; color: #fff; font-size: 0.85rem; font-weight: 700; text-align: left; }
 .rename input { min-height: 44px; padding: 4px 12px; border: 3px solid var(--color-ink); border-radius: 12px; background: var(--color-paper); color: var(--color-ink); font-size: 1rem; font-weight: 700; }
+.finale-replay { top: calc(max(10px, env(safe-area-inset-top)) + 110px); }
+
+/* โหมด ∞ */
+.stages .inf b { font-size: 1.2rem; line-height: 1.1; }
+.endless-end { display: flex; flex-direction: column; align-items: center; gap: 8px; overflow-y: auto; padding: max(16px, env(safe-area-inset-top)) 16px max(16px, env(safe-area-inset-bottom)); text-align: center; }
+.endless-end > img { width: min(100%, 360px, 60dvh); flex: none; border: 8px solid #fff; border-radius: 6px; box-shadow: 0 8px 24px #0006; }
+.endless-count { color: #fff; font-size: 1.4rem; font-weight: 800; }
+.endless-count b { color: var(--color-gold); font-size: 4rem; line-height: 1; }
+.endless-count small { display: block; font-size: 0.85rem; font-weight: 600; }
+.endless-title { color: var(--color-gold); font-size: 1.15rem; font-weight: 800; }
+.endless-score { color: #fff; font-size: 0.85rem; }
+.endless-end .go-btn { flex: none; width: min(100%, 360px); }
+.endless-end > div { display: flex; gap: 8px; width: min(100%, 360px); }
+.endless-end > div button { flex: 1; min-height: 44px; border: 3px solid var(--color-ink); border-radius: 12px; background: var(--color-paper); color: var(--color-ink); font-weight: 800; }
+.stages .inf i { font-size: 0.6rem; white-space: nowrap; }
+@media (max-width: 360px) { .home-menu .stages { gap: 4px; } .home-menu .stages button { padding-inline: 1px; } .home-menu .stages button b { font-size: 0.62rem; } }

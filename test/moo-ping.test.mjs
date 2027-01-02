@@ -312,7 +312,7 @@ test('โหมดเล่นไปเรื่อยๆ: จบเมื่อ
   const g = player(7, 0.5, { endless: true }); assert.equal(g.phase, 'done'); assert.ok(g.stats.wave >= 4, `อยู่ได้ ${g.stats.wave} รอบ`);
 });
 test('ด่านยาวขึ้นและเป้าสูงขึ้นไล่ตามด่าน', () => {
-  assert.deepEqual(STAGES.map(s => s.time), [65, 68, 80, 105, 80]); assert.ok(STAGES[0].goal >= 150); STAGES.slice(1).forEach((s, i) => assert.ok(s.goal > STAGES[i].goal, `เป้าด่าน ${i + 2}`));
+  assert.deepEqual(STAGES.map(s => s.time), [65, 68, 80, 105, 85]); assert.ok(STAGES[0].goal >= 150); STAGES.slice(1).forEach((s, i) => assert.ok(s.goal > STAGES[i].goal, `เป้าด่าน ${i + 2}`));
   assert.equal(GOAL, STAGES.reduce((n, s) => n + s.goal, 0));
 });
 test('สรุปผลตอนเริ่มกลางทาง: บอกช่วงด่านที่เล่นจริง เป้านับเฉพาะด่านนั้น', async () => {

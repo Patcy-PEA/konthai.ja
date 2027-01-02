@@ -181,3 +181,13 @@
 .rain[data-state="pour"] { background: repeating-linear-gradient(103deg, #0000 0 13px, #e8f6ffb3 13px 15px, #0000 15px 29px) 0 0 / 100% 100%, repeating-linear-gradient(103deg, #0000 0 23px, #bfe0ff80 23px 24px, #0000 24px 47px), #2b3f5a59; animation: rain-fall .35s linear infinite; }
 @keyframes rain-fall { to { background-position: -30px 130px, -47px 200px, 0 0; } }
 @media (prefers-reduced-motion: reduce) { .rain[data-state="pour"] { animation: none; } }
+/* กางร่ม: มาแทนถาดหมูช่วงฝนตั้งเค้า ปุ่มใหญ่ กดพลาดยาก */
+.do-cover { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; border: 3px solid var(--color-ink); border-radius: 16px; background: #2f7fd0; color: #fff; box-shadow: 0 4px 0 var(--color-ink); line-height: 1.15; animation: cover-call .45s ease-in-out infinite alternate; }
+.do-cover > span { font-size: 2.6rem; line-height: 1; } .do-cover b { font-size: 1.5rem; font-weight: 800; } .do-cover small { font-size: 0.75rem; font-weight: 700; }
+@media (max-height: 740px) { .do-cover > span { font-size: 1.8rem; } .do-cover b { font-size: 1.2rem; } }
+@keyframes cover-call { to { background: #1c5c9e; } }
+@media (prefers-reduced-motion: reduce) { .do-cover { animation: none; } }
+/* ทิ้งของเสีย: จางเมื่อไม่มีอะไรให้ทิ้ง เด่นแดงพร้อมจำนวนเมื่อมี */
+.do-bin { position: relative; flex-basis: 72px; } .do-bin[data-hot="false"] { color: #56666d; background: #eef1f2; box-shadow: 0 1px 0 var(--color-ink); } .do-bin[data-hot="false"] svg { opacity: .55; }
+.do-bin[data-hot="true"] { background: var(--color-red); color: #fff; }
+.do-bin i { position: absolute; top: -8px; right: -6px; min-width: 22px; border: 2px solid var(--color-ink); border-radius: 999px; background: #ffd429; color: var(--color-ink); font-size: 0.8rem; font-style: normal; line-height: 18px; text-align: center; }

@@ -312,7 +312,7 @@ test('โหมดเล่นไปเรื่อยๆ: จบเมื่อ
   const g = player(7, 0.5, { endless: true }); assert.equal(g.phase, 'done'); assert.ok(g.stats.wave >= 4, `อยู่ได้ ${g.stats.wave} รอบ`);
 });
 test('ด่านยาวขึ้นและเป้าสูงขึ้นไล่ตามด่าน', () => {
-  assert.deepEqual(STAGES.map(s => s.time), [65, 68, 80, 105, 80]); assert.ok(STAGES[0].goal >= 150); STAGES.slice(1).forEach((s, i) => assert.ok(s.goal > STAGES[i].goal, `เป้าด่าน ${i + 2}`));
+  assert.deepEqual(STAGES.map(s => s.time), [65, 68, 80, 105, 85]); assert.ok(STAGES[0].goal >= 150); STAGES.slice(1).forEach((s, i) => assert.ok(s.goal > STAGES[i].goal, `เป้าด่าน ${i + 2}`));
   assert.equal(GOAL, STAGES.reduce((n, s) => n + s.goal, 0));
 });
 test('สรุปผลตอนเริ่มกลางทาง: บอกช่วงด่านที่เล่นจริง เป้านับเฉพาะด่านนั้น', async () => {
@@ -364,7 +364,7 @@ test('ฝนตก: ด่านท้ายเตือนก่อน แล�
   assert.equal(g.rain.state, 'warn'); assert.ok(g.drain().some(e => e.type === 'rainWarn'));
   assert.equal(g.slots.filter(Boolean).length, 2, 'ช่วงเตือนยังคีบทัน');
   for (let i = 0; i < 50; i++) { g.fuse = 0; g.tick(0.1); }
-  assert.equal(g.rain.state, 'pour'); assert.deepEqual(g.drain().find(e => e.type === 'rain'), { type: 'rain', n: 2 });
+  assert.equal(g.rain.state, 'pour'); assert.deepEqual(g.drain().find(e => e.type === 'rain'), { type: 'rain', n: 2, covered: false });
   assert.equal(g.slots.filter(Boolean).length, 0); assert.equal(g.tray.length, 1);
   g.place('lean', 0); assert.equal(g.slots[0], null); assert.ok(g.drain().some(e => e.type === 'deny' && e.why === 'rain'));
   for (let i = 0; i < 50; i++) { g.fuse = 0; g.tick(0.1); }
@@ -383,4 +383,17 @@ test('ฝนตกแป๊บเดียว ไม่เกิน 2.5 วิ',
   g.tick(3); g.nextCut = g.nextGuest = 999; g.rain = { state: 'pour', t: 0 }; g.rainIn = Infinity;
   for (let i = 0; i < 26; i++) { g.fuse = 0; g.tick(0.1); }
   assert.equal(g.rain, null);
+});
+
+test('กางร่มตอนเตือนทัน หมูบนเตารอดและปิ้งต่อได้ กดนอกช่วงเตือนไม่มีผล', () => {
+  const g = createGame(Math.random, { stage: 2 });
+  g.tick(3); g.nextCut = g.nextGuest = 999; g.place('lean', 0);
+  g.cover(); assert.equal(g.rain, null, 'ยังไม่มีฝน กดไม่มีผล');
+  g.rainIn = 0.05; g.tick(0.1); g.drain(); g.cover();
+  assert.equal(g.rain.covered, true); assert.deepEqual(g.drain(), [{ type: 'umbrella' }]);
+  g.cover(); assert.deepEqual(g.drain(), [], 'กางแล้วกดซ้ำเงียบ');
+  for (let i = 0; i < 50; i++) { g.fuse = 0; g.tick(0.1); }
+  assert.equal(g.rain.state, 'pour'); assert.equal(g.slots.filter(Boolean).length, 1);
+  assert.deepEqual(g.drain().find(e => e.type === 'rain'), { type: 'rain', n: 0, covered: true });
+  g.place('lean', 1); assert.ok(g.slots[1], 'มีร่มแล้ววางต่อได้');
 });

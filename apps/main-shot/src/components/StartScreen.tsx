@@ -9,7 +9,7 @@ import { Rename, Rules, Wardrobe } from './Sheets.tsx';
 import { memberNames } from '../utils/names.ts';
 
 /** หน้าแรกเรียงแบบเกมป้ายเหลือง: เลือกงาน เป้าหมาย ปุ่มเริ่ม แล้วแถวปุ่มเล็ก */
-export function StartScreen({ onIntro, onOshi, scene, high, save, onPick, onOutfit, onPlay, onPractice }: { onIntro: () => void; onOshi: (i: number) => void; scene: StageScene; high: number; save: Save; onPick: (i: number) => void; onOutfit: (i: number) => void; onPlay: () => void; onPractice: () => void }) {
+export function StartScreen({ onIntro, onFinale, onOshi, scene, high, save, onPick, onOutfit, onPlay, onPractice }: { onIntro: () => void; /** มีเมื่อผ่านครบทุกงานแล้ว */ onFinale?: () => void; onOshi: (i: number) => void; scene: StageScene; high: number; save: Save; onPick: (i: number) => void; onOutfit: (i: number) => void; onPlay: () => void; onPractice: () => void }) {
   const [sheet, setSheet] = useState<'' | 'rules' | 'closet' | 'names'>('');
   const unlocked = Math.min(save.cleared, LEVELS.length - 1), at = Math.min(save.level, unlocked), level = LEVELS[at]!;
   const members = memberNames(at), oshi = Math.min(save.oshi?.[at] ?? 0, members.length - 1);
@@ -40,6 +40,7 @@ export function StartScreen({ onIntro, onOshi, scene, high, save, onPick, onOutf
         </div>
       </div>
       <button type="button" className="intro-replay" aria-label="ดูคลิปเปิดเกม" onClick={onIntro}>▶ คลิป</button>
+      {onFinale && <button type="button" className="intro-replay finale-replay" aria-label="ดูคลิปปิดงานแฟนมีต" onClick={onFinale}>▶ คลิปปิด</button>}
       <HubLink compact />
       <MuteButton className="float-mute right" />
       {sheet === 'rules' && <Rules onClose={() => setSheet('')} onPlay={onPlay} />}

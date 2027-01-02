@@ -16,7 +16,7 @@ const player = () => { let dir = still, at = 0; return (g, t) => { if (t < at) r
 
 test('6 รอบ คู่ดารา 4 วงเต็ม 2 (รอบ 3 กับ 6) ทั้งเกมราว 45 วิ', () => {
   assert.deepEqual(ROUNDS.map(r => r.mode), ['duo', 'duo', 'group', 'duo', 'duo', 'group']); assert.ok(ROUNDS.every(r => r.time >= 4.5 && r.time <= 5)); assert.ok(ROUNDS.every((r, i) => !r.hazard || i >= 3));
-  const total = SPRINT_TIME + ROUNDS.reduce((n, r) => n + r.time + SNAP_TIME, 0); assert.ok(total > 40 && total < 50, String(total)); assert.equal(MAX_SCORE, 34); assert.deepEqual([createGame(seeded(1), 1).score(), createGame(seeded(1), 0.9).score()], [1, 0]);
+  const total = SPRINT_TIME + ROUNDS.reduce((n, r) => n + r.time + SNAP_TIME, 0); assert.ok(total > 40 && total < 50, String(total)); assert.equal(MAX_SCORE, 28); assert.deepEqual([createGame(seeded(1), 1).score(), createGame(seeded(1), 0.9).score()], [1, 0]);
 });
 test('คะแนน 3 2 1 0 กับโบนัสแทรกกลาง', () => {
   assert.deepEqual([snap(0, 0.6).base, snap(0, 0.6).total], [3, 4]);
@@ -127,7 +127,7 @@ test('ฝึกเล่น: ไม่จับเวลา ไม่ถ่า�
   assert.equal(g.lesson, 'walk'); run(900); assert.deepEqual([g.lesson, g.left, g.shots.length], ['walk', left, 0]);
   g.special(); g.friends(); assert.deepEqual([g.me.ult, g.pals], [1, 1], 'ยังไม่ถึงขั้นไม้ตาย กดไม่ได้');
   g.me.x = g.c; g.me.z = 0.8; run(2); assert.equal(g.lesson, 'push'); run(120); g.push(); run(2); assert.equal(g.lesson, 'pose');
-  g.pose(); run(1); assert.equal(g.lesson, 'ult'); g.special(); run(2); assert.equal(g.lesson, 'done'); assert.equal(g.shots.length, 0);
+  g.pose(); run(1); assert.equal(g.lesson, 'ult'); g.special(); run(2); assert.equal(g.lesson, 'light'); assert.equal(g.mode(), 'group'); run(5); assert.equal(g.lesson, 'light'); g.me.x = g.beam; run(2); assert.equal(g.lesson, 'done'); assert.equal(g.shots.length, 0);
 });
 
 test('เรียกพลังติ่งแล้วอยู่ในกรอบ: ไม่โดนบัง ไม่โดนหัก ผ่านแน่ แต่อยู่นอกกรอบยังไม่ติด', () => {

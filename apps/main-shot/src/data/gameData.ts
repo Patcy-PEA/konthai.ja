@@ -13,12 +13,13 @@ export const RULES: [icon: string, head: string, text: string][] = [
   ['🎫', 'ผ่านงาน', 'แต้มรวมถึงเกณฑ์ ปลดงานถัดไป ยิ่งดาวเยอะยิ่งโหด'],
 ];
 /** ฝึกเล่น: ไม่จับเวลา ทำถูกถึงไปขั้นต่อไป */
-export type LessonStep = 'walk' | 'push' | 'pose' | 'ult' | 'done';
+export type LessonStep = 'walk' | 'push' | 'pose' | 'ult' | 'light' | 'done';
 export const LESSON: Record<Exclude<LessonStep, 'done'>, [head: string, sub: string]> = {
   walk: ['🏃 เดินไปยืนในกรอบ', 'ลากนิ้วบนจอ หรือกด WASD ไปยืนข้างเมนตรงวงแดง · ลากเหนือหัวเมนเพื่อหมุนมุมกล้อง'],
   push: ['👊 เบียดป้า', 'ป้ามาบังแล้ว กดปุ่ม "เบียด!"'],
   pose: ['✌️ โพสท่า', 'กดปุ่ม "โพสท่า!" หนึ่งที'],
   ult: ['🥋 ท่าไม้ตาย', 'ป้ากลับมาอีก กดปุ่มท่าไม้ตาย กระโดดเตะทีเดียวปลิว'],
+  light: ['💡 ยืนในวงไฟ', 'รอบถ่ายทั้งวง ไฟจะย้ายที่ เดินเข้าไปยืนในวงสีเหลือง'],
 };
 
 /** ท่าไม้ตาย วนตามลำดับที่กด กวาดทุกคนที่บังออกจากเฟรม */
@@ -33,8 +34,8 @@ export const FRIEND_USES = 1;
 export const LEVELS: { name: string; short: string; min: number; hearts: number; speed: number; /** วินาทีเพิ่มต่อรูป */ extra: number; /** รอบที่มีคนเป็นลม */ faint: number[]; /** แก๊งป้าเอาเก้าอี้มายืน */ chair: boolean; /** มีป้าตัวแม่ */ boss: boolean; /** ป้าแย่งเฟรมกี่คน */ aunts: number; /** เรียกเพื่อนได้กี่ครั้ง */ pals: number; /** รอบที่ป้ากางร่ม การ์ดกั้นโซน และมีโฟโต้การ์ดตก */ brolly: number[]; zone: number[]; card: number[]; /** ตำแหน่งเมนเทียบกลางเฟรม */ stars: Record<Mode, number[]>; note: string }[] = [
   { name: 'มินิอีเวนต์หน้าห้าง', short: 'มินิอีเวนต์', min: 11, hearts: 5, speed: 0.75, extra: 3, faint: [], chair: false, boss: false, aunts: 3, pals: FRIEND_USES, brolly: [], zone: [], card: [], stars: { duo: [-1.2], group: [-1.2] }, note: 'เมน 1 คน ป้าแย่ง 3 คน' },
   { name: 'แฟนมีต', short: 'แฟนมีต', min: 17, hearts: 4, speed: 1, extra: 3.5, faint: [2, 4], chair: true, boss: false, aunts: 3, pals: FRIEND_USES, brolly: [], zone: [], card: [1, 3, 4], stars: { duo: [-1.35, 1.35], group: [-1.35, 1.35] }, note: 'คู่เมน มีคนเป็นลม ป้ามีเก้าอี้' },
-  { name: 'คอนเสิร์ตใหญ่', short: 'คอนเสิร์ต', min: 21, hearts: 3, speed: 1.05, extra: 4, faint: [1, 3, 5], chair: true, boss: false, aunts: 2, pals: FRIEND_USES + 1, brolly: [1, 3, 4], zone: [], card: [1, 4], stars: { duo: [-2.45, -1.35, 1.35, 2.45], group: [-3.2, -1.35, 1.35, 3.2] }, note: 'เมนทั้งวง ป้าไวขึ้น' },
-  { name: 'เวิลด์ทัวร์รอบสุดท้าย', short: 'เวิลด์ทัวร์', min: 23, hearts: 3, speed: 1.1, extra: 4, faint: [1, 3, 5], chair: true, boss: true, aunts: 2, pals: FRIEND_USES + 1, brolly: [], zone: [1, 3, 4], card: [1, 4], stars: { duo: [-2.45, -1.35, 1.35, 2.45], group: [-3.2, -1.35, 1.35, 3.2] }, note: 'ป้าตัวแม่มาเอง เบียดทีเดียวไม่ขยับ' },
+  { name: 'คอนเสิร์ตใหญ่', short: 'คอนเสิร์ต', min: 21, hearts: 3, speed: 1.05, extra: 4, faint: [1, 3, 5], chair: true, boss: false, aunts: 2, pals: FRIEND_USES + 1, brolly: [1, 3, 4], zone: [], card: [1, 4], stars: { duo: [-2.6, -1.15, 1.15, 2.6], group: [-3.2, -1.35, 1.35, 3.2] }, note: 'เมนทั้งวง ป้าไวขึ้น' },
+  { name: 'เวิลด์ทัวร์รอบสุดท้าย', short: 'เวิลด์ทัวร์', min: 23, hearts: 3, speed: 1.1, extra: 4, faint: [1, 3, 5], chair: true, boss: true, aunts: 2, pals: FRIEND_USES + 1, brolly: [], zone: [1, 3, 4], card: [1, 4], stars: { duo: [-2.6, -1.15, 1.15, 2.6], group: [-3.2, -1.35, 1.35, 3.2] }, note: 'ป้าตัวแม่มาเอง เบียดทีเดียวไม่ขยับ' },
 ];
 /** ป้าตัวแม่: บ่นตอนโดนเบียดทีแรก */
 export const BOSS_LINES = ['แรงแค่นี้เหรอลูก? อีกทีสิ', 'ป้าไม่ขยับ! ต้องสองที', 'ป้าแค่เซ เบียดมาอีก'], BOSS_SIGN = 'ป้า\nตัวแม่';
@@ -178,7 +179,7 @@ export const WHIFF = ['ผลักลม', 'ป้าไม่อยู่ต�
 // ---------- ฉายา (คะแนนเต็ม 44: วิ่งเต็มเกจ 1, คู่ดารา 6 รอบ รอบละ 5, วงเต็ม 2 รอบ รอบละ 4, ขอบคุณ staff 2 รอบ, ช่วยคนเป็นลม 3 รอบ) ----------
 export const DUO_ROUNDS = ROUNDS.filter(r => r.mode === 'duo').length, GROUP_ROUNDS = ROUNDS.length - DUO_ROUNDS;
 // +1 ต่อรอบที่มี staff ให้ขอบคุณ และต่อคนเป็นลมที่ช่วยตอนหัวใจเต็ม
-export const MAX_SCORE = ROUNDS.reduce((n, r) => n + (r.mode === 'duo' ? 5 : 4) + ('staff' in r && r.staff ? 1 : 0), 1) + Math.max(...LEVELS.map(l => l.faint.length)); // ตั้งต้น 1 = โบนัสวิ่งเต็มเกจ
+export const MAX_SCORE = ROUNDS.reduce((n, r) => n + (r.mode === 'duo' ? 4 : 3) + ('staff' in r && r.staff ? 1 : 0), 1) + Math.max(...LEVELS.map(l => l.faint.length)); // ตั้งต้น 1 = โบนัสวิ่งเต็มเกจ
 export const TITLES: { min: number; name: string; stamp: string; mood: 'proud' | 'happy' | 'meh' | 'cry'; lines: readonly string[] }[] = [
   { min: 23, name: 'ตัวแม่แถวหน้า เจ้าของเฟรม', stamp: 'ติ่งของจริง', mood: 'proud', lines: ['เมนจำหน้าได้แล้ว การ์ดก็จำได้เหมือนกัน', 'ด้อมยกให้เป็นประธาน โดยไม่ได้สมัคร'] },
   { min: 19, name: 'ติ่งสู้ชีวิตแต่ยังติดกล้อง', stamp: 'หอบแต่ได้รูป', mood: 'happy', lines: ['เงินเดือนออกวันเดียว หมดที่บูธการ์ดสุ่ม', 'เสียงหายแล้ว แต่รูปได้อยู่'] },

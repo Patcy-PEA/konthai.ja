@@ -112,7 +112,9 @@ export class StageScene {
     this.zone = part(this.guide, new THREE.ShapeGeometry(shape), clear('#ffc929', 0.3), [0, 0.04, 0], 1, [-Math.PI / 2, 0, 0]); this.edge = part(this.guide, new THREE.ShapeGeometry(ring), clear('#fffaf0', 0.95), [0, 0.05, 0], 1, [-Math.PI / 2, 0, 0]);
     this.spot = part(this.guide, new THREE.RingGeometry(0.42, 0.58, 28), clear('#d4141c', 0.9), [0, 0.06, 0.8], 1, [-Math.PI / 2, 0, 0]); S.add(this.guide);
     this.cone = part(S, new THREE.CylinderGeometry(0.25, 1.35, 9, 28, 1, true), clear('#fff3b0', 0.24), [0, 4.5, 0.8]); this.pool = part(S, new THREE.CircleGeometry(1.35, 32), clear('#fff6c4', 0.75), [0, 0.07, 0.9], [1, 1.5, 1], [-Math.PI / 2, 0, 0]); [this.zone, this.edge, this.spot, this.cone, this.pool].forEach(m => { m.castShadow = m.receiveShadow = false; });
-    this.arrow = part(S, cone, '#ffc929', [0, 5, 0], [0.24, 0.42, 0.24], [Math.PI, 0, 0]);
+    // ขอบวงไฟสองชั้น เข้มกับส้มสด ตัดกับพื้นได้ทุกเวที
+    for (const [from, to, color] of [[1.16, 1.36, '#ff7a00'], [1.36, 1.5, '#17191c']] as const) { const ring = new THREE.Mesh(new THREE.RingGeometry(from, to, 48), new THREE.MeshBasicMaterial({ color, side: THREE.DoubleSide, depthWrite: false })); ring.position.z = 0.01; this.pool.add(ring); }
+    this.arrow = part(S, cone, '#00d5ff', [0, 5, 0], [0.34, 0.5, 0.34], [Math.PI, 0, 0]);
     const red = mat('#ff3d6e'); [-1, 1].forEach(x => part(this.heart, ball, red, [x * 0.12, 0.08, 0], [0.17, 0.17, 0.1])); part(this.heart, cone, red, [0, -0.13, 0], [0.26, 0.34, 0.1], [Math.PI, 0, 0]); S.add(this.heart);
     // กล้องของงาน
     part(this.tripod, cube, '#2a2d33', [0, 1.5, 0], [0.7, 0.5, 0.45]); part(this.tripod, cyl, '#6f7783', [0, 1.5, -0.32], [0.18, 0.3, 0.18], [Math.PI / 2, 0, 0]); [-0.35, 0, 0.35].forEach(x => part(this.tripod, cyl, '#17191c', [x, 0.7, Math.abs(x) - 0.1], [0.04, 1.5, 0.04], [0, 0, x * 0.7])); S.add(this.tripod);
@@ -290,7 +292,7 @@ export class StageScene {
     if (posing && me.big) { pose = { kick, y: 0.55, roll: kick * 0.32, hands: [-kick * 0.5, 3.4, 0.95], spread: 1.5, open: 1, look: lens, mood: 1, speed: 40 }; cell = 'push'; } else if (posing) { pose = { ...p.pose, look: lens }; cell = p.cell; } else if (shot) { const sad = shot.total === 0; pose = sad ? { hands: [0, 3.4, 0.6], mood: -1, open: 1, look: lens } : { look: lens, open: 0.6 }; cell = sad ? 'blocked' : shot.total >= 3 ? 'smile' : 'pant'; }
     if (this.push > 0) { pose = { hands: [this.pushAt * 1.3, 2.3, 0.8], roll: -this.pushAt * 0.28, turn: this.pushAt * 0.9, look: V(me.x + this.pushAt * 5, 3, me.z), mood: 1 }; cell = 'push'; } if (me.stun > 0) { pose = { roll: 0.4, dizzy: 1, open: 1 }; cell = 'knocked'; }
     this.put('me', dt, { x: me.x, z: me.z, speed: 40, ...pose }, cell); this.heart.visible = posing && !me.big && !!p.heart && this.push <= 0; const m = this.actors.get('me')!, top = m.fig.headY(); this.heart.position.set(me.x, (p.pose.hands?.[1] ?? 3) * 0.8 + 0.5, me.z + 0.95); this.heart.scale.setScalar(1.3 + Math.sin(t * 10) * 0.2);
-    this.arrow.position.set(me.x, top + 0.75 + Math.sin(t * 6) * 0.1, me.z); this.arrow.visible = !posing;
+    this.arrow.position.set(me.x, top + 0.45 + Math.sin(t * 6) * 0.08, me.z); this.arrow.visible = !posing;
     this.pals = g.palsOn && !g.thanked; for (const r of g.rivals) if (r.on) this.drawRival(dt, r, me, lens, !!shot);
     const h = g.hazard; if (h?.kind === 'guard' && h.on) { this.guard.root.visible = true; this.guard.update(dt, t, { x: h.x, z: h.z, speed: 60, turn: h.dir * 1.3, look: V(h.x + h.dir * 5, 3, h.z), hands: [0, 2.6, 1], mood: 0.8 }); }
     // เก้าอี้: ยืนอยู่บนเมื่อถึงที่ หิ้วไว้ข้างตัวตอนเดิน ผลักแล้วล้ม

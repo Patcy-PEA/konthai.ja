@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { MuteButton } from '@seat/components/Corner.tsx';
 import { PauseDialog } from '@seat/components/PauseDialog.tsx';
-import { treatLine, PRICE, DENY, GUEST_TEXT, GUESTS, HECKLES, LINES, NAMES, PAUSE_NOTE, STAGES, TRAY, TRUCK, WARN, type GuestKind, type Kind, type LineKey, type Stats } from '../data/gameData.ts';
+import { treatLine, PRICE, DENY, GUEST_TEXT, GUESTS, HECKLES, LINES, NAMES, PAUSE_NOTE, STAGES, SCHOOL, TRAY, TRUCK, WARN, type GuestKind, type Kind, type LineKey, type Stats } from '../data/gameData.ts';
 import { createGame, heatOf, porked, type GameEvent, type Heat, type Topping } from '../game/engine.ts';
 import { bagUrl } from '../utils/porkArt.ts';
 import { spread } from '../utils/spread.ts';
@@ -64,7 +64,7 @@ export function GameBoard({ scene, practice = false, mode = 0, taught = false, o
   useEffect(() => { const ro = new ResizeObserver(() => scene.measure()); ro.observe(head.current!); return () => ro.disconnect(); }, [scene]);
 
   useEffect(() => {
-    let stop = 0, age = 9, id = 0, shown = '', tail = 0, beep = 99, chatter = 6, truck = TRUCK.first as number; const last = new Map<string, string>(), calm = matchMedia('(prefers-reduced-motion: reduce)').matches; scene.setView({ name: 'play', game }); bgm(true); hold(false);
+    let stop = 0, age = 9, id = 0, shown = '', tail = 0, beep = 99, chatter = 6, truck = TRUCK.first as number, school = SCHOOL.first as number; const last = new Map<string, string>(), calm = matchMedia('(prefers-reduced-motion: reduce)').matches; scene.setView({ name: 'play', game }); bgm(true); hold(false);
     const shake = (k: number) => { if (!calm) scene.shake = k; };
     const banner = (who: string, text: string, tone = '') => { age = 0; setQuip({ id: ++id, who, text, tone }); };
     const line = (key: LineKey) => { const pool = LINES[key] as readonly string[], rest = pool.filter(l => l !== last.get(key)), text = pick(rest.length ? rest : pool); last.set(key, text); return text; };
@@ -168,6 +168,7 @@ export function GameBoard({ scene, practice = false, mode = 0, taught = false, o
         const sec = Math.ceil(game.left); if (sec <= 4 && sec > 0 && sec !== beep) { beep = sec; sfx.tick(); }
         // เสียงรอบร้าน พูดเฉพาะตอนแบนเนอร์ว่าง ไม่แย่งคำแซวของลูกค้า
         if ((truck -= dt) <= 0 && age > QUIP && !game.guest) { truck = TRUCK.gap; chatter = 5; scene.truck(); sfx.truck(); announce('กับข้าวจ้า กับข้าว'); banner(TRUCK.who, TRUCK.line); }
+        if ((school -= dt) <= 0 && age > QUIP && !game.guest) { school = SCHOOL.gap; chatter = 5; scene.school(); banner(SCHOOL.who, pick(SCHOOL.lines)); }
         if ((chatter -= dt) <= 0 && age > QUIP + 1) { chatter = 7 + Math.random() * 5; const [who, doll, text] = pick(HECKLES); banner(who, text); talkAs(doll, text); }
       }
       place(); const next = look(), key = JSON.stringify(next); coachRef.current = next.coach; if (key !== shown) { shown = key; setHud(next); }

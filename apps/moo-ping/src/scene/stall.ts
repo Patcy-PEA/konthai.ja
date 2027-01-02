@@ -93,7 +93,7 @@ export class StallScene {
   /** ป้ายกับเสาในฉาก ซ่อนตอนเล่น จะได้ไม่ซ้ำกับป้ายบนจอและเหลือที่ให้เตา */
   private sign = new THREE.Group();
   private props = new THREE.Group(); private bag?: THREE.Mesh<THREE.PlaneGeometry, THREE.MeshBasicMaterial>; private bagArt: THREE.CanvasTexture[] = []; private stream?: THREE.Mesh; private ladle = new THREE.Group(); private beat = -1; private fires: THREE.Sprite[][] = []; private struck = false;
-  private cutDoll = ''; private dog = makeDog(2); private cat = makeCat(CAT_COATS[0]); private truckCar = new THREE.Group(); private truckAt = -1; private guestLast: GuestKind | null = null; private guestOut = 9; private puffs: Puff[] = []; private puffAt = 0; private coal: THREE.MeshBasicMaterial; private spatula = new THREE.Group(); private aunt = 0; private auntGone: { t: number; loot: boolean } | null = null; private smack = 0; private demo: Stick[];
+  private cutDoll = ''; private dog = makeDog(2); private cat = makeCat(CAT_COATS[0]); private truckCar = new THREE.Group(); private truckAt = -1; private schoolAt = -1; private guestLast: GuestKind | null = null; private guestOut = 9; private puffs: Puff[] = []; private puffAt = 0; private coal: THREE.MeshBasicMaterial; private spatula = new THREE.Group(); private aunt = 0; private auntGone: { t: number; loot: boolean } | null = null; private smack = 0; private demo: Stick[];
 
   constructor(host: HTMLElement) {
     this.host = host; const r = this.r = new THREE.WebGLRenderer({ antialias: true }); r.setPixelRatio(Math.min(devicePixelRatio, 2)); r.shadowMap.enabled = true; r.toneMapping = THREE.ACESFilmicToneMapping; r.toneMappingExposure = 1.12; host.append(r.domElement); r.domElement.style.display = 'block';
@@ -161,9 +161,11 @@ export class StallScene {
     return coal;
   }
 
-  setView(v: View) { this.view = v; this.gone = []; this.auntGone = null; this.guestLast = null; this.truckAt = -1; if (v.name !== 'play' || !v.game.cutter) this.aunt = Math.floor(Math.random() * 3); this.folk.forEach(f => { f.fresh = true; f.root.visible = false; }); this.skewers.forEach(k => { k.id = -1; k.root.visible = false; }); requestAnimationFrame(() => this.measure()); this.measure(); }
+  setView(v: View) { this.view = v; this.gone = []; this.auntGone = null; this.guestLast = null; this.truckAt = -1; this.schoolAt = -1; if (v.name !== 'play' || !v.game.cutter) this.aunt = Math.floor(Math.random() * 3); this.folk.forEach(f => { f.fresh = true; f.root.visible = false; }); this.skewers.forEach(k => { k.id = -1; k.root.visible = false; }); requestAnimationFrame(() => this.measure()); this.measure(); }
   /** รถพุ่มพวงวิ่งผ่านหลังร้าน */
   truck() { this.truckAt = 0; }
+  /** นักเรียนสามคนเดินต่อแถวกันไปโรงเรียน */
+  school() { this.schoolAt = 0; }
   private truck3d() {
     const g = this.truckCar, wheel = new THREE.TorusGeometry(0.42, 0.14, 8, 20); g.visible = false; this.s.add(g);
     part(g, cube, '#2f8fd0', [0, 1.05, 0], [3.6, 0.6, 1.5]); part(g, cube, '#2f8fd0', [1.45, 1.85, 0], [1, 1.1, 1.45]); part(g, cube, '#bfe6ff', [1.98, 2.05, 0], [0.06, 0.6, 1.2]);
@@ -237,6 +239,7 @@ export class StallScene {
     [0, 1].forEach(i => { const lap = t * (i ? 0.085 : 0.06) + i * 0.55, u = lap % 1, dir = i ? -1 : 1; this.put(WALKERS[(Math.floor(lap) * 2 + i) % WALKERS.length]!, dt, { x: dir * (u * 22 - 11), z: -4.4 - i * 1.4, speed: 30, turn: dir * Math.PI / 2, look: V(dir * 20, 3, -5) }, undefined, 'walk' + i); });
     if (this.truckAt >= 0) { this.truckAt += dt; this.truckCar.position.set(-13 + this.truckAt * 3.4, Math.abs(Math.sin(t * 13)) * 0.04, -7.6); if (this.truckCar.position.x > 13) this.truckAt = -1; }
     this.truckCar.visible = this.truckAt >= 0;
+    if (this.schoolAt >= 0) { this.schoolAt += dt; [0, 1, 2].forEach(i => { const x = 10 - this.schoolAt * 3 + i * 1.3; this.put('kid', dt, { x, z: -9, speed: 30, turn: -Math.PI / 2, look: V(-20, 3, -3) }, undefined, 'school' + i); }); if (this.schoolAt > 8) this.schoolAt = -1; }
     const who = g.guest?.kind ?? null; if (who) { if (who !== this.guestLast) this.guestOut = 0; this.guestLast = who; this.guestOut = 0; } else this.guestOut += dt;
     const show = who ?? (this.guestOut < 1.6 ? this.guestLast : null), leave = !who;
     if (show === 'monk') this.put('monk', dt, { x: leave ? -10 : 3.05, z: leave ? -2.4 : -1.2, speed: leave ? 1.1 : 2.2, turn: leave ? -Math.PI / 2 : -0.25, look: leave ? V(-12, 3, -2) : V(1, 3, 8) }, [9, -1.6]);

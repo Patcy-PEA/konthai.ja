@@ -314,3 +314,14 @@ test('ด่านยาวขึ้นและเป้าสูงขึ้�
   assert.deepEqual(STAGES.map(s => s.time), [35, 38, 40, 45, 45]); assert.ok(STAGES[0].goal >= 150); STAGES.slice(1).forEach((s, i) => assert.ok(s.goal > STAGES[i].goal, `เป้าด่าน ${i + 2}`));
   assert.equal(GOAL, STAGES.reduce((n, s) => n + s.goal, 0));
 });
+test('สรุปผลตอนเริ่มกลางทาง: บอกช่วงด่านที่เล่นจริง เป้านับเฉพาะด่านนั้น', async () => {
+  const { goalFrom, verdictOf, clearedText } = await import('../apps/moo-ping/src/data/gameData.ts');
+  assert.equal(goalFrom(0), GOAL); assert.equal(goalFrom(4), STAGES[4].goal);
+  assert.equal(createGame(Math.random, { stage: 4 }).stats.from, 4);
+  assert.equal(verdictOf({ passed: true, from: 0, stage: 5 }), 'ผ่านครบ 5 ด่าน!'); assert.equal(verdictOf({ passed: true, from: 4, stage: 5 }), 'ผ่านด่าน 5!'); assert.equal(verdictOf({ passed: true, from: 2, stage: 5 }), 'ผ่านด่าน 3–5!');
+  assert.equal(clearedText({ from: 0, stage: 5 }), 'ผ่าน 5/5 ด่าน'); assert.equal(clearedText({ from: 4, stage: 5 }), 'ผ่านด่าน 5'); assert.equal(clearedText({ from: 2, stage: 2 }), 'เริ่มด่าน 3 ยังไม่ผ่าน');
+});
+test('นักเรียนเดินไปโรงเรียน: โผล่ตั้งแต่ด่าน 1 มีคำแซวหลายประโยค ไม่ชนรถพุ่มพวง', async () => {
+  const { SCHOOL, TRUCK } = await import('../apps/moo-ping/src/data/gameData.ts');
+  assert.ok(SCHOOL.lines.length >= 3); assert.ok(SCHOOL.first < STAGES[0].time - 6); assert.ok(Math.abs(SCHOOL.first - TRUCK.first) >= 5);
+});

@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { HubLink, MuteButton } from '@seat/components/Corner.tsx';
 import { saveCard, shareCard } from '@seat/utils/card.ts';
-import { COMMENTS, GOAL, SHARE, STAGES, titleFor, type Stats } from '../data/gameData.ts';
+import { COMMENTS, SHARE, STAGES, goalFrom, titleFor, verdictOf, type Stats } from '../data/gameData.ts';
 import type { StallScene } from '../scene/stall.ts';
 import { CARD, drawCard } from '../utils/card.ts';
 import { bgm, sfx } from '../utils/sound.ts';
@@ -20,7 +20,7 @@ export function ResultScreen({ scene, stats, high, record, onPlay, onHome }: { s
     <div className="end cert-end">
       <MuteButton className="float-mute right" />
       <div className="cert-main">
-        <p className="verdict chunky" data-pass={stats.passed} role="status">{stats.endless ? `ยืนได้ ${stats.wave} รอบ!` : stats.passed ? `ผ่านครบ ${STAGES.length} ด่าน!` : stats.blown ? 'ฟิวส์ขาด ไม่ผ่าน' : `ไม่ผ่าน ขาดอีก ${Math.max(0, GOAL - stats.score)} บาท`}</p>
+        <p className="verdict chunky" data-pass={stats.passed} role="status">{stats.endless ? `ยืนได้ ${stats.wave} รอบ!` : stats.passed ? verdictOf(stats) : stats.blown ? 'ฟิวส์ขาด ไม่ผ่าน' : `ไม่ผ่าน ขาดอีก ${Math.max(0, goalFrom(stats.from) - stats.score)} บาท`}</p>
         {url ? <img className="cert pork-card" src={url} width={CARD.w} height={CARD.h} alt={`บิลสรุป ฉายา ${title.name} ขายได้ ${stats.score} บาท ไล่ป้า ${stats.shooed} คน`} /> : <div className="cert pork-card cert-wait" />}
       </div>
       <div className="cert-side">

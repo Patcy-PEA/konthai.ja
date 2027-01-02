@@ -9,9 +9,10 @@ import { Rename, Rules, Wardrobe } from './Sheets.tsx';
 import { memberNames } from '../utils/names.ts';
 
 /** หน้าแรกเรียงแบบเกมป้ายเหลือง: เลือกงาน เป้าหมาย ปุ่มเริ่ม แล้วแถวปุ่มเล็ก */
-export function StartScreen({ onIntro, onFinale, onOshi, scene, high, save, onPick, onOutfit, onPlay, onPractice }: { onIntro: () => void; /** มีเมื่อผ่านครบทุกงานแล้ว */ onFinale?: () => void; onOshi: (i: number) => void; scene: StageScene; high: number; save: Save; onPick: (i: number) => void; onOutfit: (i: number) => void; onPlay: () => void; onPractice: () => void }) {
+export function StartScreen({ onIntro, onFinale, onOshi, scene, high, save, onPick, onEndless, onOutfit, onPlay, onPractice }: { onIntro: () => void; /** มีเมื่อผ่านครบทุกงานแล้ว */ onFinale?: () => void; onOshi: (i: number) => void; scene: StageScene; high: number; save: Save; onPick: (i: number) => void; onEndless: () => void; onOutfit: (i: number) => void; onPlay: () => void; onPractice: () => void }) {
   const [sheet, setSheet] = useState<'' | 'rules' | 'closet' | 'names'>('');
   const unlocked = Math.min(save.cleared, LEVELS.length - 1), at = Math.min(save.level, unlocked), level = LEVELS[at]!;
+  const open = save.cleared >= LEVELS.length, endless = open && !!save.endless;
   const members = memberNames(at), oshi = Math.min(save.oshi?.[at] ?? 0, members.length - 1);
   // จอแนวนอนเตี้ย เมนูอยู่ข้างซ้าย ฉากจึงไม่ต้องหลบ
   const side = matchMedia('(orientation: landscape) and (max-height: 560px)').matches;
@@ -26,11 +27,12 @@ export function StartScreen({ onIntro, onFinale, onOshi, scene, high, save, onPi
       </header>
       <div data-inset={side ? undefined : 'bottom'} className="home-menu">
         <div className="stages" role="group" aria-label="เลือกงาน">{LEVELS.map((l, i) => { const lock = i > unlocked; return (
-          <button key={l.name} type="button" disabled={lock} aria-pressed={i === at} aria-label={`${l.name} ความยาก ${i + 1} ดาว${lock ? ' ยังล็อกอยู่' : ''}`} data-done={i < save.cleared} onClick={() => onPick(i)}>
+          <button key={l.name} type="button" disabled={lock} aria-pressed={!endless && i === at} aria-label={`${l.name} ความยาก ${i + 1} ดาว${lock ? ' ยังล็อกอยู่' : ''}`} data-done={i < save.cleared} onClick={() => onPick(i)}>
             <b>{lock ? '🔒' : l.short}</b><i>{'★'.repeat(i + 1)}</i>{i < save.cleared && <em aria-hidden="true">✓</em>}
-          </button>); })}</div>
-        <p className="goal" aria-live="polite"><strong>{level.name}</strong>{level.note}<br />ได้ <b>{level.min} แต้ม</b> ผ่านงาน · หัวใจ {level.hearts} ดวง{unlocked < LEVELS.length - 1 && <small>ผ่านงานนี้ไปทีละขั้น ถึงจะปลดงานถัดไป</small>}</p>
-        {members.length > 1 && <div className="oshi" role="group" aria-label="เลือกเมนที่จะถ่ายคู่"><span>เมนของงานนี้</span>{members.map((m, i) => <button key={i} type="button" aria-pressed={i === oshi} onClick={() => onOshi(i)}>{m}</button>)}</div>}
+          </button>); })}
+          <button type="button" className="inf" disabled={!open} aria-pressed={endless} aria-label={`โหมดเล่นไปเรื่อยๆ${open ? '' : ' ผ่านครบ 4 งานก่อนถึงจะเปิด'}`} onClick={onEndless}><b>{open ? '∞' : '🔒'}</b><i>{open ? 'ยาวๆ' : '∞'}</i></button></div>
+        {endless ? <p className="goal" aria-live="polite"><strong>∞ เบียดได้ไม่มีวันจบ</strong>ทุก 5 รูปเปลี่ยนงาน ของกวนสุ่มมา<br />หัวใจ 3 ดวง เป๊ะ 5 รูปติดได้คืน 1{(save.best ?? 0) > 0 && <small>สถิติ {save.best} รูป</small>}</p> : <p className="goal" aria-live="polite"><strong>{level.name}</strong>{level.note}<br />ได้ <b>{level.min} แต้ม</b> ผ่านงาน · หัวใจ {level.hearts} ดวง{unlocked < LEVELS.length - 1 && <small>ผ่านงานนี้ไปทีละขั้น ถึงจะปลดงานถัดไป</small>}</p>}
+        {!endless && members.length > 1 && <div className="oshi" role="group" aria-label="เลือกเมนที่จะถ่ายคู่"><span>เมนของงานนี้</span>{members.map((m, i) => <button key={i} type="button" aria-pressed={i === oshi} onClick={() => onOshi(i)}>{m}</button>)}</div>}
         <button type="button" autoFocus className="go-btn" onClick={onPlay}>{PLAY_LABEL}</button>
         <div className="home-row">
           <button type="button" onClick={onPractice}>ฝึกเล่น</button>

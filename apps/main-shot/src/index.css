@@ -247,3 +247,7 @@
 .endless-end > div button { flex: 1; min-height: 44px; border: 3px solid var(--color-ink); border-radius: 12px; background: var(--color-paper); color: var(--color-ink); font-weight: 800; }
 .stages .inf i { font-size: 0.6rem; white-space: nowrap; }
 @media (max-width: 360px) { .home-menu .stages { gap: 4px; } .home-menu .stages button { padding-inline: 1px; } .home-menu .stages button b { font-size: 0.62rem; } }
+/* จอแคบ: ปุ่มคลิปลงมาใต้ชื่อเกม */
+@media (max-width: 360px) and (min-height: 521px) { .intro-replay { top: calc(max(10px, env(safe-area-inset-top)) + 128px); } .finale-replay { top: calc(max(10px, env(safe-area-inset-top)) + 178px); } }
+/* จอเตี้ยแคบ: ย่อใบประกาศให้ปุ่มไปต่ออยู่ในจอ */
+@media (max-width: 360px) and (min-height: 521px) and (max-height: 640px) { .cert-end .cert { width: auto; max-width: 100%; height: auto; max-height: calc(100dvh - 210px); } }

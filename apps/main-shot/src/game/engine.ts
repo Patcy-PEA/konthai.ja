@@ -81,7 +81,7 @@ export function createGame(rng: () => number = Math.random, boost = 0, hearts?: 
     rivals: [{ ...body(-4.6, 3), id: 'auntie', half: 0.95, on: true, up: false }, { ...body(5.2, 2.6), id: 'lens', half: 0.5, on: false, up: false }, { ...body(-5.2, 4.4), id: 'bomb', half: 0.6, on: false, up: false },
       { ...body(4.8, 4), id: 'auntie2', half: 0.8, on: false, up: false }, { ...body(-5.4, 2), id: 'auntie3', half: 0.8, on: false, up: false }, { ...body(5.6, 1), id: 'staff', half: 0.5, on: false, up: false }],
     shots: [], round: 0, phase: 'count', left: ROUNDS[0].time, c: 0, to: 0, beam: 0, hazard: null, swapped: false,
-    mode: () => cfg().mode, stars: () => lv.stars[cfg().mode].map(o => g.c + o), score: () => g.shots.reduce((n, s) => n + s.total, g.bonus),
+    mode: () => (g.lesson === 'light' ? 'group' : cfg().mode), stars: () => lv.stars[cfg().mode].map(o => g.c + o), score: () => g.shots.reduce((n, s) => n + s.total, g.bonus),
     canHelp: () => g.phase === 'count' && !!g.faint?.down && !g.faint.helped,
     // เรียก staff มารับคนเป็นลม: ได้หัวใจคืน ถ้าเต็มอยู่แล้วได้ 1 แต้ม
     help() {
@@ -151,15 +151,16 @@ export function createGame(rng: () => number = Math.random, boost = 0, hearts?: 
     if (g.lesson === 'walk' && Math.abs(me.x - g.c) <= NEAR && me.z <= 1.9) { block(); go('push'); }
     else if (g.lesson === 'push' && aunt.stun > 0) go('pose');
     else if (g.lesson === 'pose' && me.posing > 0 && presses > 0) { block(); go('ult'); }
-    else if (g.lesson === 'ult' && me.used > 0) go('done');
+    else if (g.lesson === 'ult' && me.used > 0) { aunt.on = false; g.beam = me.x > g.c ? g.c - 2.4 : g.c + 2.4; go('light'); }
+    else if (g.lesson === 'light' && Math.abs(me.x - g.beam) <= BEAM / 2) go('done');
   }
   function slide(b: Body, dt: number) { b.stun = Math.max(0, b.stun - dt); b.x += b.vx * dt; b.z += b.vz * dt; const k = Math.exp(-5 * dt); b.vx *= k; b.vz *= k; b.x = clamp(b.x, -FIELD.x, FIELD.x); b.z = clamp(b.z, 0, FIELD.z); }
   function go(b: Body, x: number, z: number, speed: number, dt: number) { const dx = x - b.x, dz = z - b.z, d = Math.hypot(dx, dz); if (d < 0.05) return true; const s = Math.min(d, speed * dt) / d; b.x += dx * s; b.z += dz * s; return d < 0.35; }
   function think(r: Rival, dt: number) {
     if (r.stun > 0) return;
-    const { me, c } = g, fast = (0.88 + (g.round % ROUNDS.length) * 0.07) * lv.speed * (1 + 0.1 * loop), half = HALF[cfg().mode], near = Math.abs(me.x - c) < half && me.z < 3.4;
-    if (r.id === 'auntie') { const x = near ? me.x + 0.25 : c - 0.4; r.up = go(r, x, near ? Math.min(3.6, me.z + 1.35) : 2.2, 3 * fast, dt); }
-    else if (isAunt(r.id)) { const off = r.id === 'auntie2' ? -0.9 : 1.1, x = near ? me.x + off : c + off * 2; r.up = go(r, x, near ? Math.min(4.2, me.z + 1.7) : 3, 2.5 * fast, dt); }
+    const { me, c } = g, fast = (0.88 + (g.round % ROUNDS.length) * 0.07) * lv.speed * (1 + 0.1 * loop), half = HALF[cfg().mode], near = Math.abs(me.x - c) < half && me.z < 3.4, side = me.x >= c ? 1 : -1;
+    if (r.id === 'auntie') { const x = near ? me.x - side * 0.25 : c - 0.4; r.up = go(r, x, near ? Math.min(3.6, me.z + 1.35) : 2.2, 3 * fast, dt); }
+    else if (isAunt(r.id)) { const off = r.id === 'auntie2' ? side * 0.9 : -side * 1.1, x = near ? me.x + off : c + off * 2; r.up = go(r, x, near ? Math.min(4.2, me.z + 1.7) : 3, 2.5 * fast, dt); }
     else if (r.id === 'staff') {
       // เดินมาไล่ ถึงตัวเมื่อไรดันออกจากเฟรม แล้วถอยไปหายใจ
       if (g.left > 3.8) return; r.up = go(r, me.x, me.z, 2.2 * fast, dt);
@@ -168,7 +169,7 @@ export function createGame(rng: () => number = Math.random, boost = 0, hearts?: 
     else if (r.id === 'lens') {
       // วิ่งไว แต่รอจังหวะท้ายค่อยเสียบ
       if (g.left > 1.5) { go(r, c + (r.x > c ? 1 : -1) * Math.min(half + 0.7, FIELD.x), 2.6, 3 * fast, dt); r.up = false; } else { if (!dashed) { dashed = true; emit({ type: 'dash' }); } r.up = go(r, c + (r.x > c ? 0.5 : -0.5), 0.9, 5.4 * fast, dt); }
-    } else if (g.left < 3.4) r.up = go(r, me.x - 0.35, Math.min(3.9, me.z + 1.15), 3.1 * fast, dt) && near; else { go(r, c - half - 0.6, 4.2, 2.4 * fast, dt); r.up = false; }
+    } else if (g.left < 3.4) r.up = go(r, me.x + side * 0.35, Math.min(3.9, me.z + 1.15), 3.1 * fast, dt) && near; else { go(r, c - half - 0.6, 4.2, 2.4 * fast, dt); r.up = false; }
   }
   function hazard(dt: number) {
     const h = g.hazard; if (!h) return; const was = h.on;

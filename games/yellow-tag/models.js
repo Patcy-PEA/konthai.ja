@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from '../../vendor/RoundedBoxGeometry.js';
 import { FOOD } from './lines.js';
+import { bake } from './bake.js';
 
 const mats = new Map();
 export const mat = (color, opt = {}) => {
@@ -91,7 +92,13 @@ function basket(g, color) {
 }
 // กรอบทองรอบตะกร้าของแพง
 export function goldRing() { const r = new THREE.Mesh(new THREE.TorusGeometry(0.98, 0.07, 8, 40), mat('#ffc400', { emissive: '#8a6200', metalness: 0.5, roughness: 0.25 })); r.rotation.x = Math.PI / 2; r.scale.y = 0.76; r.position.y = 0.42; return r; }
+// สร้างครั้งเดียวต่อชนิดแล้วโคลน (ใช้รูปทรงกับวัสดุร่วมกัน) ช่องบนแผงเปลี่ยนของตลอด จะได้ไม่กินแรมเพิ่มเรื่อยๆ
+const foods = new Map();
 export function food(kind, label = true) {
+  const key = kind + label; if (!foods.has(key)) foods.set(key, makeFood(kind, label));
+  return foods.get(key).clone();
+}
+function makeFood(kind, label) {
   const g = new THREE.Group(), f = new THREE.Group(); BUILD[kind](f); f.position.y = PILE.includes(kind) ? 0.1 : 0.2; f.scale.setScalar(PILE.includes(kind) ? 1 : 0.8); g.add(f);
   if (label) basket(g, BASKET[FOOD_KEYS.indexOf(kind) % BASKET.length]);
   if (label) {
@@ -102,6 +109,7 @@ export function food(kind, label = true) {
     }) });
     const e = mat('#d8d3c4'); add(g, new THREE.BoxGeometry(1.36, 0.38, 0.04), [e, e, e, e, m, e], 0, 0.3, 0.8, 1, -0.5);
   }
+  bake(f); g.children.forEach(c => { if (c.isGroup && c !== f) bake(c); });
   return g;
 }
 
@@ -194,6 +202,8 @@ export class Person {
     this.brows = [-1, 1].map(s => add(h, rbox(0.23, 0.05, 0.05, 0.02), '#2a1d18', s * 0.21, 0.25, 0.48));
     this.mouth = add(h, ball, '#5a1a1c', 0, -0.28, 0.47, [0.12, 0.025, 0.04]);
     L.extra(h, body);
+    // ตัวคนหนึ่งมีหลายสิบชิ้น รวมหัวกับลำตัวที่ไม่ขยับรายชิ้น (ตา คิ้ว ปาก ยังขยับได้)
+    bake(body); bake(h, true, new Set([...this.eyes.flatMap(x => [x.e, x.p]), ...this.brows, this.mouth]));
     this.arms = [-1, 1].map(s => { const a = { s, up: add(root, cyl, c), low: add(root, cyl, L.skin), sh: add(root, ball, c, 0, 0, 0, 0.22), el: add(root, ball, L.skin, 0, 0, 0, 0.125), hand: makeHand(L.skin), pos: new THREE.Vector3(s * 0.62, 0.32, 0.75), goal: new THREE.Vector3() }; a.mark = add(a.hand, ball, new THREE.MeshBasicMaterial({ color: '#e3122b' }), 0, 0.075, 0.02, [0.13, 0.02, 0.15]); a.mark.castShadow = false; a.mark.visible = false; root.add(a.hand); a.pos.copy(this.rest(s, a.goal)); return a; });
     this.hurt = 0; this.spin = 0; this.lean = 0; this.turn = 0; this.mood = 0; this.open = 0; this.dizzy = 0; this.seed = x * 3 + z;
   }
@@ -311,5 +321,7 @@ export function makeStore() {
   const sign = lit(new THREE.MeshBasicMaterial({ map: textTexture(1024, 230, (x, w, h) => { x.fillStyle = '#ffd60a'; x.fillRect(0, 0, w, h); x.fillStyle = '#b5452f'; x.textAlign = 'center'; x.textBaseline = 'middle'; fitText(x, 'เซเว้นนี้ ใครหลับอด', w / 2, h / 2 + 4, 940, 130); }) }));
   g.sign = new THREE.Group(); g.sign.position.set(0, 7.6, -5.9); g.add(g.sign); add(g.sign, rbox(7.6, 1.95, 0.4, 0.1), '#b5452f').castShadow = false; add(g.sign, new THREE.PlaneGeometry(7.2, 1.62), sign, 0, 0, 0.22).castShadow = false;
   g.lights = []; for (let k = 0; k < 16; k++) { const b = add(g.sign, ball, lit(new THREE.MeshBasicMaterial({ color: k % 2 ? '#fff6c8' : '#ff7a59' })), -3.6 + (k % 8) * 1.03, k < 8 ? 0.98 : -0.98, 0.2, 0.09); b.castShadow = false; g.lights.push(b); }
+  // ของตกแต่งร้านที่อยู่นิ่ง รวมเป็นก้อน (ลูกกลิ้งไส้กรอกหมุนเองเลยเว้นไว้)
+  [g, ...g.doors, g.step, g.sign, bun].forEach(o => bake(o)); bake(roll, true, new Set(g.rollers));
   return g;
 }

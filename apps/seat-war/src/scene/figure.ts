@@ -1,4 +1,5 @@
 // ตัวละครหนึ่งตัวในฉาก: ตัว 3D ชุดเดียวกับเกมป้ายเหลือง + ขา หรือรูป sprite ถ้าใส่ไว้ใน gameData
+import { bake } from '../../../../games/yellow-tag/bake.js';
 import * as THREE from 'three';
 import { LOOK, Person, mat } from '@dolls';
 import type { Character } from '../data/gameData.ts';
@@ -166,3 +167,5 @@ export class Figure {
     if (o.asleep) { p.head.rotation.x += 0.24 + Math.sin(t * 2) * 0.06; p.head.rotation.z = 0.24; for (const { e, p: pupil } of p.eyes) { e.scale.setScalar(0.001); pupil.scale.set(0.13, 0.02, 0.04); } p.mouth.scale.set(0.09, 0.05 + Math.sin(t * 2) * 0.03, 0.04); }
   }
 }
+
+export { bake };

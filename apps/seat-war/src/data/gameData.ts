@@ -28,12 +28,12 @@ export const RUSH_SEATS = 5, QUEUE_FIRST = 3, QUEUE_TIME = 14, QUEUE_START = -QU
 export const RED_SEATS = [5];
 export const RED_SIGN = 'คนท้อง\nคนพิการ';
 
-export const STATION_TIME = 20; // วิต่อสถานี
+export const STATION_TIME = 24; // วิต่อสถานี
 
 /** รถจอด ประตูเปิดให้ลงกี่วิแรกของแต่ละสถานี */
 export const EXIT_WINDOW = 7;
 /** เสียงประกาศ "สถานีต่อไป" ดังวินาทีที่เท่าไรหลังรถจอด */
-export const NEXT_AT = 15;
+export const NEXT_AT = 19;
 
 /** 3 ขั้นบนตั๋ว: ต้องลงที่ไหน ลงยังไง (ด่าน 1 มีป้ายช่วยจำ) */
 export const TICKET_STEPS = (dest: string, level: number) => [
@@ -107,7 +107,7 @@ export const COMBO_MAX = 2;
 export const CALM_EVERY = 2;    // ยืนเกาะเสาสงบๆ ครบกี่วิได้แต้มหนึ่งครั้ง
 
 /** เกณฑ์ผ่านด่าน: ลงถูกสถานี และแต้มถึงเป้า (ยิ่งปลายทางไกล เป้ายิ่งสูง) */
-export const targetFor = (dest: number) => dest * 750;
+export const targetFor = (dest: number) => dest * 900;
 
 export const TIRED_AFTER = 10;  // ยืนติดกันเกินกี่วิแล้วเมื่อย แทนที่จะได้แต้มยืนชิลจะโดนลบ
 export const WARM_SEAT = 3;     // ลุกเองก่อนนั่งครบกี่วิ โดนริบแต้มพุ่งนั่ง
@@ -328,7 +328,7 @@ export const QUEUE_LINES = {
 export const POSTERS = ['หาย! เบาะนั่ง\nเจอแล้วโทรกลับ', 'รักกันจริง\nต้องลุกให้นั่ง', 'รับสมัคร\nคนจองที่'];
 
 /** วินาทีที่มีรถขบวนอื่นวิ่งสวนเฉียดหน้าต่าง */
-export const PASSING_AT = [30, 70, 104];
+export const PASSING_AT = [36, 84, 125];
 
 // ---------- เนื้อเรื่อง ----------
 /** สุ่มไม่ซ้ำเรื่องเดิมติดกัน เพิ่มเรื่องใหม่ต่อท้ายได้เลย */

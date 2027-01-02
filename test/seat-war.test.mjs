@@ -11,7 +11,7 @@ const sit = seed => { const g = createGame(seeded(seed)); until(g, () => g.offer
 const visit = (g, real) => { g.visit = { real, who: 0, t: 0, ttl: 1, say: 0 }; g.drain(); };
 
 test('ปลายทางสถานีที่ 6 ผ่านครบหกสถานี แล้วจบเองถ้าไม่ลง', () => {
-  assert.equal(STATIONS.length, 10); assert.equal(TOTAL_TIME, 200);
+  assert.equal(STATIONS.length, 10); assert.equal(TOTAL_TIME, 240);
   const g = createGame(seeded(3), 5), ev = run(g, 151);
   assert.equal(ev.filter(e => e.type === 'station').length, 6); assert.equal(g.over, true); assert.equal(g.kicked, false);
   assert.equal(g.missed, true); assert.equal(titleFor(g), 'missed'); assert.equal(scolded(g.stats), 0);
@@ -71,11 +71,11 @@ test('ลงถูกสถานี +500, ลงผิดจบแบบหล�
   const g = createGame(seeded(2), 3); g.getOff(); assert.equal(g.over, false);
   until(g, () => g.station === 3); g.score = 0; g.seat = 1; g.getOff(); assert.deepEqual([g.score, g.over, g.missed, g.wrong], [500, true, false, false]);
   const h = createGame(seeded(4), 5); until(h, () => h.doorsOpen); h.getOff(); assert.equal(h.wrong, true); assert.equal(titleFor(h), 'wrong');
-  const k = createGame(seeded(4), 3); run(k, 151); assert.equal(titleFor(k), 'missed'); assert.ok(k.time > 60 && k.time < 68);
+  const k = createGame(seeded(4), 3); run(k, 151); assert.equal(titleFor(k), 'missed'); assert.ok(k.time > 72 && k.time < 80);
 });
 test('ด่าน: 1-3 นั่ง 6 สถานี 4-5 นั่ง 9 ถึงสุดสาย และไวขึ้น', () => {
   assert.deepEqual(Array.from({ length: 5 }, (_, i) => destFor(i + 1) + 1), [7, 7, 7, 10, 10]); assert.ok(destFor(5) < STATIONS.length); assert.ok(hurryFor(5) < hurryFor(1) && hurryFor(5) > 0.75);
-  assert.equal(cleared('king', 2250, targetFor(3)), true); assert.equal(cleared('king', 2249, targetFor(3)), false); assert.equal(cleared('missed', 9999, 100), false);
+  assert.equal(cleared('king', 2700, targetFor(3)), true); assert.equal(cleared('king', 2699, targetFor(3)), false); assert.equal(cleared('missed', 9999, 100), false);
   const g = createGame(seeded(4), 7); run(g, 210); assert.equal(g.missed || g.kicked, true); const h = createGame(seeded(4), 7); until(h, () => { h.karma = 100; return h.station === 7; }, 210); h.getOff(); assert.equal(h.wrong, false);
 });
 test('เหตุช่วงหลัง: สถานีที่ 4 เป็นต้นไปสลับกับตัวป่วน ชานมมาก่อน ช่วยทัน +100 ไม่ช่วยหรือทำไม่ทัน -100', () => {
@@ -121,7 +121,7 @@ test('เตือนตอนนั่งอยู่ต้องลุกไ�
 });
 
 test('ด่านหลังๆ มีคนเดินมาบังเบาะ ต้องขอทางก่อนถึงจะพุ่งได้', () => {
-  const g = createGame(() => 0.1); g.time = 20 + 9; g.tick(0); g.drain(); until(g, () => g.offer);
+  const g = createGame(() => 0.1); g.time = 24 + 9; g.tick(0); g.drain(); until(g, () => g.offer);
   assert.equal(g.offer.blocked, true); assert.ok(g.offer.ttl <= 3);
   g.dash(); assert.equal(g.seat, null); assert.equal(g.offer.blocked, false); assert.ok(g.drain().some(e => e.type === 'note' && e.key === 'excused'));
   run(g, 0.5); g.offer.decoy = null; g.dash(); assert.notEqual(g.seat, null);
@@ -137,7 +137,7 @@ test('เวลามินิเกมช่วยเหลือ เริ่�
 test('เวลาพุ่งนั่งไม่เกิน 3 วิทุกสถานี', () => { assert.ok(STATIONS.every(s => s.seatTime <= 3)); });
 
 // อีเว้นระหว่างทาง: เปิดด้วยตัวเลือกที่สี่ของ createGame
-const ride = (kind, seated) => { const g = createGame(seeded(4), 7, 1, true); g.time = 20 + 8; g.tick(0); if (seated) { g.rush(1); g.seat = 1; g.seats[1] = { by: 'me' }; } g.event = { kind, t: 0, done: false }; g.drain(); return g; };
+const ride = (kind, seated) => { const g = createGame(seeded(4), 7, 1, true); g.time = 24 + 8; g.tick(0); if (seated) { g.rush(1); g.seat = 1; g.seats[1] = { by: 'me' }; } g.event = { kind, t: 0, done: false }; g.drain(); return g; };
 const keys = ev => ev.filter(e => e.type === 'points').map(e => e.key);
 
 test('รถเบรก: จับราวค้างไว้ถึงจะไม่เซ', () => {
@@ -189,7 +189,7 @@ test('ภารกิจมีครบ: เพื่อน ทำฟัน ก�
 const endless = seed => createGame(seeded(seed), 5, 1, false, true);
 const ride8 = (g, stops) => { let t = 0; while (g.stops < stops && !g.over && t++ < 60000) { g.karma = 100; g.tick(1 / 30); } };
 test('∞: รถวนไปเรื่อยๆ ไม่มีเลยป้าย ไม่มีปลายทาง', () => {
-  const g = endless(3); ride8(g, 19); assert.equal(g.over, false); assert.equal(g.stops, 19); assert.equal(g.station, 19 % STATIONS.length); assert.ok(g.time > STATIONS.length * 20); assert.equal(g.missed, false);
+  const g = endless(3); ride8(g, 19); assert.equal(g.over, false); assert.equal(g.stops, 19); assert.equal(g.station, 19 % STATIONS.length); assert.ok(g.time > STATIONS.length * 24); assert.equal(g.missed, false);
 });
 test('∞: กดลงตอนประตูเปิด = จบเอง เก็บแต้ม ไม่นับว่าลงผิด', () => {
   const g = endless(3); ride8(g, 2); assert.equal(g.doorsOpen, true); g.getOff(); assert.equal(g.over, true); assert.equal(g.wrong, false); assert.equal(g.kicked, false);

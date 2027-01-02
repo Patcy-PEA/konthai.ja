@@ -1,7 +1,7 @@
 // ฉากงานแฟนมีต: วาดตามสถานะเกมอย่างเดียว ไม่ตัดสินคะแนน
 import * as THREE from 'three';
 import { mat } from '@dolls';
-import { G, Figure, part, type Pose } from '@seat/scene/figure.ts';
+import { G, Figure, part, bake, type Pose } from '@seat/scene/figure.ts';
 import { BACKDROP, BOSS_SIGN, LEVELS, FAN_SIGNS, SPRINT_TIME, type ActorId, type Cell, type Mode as ShotMode, type OutfitId, type BonusAct } from '../data/gameData.ts';
 import { getNames } from '../utils/names.ts';
 import { HALF, LENS, type Game, type Rival, ZONE } from '../game/engine.ts';
@@ -95,6 +95,7 @@ export class StageScene {
     part(T0, cube, '#5aa27c', [0, 0.012, 2.2], [13.6, 0.03, 7.6]); part(T0, cube, '#f3e6c8', [0, 3.2, -2.45], [12.4, 6.6, 0.12]); [0, 1, 2, 3].forEach(i => part(T0, cube, ['#f7b267', '#8ecae6'][i % 2]!, [-4.65 + i * 3.1, 0.75, -2.37], [3.1, 1.5, 0.05]));
     [-6.3, 6.3].forEach(x => { part(T0, cyl, '#9aa2ab', [x, 3.4, -2.3], [0.09, 6.8, 0.09]); part(T0, cube, '#7d858e', [x, 0.08, -2], [0.9, 0.16, 1]); }); part(T0, cyl, '#9aa2ab', [0, 6.75, -2.3], [0.08, 12.7, 0.08], [0, 0, Math.PI / 2]);
     for (let i = 0; i < 16; i++) part(T0, cone, ['#e2342f', '#ffc929', '#3aa0d8', '#4fae5b'][i % 4]!, [-6 + i * 0.8, 6.35 - Math.sin((i % 8) / 7 * Math.PI) * 0.35, -2.34], [0.24, 0.5, 0.04], [Math.PI, 0, 0]);
+    [T0, T1, T2].forEach(t => bake(t!));
     // สปอตไลต์แต่งเวที ส่ายช้าๆ ไม่เกี่ยวกับคะแนน
     ['#ff5fa8', '#5fd8ff', '#ffe27a', '#c58bff'].forEach((color, i) => {
       const g = new THREE.Group(), glow = new THREE.MeshBasicMaterial({ color, transparent: true, opacity: 0.13, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide }); g.position.set([-5.6, -2.9, 2.9, 5.6][i]!, 7.3, -1.7);

@@ -1,4 +1,5 @@
 // ตัวละครหนึ่งตัวในฉาก: ตัว 3D ชุดเดียวกับเกมป้ายเหลือง + ขา หรือรูป sprite ถ้าใส่ไว้ใน gameData
+import { bake } from '../../../../games/yellow-tag/bake.js';
 import * as THREE from 'three';
 import { LOOK, Person, mat } from '@dolls';
 import type { Character } from '../data/gameData.ts';
@@ -167,15 +168,4 @@ export class Figure {
   }
 }
 
-/** รวมชิ้นนิ่งเป็นก้อนใหญ่ ลดจำนวนครั้งสั่งวาดต่อเฟรม สีเก็บไว้ที่จุดยอด จึงรวมข้ามสีได้ ใช้กับของที่ไม่ขยับรายชิ้นเท่านั้น ถ้ามีการเปลี่ยนสีวัสดุทีหลังให้ส่ง recolor = false (รวมเฉพาะวัสดุเดียวกัน) */
-export function bake(parent: THREE.Object3D, recolor = true) {
-  const groups = new Map<string, THREE.Mesh[]>(), flat = (m: THREE.Material): m is THREE.MeshStandardMaterial => recolor && m.type === 'MeshStandardMaterial' && !m.transparent && !(m as THREE.MeshStandardMaterial).map && !(m as THREE.MeshStandardMaterial).flatShading && (m as THREE.MeshStandardMaterial).emissive.getHex() === 0;
-  for (const o of parent.children) { const m = o as THREE.Mesh & { isInstancedMesh?: boolean }; if (!m.isMesh || m.isInstancedMesh || m.children.length || !m.visible || Array.isArray(m.material)) continue; const x = m.material, key = `${flat(x) ? `${x.roughness}/${x.metalness}/${x.side}` : x.uuid}/${m.castShadow}${m.receiveShadow}`; groups.set(key, [...(groups.get(key) ?? []), m]); }
-  for (const list of groups.values()) {
-    if (list.length < 2) continue;
-    const first = list[0]!, base = first.material as THREE.Material, paint = flat(base);
-    const geos = list.map(m => { m.updateMatrix(); const g = (m.geometry.index ? m.geometry.toNonIndexed() : m.geometry.clone()).applyMatrix4(m.matrix); if (paint) { const c = (m.material as THREE.MeshStandardMaterial).color, data = new Float32Array(g.getAttribute('position').count * 3); for (let i = 0; i < data.length; i += 3) data.set([c.r, c.g, c.b], i); g.setAttribute('color', new THREE.BufferAttribute(data, 3)); } return g; }), all = new THREE.BufferGeometry();
-    for (const name of paint ? ['position', 'normal', 'uv', 'color'] : ['position', 'normal', 'uv']) { const size = geos[0]!.getAttribute(name).itemSize, data = new Float32Array(geos.reduce((n, g) => n + g.getAttribute(name).array.length, 0)); let at = 0; for (const g of geos) { data.set(g.getAttribute(name).array as Float32Array, at); at += g.getAttribute(name).array.length; } all.setAttribute(name, new THREE.BufferAttribute(data, size)); }
-    const material = paint ? new THREE.MeshStandardMaterial({ vertexColors: true, roughness: base.roughness, metalness: base.metalness, side: base.side }) : base, one = new THREE.Mesh(all, material); one.castShadow = first.castShadow; one.receiveShadow = first.receiveShadow; parent.remove(...list); parent.add(one); geos.forEach(g => g.dispose());
-  }
-}
+export { bake };

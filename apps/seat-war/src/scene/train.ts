@@ -6,7 +6,7 @@ import { HELPS, type HelpKind, type Drink, RED_SEATS, RED_SIGN, PRANKS, EXTRAS, 
 import { SEATS, type Game } from '../game/engine.ts';
 import type { Queue } from '../game/queue.ts';
 import { boardPoses, dealCrowd, buildPlatform, clipCamera, type Label, PLATFORM_X } from './platform.ts';
-import { Figure, G, part, type Pose } from './figure.ts';
+import { Figure, G, part, bake, type Pose } from './figure.ts';
 
 type Panel = { c: CanvasRenderingContext2D; t: THREE.CanvasTexture; i: number };
 export type Face = 'normal' | 'panic' | 'touched' | 'awkward';
@@ -80,6 +80,8 @@ export class TrainScene {
     const tt = new THREE.CanvasTexture(tc); tt.colorSpace = THREE.SRGBColorSpace; tt.offset.x = -1; this.passing = part(S, new THREE.PlaneGeometry(16, 2.6), new THREE.MeshBasicMaterial({ map: tt, transparent: true }), [0, 4.95, -1.56]); this.passing.castShadow = this.passing.receiveShadow = false;
 
     const label: Label = (parent, text, bg, fg, w, h, at) => { const c = document.createElement('canvas'); c.width = 512; c.height = Math.round(512 * h / w); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; part(parent, new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({ map: t }), at).castShadow = false; const p = { c: c.getContext('2d')!, t, i: 0 }; void document.fonts.load('800 40px Kanit', 'กA').then(() => write(p, text, bg, fg)); };
+    // ฉากกับของประกอบที่อยู่นิ่ง รวมเป็นก้อน ชิ้นที่ซ่อน/ขยับเองเว้นไว้
+    bake(S, true, new Set([this.pole, this.glow, this.passing])); [...S.children.filter(o => (o as THREE.Group).isGroup), ...Object.values(D), this.shoe].forEach(o => bake(o));
     this.platform = buildPlatform(S, label); label(S, RED_SIGN, '#fffaf0', '#d4141c', 1.3, 0.8, [(seatX(RED_SEATS[0]) + seatX(RED_SEATS[RED_SEATS.length - 1])) / 2, 4.2, -1.38]);
 
     this.me = new Figure(PLAYER, 0.4); S.add(this.me.root); this.addFace();

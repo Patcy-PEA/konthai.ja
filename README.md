@@ -9,6 +9,8 @@
     - `STATIONS` ชื่อสถานี, `LINES` คำแซว, `TITLES` ฉายา, `MASTER` ความเห็นนายสถานีบนใบสรุป, `ANNOUNCE` ประกาศกวนๆ, `STORIES` ภารกิจกับตอนจบ, `CUTTERS` คนแซงคิวกับข้ออ้าง, `MAX_LEVEL` / `destFor` / `hurryFor` ด่าน, `DRINKS` / `HELPS` / `CALLS` เหตุช่วงหลัง, `QUEUE_TIME` / `QUEUE_FIRST` ความยากตอนต่อแถว, `LESSON` / `TICKET_STEPS` ข้อความรอบสอนกับ 3 ขั้นบนตั๋ว (ด่าน 1 มีป้ายช่วยจำปลายทาง), `STATION_TIME` / `EXIT_WINDOW` เวลาต่อสถานีกับเวลาประตูเปิด
     - ความยาก: `destFor` ด่านละกี่สถานี, `seatTime` ของแต่ละสถานี (เวลาพุ่งนั่ง), `SEAT_MAX` (เพดานเวลาพุ่งนั่ง), `BLOCK_CHANCE`/`BLOCK_BONUS` (คนบังเบาะ), `MINI_TIME`/`MINI_STEP` (เวลาเช็ด/แจ้ง)
     - อีเว้นระหว่างทาง: `EVENTS` ข้อความบนการ์ด, `EVENT_AT`/`EVENT_TIME`/`BRAKE_AT` จังหวะ, `CARRY_TIME`/`CARRY_RATE`/`CALL_BUSY`/`EXIT_CROWD` ผลของแต่ละอย่าง, แต้มอยู่ใน `POINTS`, เป้าแต้ม `targetFor`
+    - สอนอีเว้น: `RIDE_GUIDE` หน้าอธิบายก่อนเล่น, `how` ใน `EVENTS` คำอธิบายตอนเจอครั้งแรก (เวลาหยุดรอ), อีเว้นโผล่สถานีเว้นสถานี ขึ้นเป็นการ์ดกลางจอ (`EventDialog.tsx`) ระหว่างนั้นเกมหยุด ยกเว้นรถเบรกที่เตือนบนป้ายรถแล้วให้แตะเสาเลื่อน (`PoleGrab.tsx`, เวลา `BRAKE_AT`)
+    - รอบหนึ่ง: `RIDE_STATIONS` นั่งกี่สถานี, `STATION_TIME` วินาทีต่อสถานี, `targetFor` เป้าแต้ม
   - `src/game/lesson.ts` รอบสอนตอนเล่นครั้งแรก: เวลาไม่เดิน รอจนกดถูก
   - `src/game/engine.ts` กติกา, `src/game/queue.ts` ช่วงต่อแถวกั้นคนแซง, `src/utils/card.ts` วาดใบสรุปทรงตั๋ว, `src/scene/` ฉาก 3D, `src/utils/sound.ts` เสียง (ประกาศสถานีใช้เสียงอ่านไทยของเครื่องผู้เล่น ไม่มีก็เงียบ), `src/components/` หน้าจอ (`Corner.tsx` ปุ่มเสียงกับปุ่มเกมอื่น)
   - รัน: `cd apps/seat-war && npm install && npm run dev` (http://localhost:5220) แก้เสร็จต้อง `npm run build` แล้ว commit `games/seat-war/` ด้วย

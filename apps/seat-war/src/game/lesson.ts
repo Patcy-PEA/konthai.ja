@@ -1,6 +1,6 @@
 // รอบสอน: ฉากเดียวกับเกมจริง แต่เวลาไม่เดิน แต่ละขั้นรอจนผู้เล่นกดเอง
 import { createGame, type Game, type GameEvent } from './engine.ts';
-import { RIDERS, STATION_TIME } from '../data/gameData.ts';
+import { EXIT_CROWD, RIDERS, STATION_TIME } from '../data/gameData.ts';
 
 export type Step = 'sit' | 'yield' | 'warn' | 'exit';
 export interface Lesson extends Game { step: Step }
@@ -15,11 +15,12 @@ export function createLesson(dest: number): Lesson {
   g.drain = () => { const out = [...drain(), ...events]; events = []; return out; };
   g.tick = dt => {
     if (g.over) return;
+    g.cool(dt);
     if (g.step === 'sit') {
       if (g.seat !== null) { g.step = 'yield'; wait = 1.2; return; }
       if (!g.offer && (wait -= dt) <= 0) {
         const rival = Math.max(0, RIDERS.findIndex((_, i) => !g.seats.some(s => s.by === 'rider' && s.who === i)));
-        g.seats[SEAT] = { by: 'empty' }; g.offer = { seat: SEAT, decoy: null, rival, t: 0, ttl: FOREVER, blocked: false }; events.push({ type: 'offer', decoy: false, rival });
+        g.seats[SEAT] = { by: 'empty' }; g.offer = { seat: SEAT, decoy: null, rival, t: 0, ttl: FOREVER, blocked: true }; events.push({ type: 'offer', decoy: false, rival });
       }
     } else if (g.step === 'yield') {
       if (g.stats.yields > 0) {
@@ -31,7 +32,7 @@ export function createLesson(dest: number): Lesson {
       if (!g.visit && (wait -= dt) <= 0) { g.visit = { real: true, who: 0, t: 0, ttl: FOREVER, say: 0 }; events.push({ type: 'visit', real: true }); wait = 1.2; }
     } else if (g.step === 'warn') {
       // ตัวป่วนค้างรอจนกว่าจะกดเตือน แล้วรอให้เขาขอโทษจบก่อน
-      if (g.prank?.done && (g.prank.after += dt) > 2.4) { g.prank = null; g.step = 'exit'; g.station = dest; g.time = dest * STATION_TIME + 3; g.doorsOpen = true; events.push({ type: 'station', index: dest, slid: false, asleep: false }); }
+      if (g.prank?.done && (g.prank.after += dt) > 2.4) { g.prank = null; g.step = 'exit'; g.station = dest; g.time = dest * STATION_TIME + 3; g.doorsOpen = true; g.crowd = EXIT_CROWD; events.push({ type: 'station', index: dest, slid: false, asleep: false }); }
     }
   };
   return g;

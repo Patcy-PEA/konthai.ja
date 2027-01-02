@@ -11,7 +11,7 @@ const sit = seed => { const g = createGame(seeded(seed)); until(g, () => g.offer
 const visit = (g, real) => { g.visit = { real, who: 0, t: 0, ttl: 1, say: 0 }; g.drain(); };
 
 test('ปลายทางสถานีที่ 6 ผ่านครบหกสถานี แล้วจบเองถ้าไม่ลง', () => {
-  assert.equal(STATIONS.length, 8); assert.equal(TOTAL_TIME, 200);
+  assert.equal(STATIONS.length, 8); assert.equal(TOTAL_TIME, 160);
   const g = createGame(seeded(3), 5), ev = run(g, 151);
   assert.equal(ev.filter(e => e.type === 'station').length, 6); assert.equal(g.over, true); assert.equal(g.kicked, false);
   assert.equal(g.missed, true); assert.equal(titleFor(g), 'missed'); assert.equal(scolded(g.stats), 0);
@@ -71,11 +71,11 @@ test('ลงถูกสถานี +500, ลงผิดจบแบบหล�
   const g = createGame(seeded(2), 3); g.getOff(); assert.equal(g.over, false);
   until(g, () => g.station === 3); g.score = 0; g.seat = 1; g.getOff(); assert.deepEqual([g.score, g.over, g.missed, g.wrong], [500, true, false, false]);
   const h = createGame(seeded(4), 5); until(h, () => h.doorsOpen); h.getOff(); assert.equal(h.wrong, true); assert.equal(titleFor(h), 'wrong');
-  const k = createGame(seeded(4), 3); run(k, 151); assert.equal(titleFor(k), 'missed'); assert.ok(k.time > 75 && k.time < 84);
+  const k = createGame(seeded(4), 3); run(k, 151); assert.equal(titleFor(k), 'missed'); assert.ok(k.time > 60 && k.time < 68);
 });
 test('ด่าน: ผ่านแล้วไกลขึ้นทีละสถานี ไม่เกิน 8 และไวขึ้น', () => {
-  assert.deepEqual(Array.from({ length: MAX_LEVEL }, (_, i) => destFor(i + 1) + 1), [6, 7, 8, 8, 8]); assert.equal(destFor(MAX_LEVEL), STATIONS.length - 1); assert.ok(hurryFor(MAX_LEVEL) < hurryFor(1) && hurryFor(MAX_LEVEL) > 0.75);
-  assert.equal(cleared('king', 3300, targetFor(3)), true); assert.equal(cleared('king', 3299, targetFor(3)), false); assert.equal(cleared('missed', 9999, 100), false);
+  assert.deepEqual(Array.from({ length: MAX_LEVEL }, (_, i) => destFor(i + 1) + 1), [7, 7, 7, 7, 7]); assert.ok(destFor(MAX_LEVEL) < STATIONS.length); assert.ok(hurryFor(MAX_LEVEL) < hurryFor(1) && hurryFor(MAX_LEVEL) > 0.75);
+  assert.equal(cleared('king', 2250, targetFor(3)), true); assert.equal(cleared('king', 2249, targetFor(3)), false); assert.equal(cleared('missed', 9999, 100), false);
   const g = createGame(seeded(4), 7); run(g, 210); assert.equal(g.missed || g.kicked, true); const h = createGame(seeded(4), 7); until(h, () => { h.karma = 100; return h.station === 7; }, 210); h.getOff(); assert.equal(h.wrong, false);
 });
 test('เหตุช่วงหลัง: สถานีที่ 4 เป็นต้นไปสลับกับตัวป่วน ชานมมาก่อน ช่วยทัน +100 ไม่ช่วยหรือทำไม่ทัน -100', () => {
@@ -121,7 +121,7 @@ test('เตือนตอนนั่งอยู่ต้องลุกไ�
 });
 
 test('ด่านหลังๆ มีคนเดินมาบังเบาะ ต้องขอทางก่อนถึงจะพุ่งได้', () => {
-  const g = createGame(() => 0.1); g.time = 25 * 1 + 9; g.tick(0); g.drain(); until(g, () => g.offer);
+  const g = createGame(() => 0.1); g.time = 20 + 9; g.tick(0); g.drain(); until(g, () => g.offer);
   assert.equal(g.offer.blocked, true); assert.ok(g.offer.ttl <= 3);
   g.dash(); assert.equal(g.seat, null); assert.equal(g.offer.blocked, false); assert.ok(g.drain().some(e => e.type === 'note' && e.key === 'excused'));
   run(g, 0.5); g.offer.decoy = null; g.dash(); assert.notEqual(g.seat, null);
@@ -137,12 +137,12 @@ test('เวลามินิเกมช่วยเหลือ เริ่�
 test('เวลาพุ่งนั่งไม่เกิน 3 วิทุกสถานี', () => { assert.ok(STATIONS.every(s => s.seatTime <= 3)); });
 
 // อีเว้นระหว่างทาง: เปิดด้วยตัวเลือกที่สี่ของ createGame
-const ride = (kind, seated) => { const g = createGame(seeded(4), 7, 1, true); g.time = 25 + 8; g.tick(0); if (seated) { g.rush(1); g.seat = 1; g.seats[1] = { by: 'me' }; } g.event = { kind, t: 0, done: false }; g.drain(); return g; };
+const ride = (kind, seated) => { const g = createGame(seeded(4), 7, 1, true); g.time = 20 + 8; g.tick(0); if (seated) { g.rush(1); g.seat = 1; g.seats[1] = { by: 'me' }; } g.event = { kind, t: 0, done: false }; g.drain(); return g; };
 const keys = ev => ev.filter(e => e.type === 'points').map(e => e.key);
 
 test('รถเบรก: จับราวค้างไว้ถึงจะไม่เซ', () => {
-  const a = ride('brake'); a.hold(true); assert.ok(keys(run(a, 2)).includes('gripped'));
-  const b = ride('brake'); b.hold(true); run(b, 1); b.hold(false); assert.ok(keys(run(b, 1.2)).includes('fell'));
+  const a = ride('brake'); a.hold(true); assert.ok(keys(run(a, 3)).includes('gripped'));
+  const b = ride('brake'); b.hold(true); run(b, 1); b.hold(false); assert.ok(keys(run(b, 2)).includes('fell'));
 });
 test('ฝากถือของ: รับได้แต้ม แต่พุ่งนั่งมีเวลาน้อยลง', () => {
   const g = ride('bag'); run(g, 0.6); g.choose(true); assert.ok(keys(g.drain()).includes('carry')); g.offer = null; until(g, () => g.offer); assert.ok(g.offer.ttl < STATIONS[1].seatTime);
@@ -164,5 +164,21 @@ test('ตลอดเที่ยวได้เจออีเว้นหล�
   const g = createGame(seeded(9), 7, 1, true), seen = new Set(); while (!g.over) { g.karma = 100; g.tick(1 / 30); if (g.event && !g.event.done) { seen.add(g.event.kind); assert.ok(!g.prank && !g.help); } } assert.ok(seen.size >= 3, [...seen].join());
 });
 test('จับราวครั้งก่อนไม่ค้างไปถึงเบรกครั้งหน้า แม้ไม่ได้ส่งสัญญาณปล่อยนิ้ว', () => {
-  const g = ride('brake'); g.hold(true); run(g, 2); g.event = { kind: 'brake', t: 0, done: false }; assert.ok(keys(run(g, 2)).includes('fell'));
+  const g = ride('brake'); g.hold(true); run(g, 3); g.event = { kind: 'brake', t: 0, done: false }; assert.ok(keys(run(g, 3)).includes('fell'));
+});
+test('คุยสายอยู่: บอกหน้าจอว่าพุ่งไม่ได้ แล้วหายเองใน 3 วิ', () => {
+  const g = ride('call'); run(g, 0.6); g.choose(true); assert.ok(g.busy > 2.9); run(g, 3.1); assert.ok(g.busy <= 0);
+});
+test('อีเว้นโผล่สถานีเว้นสถานี', () => {
+  const at = [], g = createGame(seeded(9), 7, 1, true); while (!g.over) { g.karma = 100; g.tick(1 / 30); if (g.event && !g.event.done && at.at(-1) !== g.station) at.push(g.station); } assert.ok(at.length > 0 && at.every(s => s % 2 === 1), at.join());
+});
+test('อีเว้นครั้งแรก (สอน): เวลาหยุดรอจนกว่าจะตอบ', () => {
+  const g = ride('bag'); g.event.teach = true; run(g, 30); const t = g.time; run(g, 5); assert.equal(g.time, t); assert.equal(g.event.done, false); g.choose(true); assert.equal(g.event.done, true); run(g, 1); assert.ok(g.time > t);
+  const b = ride('brake'); b.event.teach = true; run(b, 10); assert.equal(b.event.done, false); b.hold(true); assert.ok(keys(run(b, 2)).includes('gripped'));
+});
+test('ป้ายอีเว้นขึ้นอยู่ เกมหยุดรอ เบาะไม่หายระหว่างอ่าน', () => {
+  const g = ride('bag'); g.offer = { seat: 0, decoy: null, rival: 7, t: 0, ttl: 2, blocked: false }; const t = g.time; run(g, 3); assert.equal(g.time, t); assert.equal(g.offer.t, 0); run(g, 1); assert.equal(g.event.done, true); assert.ok(g.time > t);
+});
+test('รถเบรกตอนนั่งอยู่ไม่โดนอะไร', () => {
+  const g = ride('brake', true); const ev = run(g, 0.1); assert.equal(g.event.done, true); assert.ok(!keys(ev).includes('fell') && !keys(ev).includes('gripped'));
 });

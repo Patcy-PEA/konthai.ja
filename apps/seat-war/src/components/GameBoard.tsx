@@ -1,9 +1,10 @@
 import { useCallback, useEffect, useRef, useState, type RefObject } from 'react';
-import { type EventKind, GRUMBLES, GRUMBLE_EVERY, ANNOUNCE, ANNOUNCE_AT, CLIP, CURSES, NEXT_AT, PRANKS, QUEUE_FIRST, QUEUE_LINES, QUEUE_TIME, RIDERS, FAKES, LINES, PASSING_AT, REASONS, targetFor, PRIORITY, STATIONS, STATION_TIME, TICKET_COLOR, DEPOT, drinkFor, destFor, HELPS, HELP_TIME, hurryFor, type HelpKind, type Story, type TitleId } from '../data/gameData.ts';
+import { type EventKind, BRAKE_AT, EVENT_TIME, GRUMBLES, GRUMBLE_EVERY, ANNOUNCE, ANNOUNCE_AT, CLIP, CURSES, NEXT_AT, PRANKS, QUEUE_FIRST, QUEUE_LINES, QUEUE_TIME, RIDERS, FAKES, LINES, PASSING_AT, REASONS, targetFor, PRIORITY, STATIONS, STATION_TIME, TICKET_COLOR, DEPOT, drinkFor, destFor, HELPS, HELP_TIME, hurryFor, type HelpKind, type Story, type TitleId } from '../data/gameData.ts';
 import { createGame, scolded, titleFor, type Game, type GameEvent, type PointKey } from '../game/engine.ts';
 import type { Face, TrainScene } from '../scene/train.ts';
 import { crewFor, cutter } from '../scene/platform.ts';
 import { PeekTicket } from './PeekTicket.tsx';
+import { RideGuide } from './RideGuide.tsx';
 import { Coach } from './Coach.tsx';
 import { createLesson, type Lesson } from '../game/lesson.ts';
 import { PauseDialog } from './PauseDialog.tsx';
@@ -12,6 +13,8 @@ import { PlayButton } from './PlayButton.tsx';
 import { RouteSign } from './RouteSign.tsx';
 import { BOARD, createQueue, gotSeat, inZone, progress, type Side } from '../game/queue.ts';
 import { deal } from '../game/deal.ts';
+import { PoleGrab } from './PoleGrab.tsx';
+import { EventDialog } from './EventDialog.tsx';
 import { HelpGame } from './HelpGame.tsx';
 import { Controls } from './Controls.tsx';
 import { SignBadge, TicketIcon } from './SignIcon.tsx';
@@ -29,14 +32,16 @@ const LINE_OF: Partial<Record<PointKey, keyof typeof LINES>> = { caught: 'fakeSl
 const BAD = new Set<PointKey>(['fell', 'callNo', 'kidStay', 'redSeat', 'noYield', 'caught', 'fakeYield', 'decoySeat', 'coldSeat', 'noTea', 'noCall']);
 const signed = (n: number) => (n > 0 ? '+' : '−') + Math.abs(n);
 
-interface Hud { score: number; karma: number; time: number; station: number; seated: boolean; asleep: boolean; combo: number; bubble: string; real: boolean; offer: boolean; blocked: boolean; into: number; doors: boolean; prank: boolean; help: HelpKind | null; helpLeft: number; helping: boolean; event: EventKind | null; crowd: number }
-const hudOf = (g: Game): Hud => ({ score: g.score, karma: g.karma, time: Math.floor(g.time / 5), station: g.station, seated: g.seat !== null, asleep: g.asleep, combo: g.combo, bubble: g.visit ? (g.visit.real ? PRIORITY : FAKES)[g.visit.who].say[g.visit.say] : '', real: !!g.visit?.real, offer: !!g.offer, blocked: !!g.offer?.blocked, event: g.event && !g.event.done ? g.event.kind : null, crowd: g.station === g.dest ? g.crowd : 0, into: Math.floor((g.time % STATION_TIME) * 10) / 10, doors: g.doorsOpen, prank: !!g.prank && !g.prank.done && g.prank.t > 0.6, help: g.help?.state === 'ask' && g.help.t > 0.6 ? g.help.kind : null, helpLeft: g.help ? Math.max(1, Math.ceil(HELP_TIME - g.help.t)) : 0, helping: g.help?.state === 'busy' });
+interface Hud { score: number; karma: number; time: number; station: number; seated: boolean; asleep: boolean; combo: number; bubble: string; real: boolean; offer: boolean; blocked: boolean; into: number; doors: boolean; prank: boolean; help: HelpKind | null; helpLeft: number; helping: boolean; event: EventKind | null; crowd: number; busy: boolean; teach: boolean; eventLeft: number }
+const hudOf = (g: Game): Hud => ({ score: g.score, karma: g.karma, time: Math.floor(g.time / 5), station: g.station, seated: g.seat !== null, asleep: g.asleep, combo: g.combo, bubble: g.visit ? (g.visit.real ? PRIORITY : FAKES)[g.visit.who].say[g.visit.say] : '', real: !!g.visit?.real, offer: !!g.offer, blocked: !!g.offer?.blocked, event: g.event && !g.event.done ? g.event.kind : null, crowd: g.station === g.dest ? g.crowd : 0, busy: g.busy > 0, teach: !!g.event?.teach, eventLeft: g.event && !g.event.done ? Math.ceil(((g.event.kind === 'brake' ? BRAKE_AT : EVENT_TIME) - g.event.t) * 10) / 10 : 0, into: Math.floor((g.time % STATION_TIME) * 10) / 10, doors: g.doorsOpen, prank: !!g.prank && !g.prank.done && g.prank.t > 0.6, help: g.help?.state === 'ask' && g.help.t > 0.6 ? g.help.kind : null, helpLeft: g.help ? Math.max(1, Math.ceil(HELP_TIME - g.help.t)) : 0, helping: g.help?.state === 'busy' });
 /** นาฬิกาในเรื่องเดิน 1 นาทีทุก 5 วิ */
 const clockAt = (start: string, add: number) => { const [h, m] = start.split(':').map(Number), t = h * 60 + m + add; return `${String(Math.floor(t / 60)).padStart(2, '0')}:${String(t % 60).padStart(2, '0')}`; };
 const place = (el: RefObject<HTMLElement | null>, p: { x: number; y: number } | null, half = 0) => { if (el.current && p) el.current.style.transform = `translate(${Math.max(half + 8, Math.min(innerWidth - half - 8, p.x))}px, ${p.y}px)`; };
 
 export function GameBoard({ scene, high, level, story, onEnd, onRestart, onQuit, lesson = false, onLessonDone }: Props) {
   const [game] = useState(() => lesson ? createLesson(destFor(level)) : createGame(Math.random, destFor(level), hurryFor(level), true));
+  // หน้าอธิบายก่อนเล่น ครั้งเดียวต่อเครื่อง รอบสอนมีกรอบของตัวเองแล้ว
+  const [guide, setGuide] = useState(() => !lesson && !localStorage.getItem('seatwar:guide'));
   const [step, setStep] = useState<Lesson['step']>('sit'), learned = useRef(onLessonDone);
   useEffect(() => { learned.current = onLessonDone; });
   const [dealt] = useState(() => deal()), [told] = useState(() => ({ ...story, clock: clockAt(story.clock, dealt.late) }));
@@ -84,7 +89,7 @@ export function GameBoard({ scene, high, level, story, onEnd, onRestart, onQuit,
       else if (e.type === 'offer') { sfx.alert(); const call = RIDERS[e.rival].call; if (call && !game.prank) line(call, 'r' + e.rival); }
       else if (e.type === 'help') { sfx.alert(); replied = false; line(e.kind === 'tea' ? `ว้าย! ${drink.name}หก ${drink.emoji}` : HELPS[e.kind].who[0][1], 'h0'); }
       else if (e.type === 'visit') sfx.alert();
-      else if (e.type === 'event') sfx.alert();
+      else if (e.type === 'event') { sfx.alert(); if (game.event?.kind === 'brake') announce('รถจะเบรก จับเสาด้วยค่ะ'); const seen = `seatwar:event:${e.kind}`; if (game.event && !localStorage.getItem(seen)) { game.event.teach = true; localStorage.setItem(seen, '1'); } }
       else if (e.type === 'note') { if (e.key === 'missedSeat' || e.key === 'noSeat') sfx.tick(); else if (e.key !== 'rushLate') sfx.pok(); if (e.key === 'standUp') scene.lostShoe = false; say(e.key); }
       else if (e.type === 'points') {
         const bad = BAD.has(e.key); pop(`${signed(e.score)}${e.key === 'sitting' ? '' : ` ${REASONS[e.key]}`}${e.key === 'yield' && e.combo > 1 ? ` x${e.combo}` : ''}`, e.score < 0, e.karma);
@@ -177,24 +182,32 @@ export function GameBoard({ scene, high, level, story, onEnd, onRestart, onQuit,
 
   // พักได้เฉพาะตอนอยู่ในโบกี้และยังไม่จบตา
   const [paused, setPaused] = useState(false), pausedRef = useRef(false);
-  const pause = useCallback(() => { if (!begun.current || game.over || game.help?.state === 'busy') return; pausedRef.current = true; setPaused(true); press.current.at = 0; game.sleep(false); stopTrain(); hush(); }, [game]);
+  const pause = useCallback(() => { if (!begun.current || game.over || game.help?.state === 'busy') return; pausedRef.current = true; setPaused(true); press.current.at = 0; game.sleep(false); game.hold(false); stopTrain(); hush(); }, [game]);
   const resume = useCallback(() => { pausedRef.current = false; setPaused(false); }, []);
 
   useEffect(() => {
     const down = (e: KeyboardEvent) => { if (e.repeat || e.ctrlKey || e.metaKey || e.altKey) return; const k = e.code; if (pausedRef.current || game.help?.state === 'busy') return; if (k === 'Escape') { e.preventDefault(); pause(); return; } if (!begun.current) { if (k === 'KeyA' || k === 'ArrowLeft' || k === 'Digit1') block.current(-1); else if (k === 'KeyD' || k === 'ArrowRight' || k === 'Digit3') block.current(1); return; } if (k === 'KeyA' || k === 'Digit1') game.dash(); else if (k === 'KeyS' || k === 'Digit2') game.yieldSeat(); else if (k === 'KeyD' || k === 'Digit3') sleepDown(); else if (k === 'KeyF' || k === 'Digit4') { if (game.event && !game.event.done) { if (game.event.kind === 'brake') game.hold(true); else game.choose(true); } else if (game.prank) game.warn(); else if (game.help) game.goHelp(); else game.getOff(); } else if (k === 'KeyG') game.choose(false); };
-    const up = (e: KeyboardEvent) => { if (e.code === 'KeyD' || e.code === 'Digit3') sleepUp(); else if (e.code === 'KeyF' || e.code === 'Digit4') game.hold(false); };
+    const up = (e: KeyboardEvent) => { if (e.code === 'KeyD' || e.code === 'Digit3') sleepUp(); };
     addEventListener('keydown', down); addEventListener('keyup', up); addEventListener('blur', sleepUp);
     return () => { removeEventListener('keydown', down); removeEventListener('keyup', up); removeEventListener('blur', sleepUp); };
   }, [game, pause, sleepDown, sleepUp]);
 
   // ดูตั๋วได้ตาละครั้งเดียว เวลาหยุดระหว่างดู
   const [peek, setPeek] = useState<'new' | 'open' | 'used'>('new');
-  const lookTicket = () => { if (game.over || pausedRef.current) return; pausedRef.current = true; setPeek('open'); press.current.at = 0; game.sleep(false); stopTrain(); hush(); };
+  const lookTicket = () => { if (game.over || pausedRef.current) return; pausedRef.current = true; setPeek('open'); press.current.at = 0; game.sleep(false); game.hold(false); stopTrain(); hush(); };
   const closeTicket = () => { pausedRef.current = false; setPeek('used'); };
 
   const low = hud.karma <= 35, target = goal;
   const sleepToggle = () => { sleepDown(); press.current.at = game.asleep && !press.current.wasAsleep ? 0 : 1; sleepUp(); };
 
+  // รถจะเบรก: ฉาก 3D โยกแรงขึ้นเรื่อยๆ แล้วกระชากหนึ่งทีตอนเบรก
+  const braking = hud.event === 'brake' && !paused && !ending;
+  useEffect(() => {
+    const car = document.querySelector('main canvas');
+    if (!braking || !car || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    const sway = car.animate(Array.from({ length: 21 }, (_, k) => ({ transform: `scale(1.08) translateX(${(k % 2 ? 1 : -1) * k * 0.7}px) rotate(${(k % 2 ? 1 : -1) * k * 0.07}deg)` })), { duration: BRAKE_AT * 1000, easing: 'ease-in-out', fill: 'forwards' });
+    return () => { sway.cancel(); car.animate([{ transform: 'scale(1.1) translateY(0)' }, { transform: 'scale(1.1) translateY(26px)', offset: 0.25 }, { transform: 'scale(1.08) translateY(-10px)', offset: 0.6 }, { transform: 'none' }], 500); };
+  }, [braking]);
   return (
     <>
       <div ref={stage} className="pointer-events-none absolute inset-0 z-10 overflow-hidden">
@@ -214,7 +227,7 @@ export function GameBoard({ scene, high, level, story, onEnd, onRestart, onQuit,
       </div>
 
       <header hidden={!started} data-inset="top" className="absolute inset-x-0 top-0 z-20 mx-auto max-w-[760px] px-2.5 pt-[max(10px,env(safe-area-inset-top))] [@media(max-height:520px)]:flex [@media(max-height:520px)]:gap-2">
-        <RouteSign station={hud.station} into={hud.into} asleep={hud.asleep} dest={level === 1 ? game.dest : undefined} doors={hud.doors} />
+        <RouteSign brake={hud.event === 'brake' ? hud.eventLeft / BRAKE_AT : 0} station={hud.station} into={hud.into} asleep={hud.asleep} dest={level === 1 ? game.dest : undefined} doors={hud.doors} />
         {lesson && started && !ending && <Coach at={step} onSkip={onLessonDone} />}
         <div hidden={lesson} className="mt-2 flex items-stretch gap-2 [@media(max-height:520px)]:mt-0 [@media(max-height:520px)]:flex-1">
           <div className="flex min-w-0 flex-1 flex-col justify-center rounded-xl border-4 border-ink bg-paper px-2.5 py-1 leading-tight">
@@ -236,11 +249,14 @@ export function GameBoard({ scene, high, level, story, onEnd, onRestart, onQuit,
 
       <footer hidden={!started} data-inset="bottom" className="absolute inset-x-0 bottom-0 z-20 text-center">
         <button type="button" aria-label="พักเกม หรือออกจากเกม" onClick={pause} className="absolute bottom-[max(8px,env(safe-area-inset-bottom))] left-2 z-10 flex h-11 items-center gap-1 rounded-xl border-3 border-ink bg-paper px-2.5 font-extrabold"><svg viewBox="0 0 24 24" className="size-4 fill-current" aria-hidden="true"><path d="M6 4h4.500v16H6zM13.500 4H18v16h-4.500z" /></svg>พัก</button>
-        <Controls seated={hud.seated} asleep={hud.asleep} offer={hud.offer} blocked={hud.blocked} event={hud.event} crowd={hud.crowd} choose={y => game.choose(y)} hold={on => game.hold(on)} visitor={!!hud.bubble} doors={hud.doors} prank={hud.prank} help={hud.help} helpLeft={hud.helpLeft} goHelp={() => game.goHelp()} warn={() => game.warn()} dash={() => game.dash()} yieldSeat={() => game.yieldSeat()} getOff={() => game.getOff()} sleepDown={sleepDown} sleepUp={sleepUp} sleepToggle={sleepToggle} />
+        <Controls seated={hud.seated} asleep={hud.asleep} offer={hud.offer} blocked={hud.blocked} crowd={hud.crowd} busy={hud.busy} visitor={!!hud.bubble} doors={hud.doors} prank={hud.prank} help={hud.help} helpLeft={hud.helpLeft} goHelp={() => game.goHelp()} warn={() => game.warn()} dash={() => game.dash()} yieldSeat={() => game.yieldSeat()} getOff={() => game.getOff()} sleepDown={sleepDown} sleepUp={sleepUp} sleepToggle={sleepToggle} />
       </footer>
+      {hud.event === 'brake' && !paused && !ending && <PoleGrab left={hud.eventLeft} teach={hud.teach} hold={on => game.hold(on)} />}
+      {hud.event && hud.event !== 'brake' && !paused && !ending && <EventDialog key={hud.event} kind={hud.event} left={hud.eventLeft} total={EVENT_TIME} teach={hud.teach} choose={y => game.choose(y)} />}
       {hud.helping && game.help && <HelpGame drink={drink} kind={game.help.kind} limit={game.help.limit} onDone={ok => game.helped(ok)} />}
       {peek === 'open' && <PeekTicket level={level} story={told} car={dealt.car} from={STATIONS[0].name} dest={STATIONS[game.dest].name} arrive={clockAt(told.clock, game.dest * STATION_TIME / 5)} target={target} onClose={closeTicket} />}
       {paused && <PauseDialog facts={[`${clockAt(told.clock, hud.time)} น.`, `${hud.score.toLocaleString()} แต้ม`]} onResume={resume} onRestart={onRestart} onQuit={onQuit} />}
+      {guide && phase === 'ticket' && <RideGuide onClose={() => { localStorage.setItem('seatwar:guide', '1'); setGuide(false); }} />}
       {lesson && !started && <div className={`coach-top at-${phase}`}><Coach at={phase === 'ticket' ? 'ticket' : 'queue'} onSkip={onLessonDone} /></div>}
       {!lesson && !started && <MuteButton className={`float-mute say say-sound ${phase === 'board' ? 'under-goal' : 'on-ticket'}`} />}
       {phase === 'board' && (row.clip ? (

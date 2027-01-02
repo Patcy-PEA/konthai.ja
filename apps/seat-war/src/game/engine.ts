@@ -15,7 +15,7 @@ export interface HelpState { kind: HelpKind; t: number; state: 'ask' | 'busy' | 
 export interface Stats { yields: number; noYield: number; caught: number; badSeat: number; fakeYield: number; seats: number; sitTime: number; standTime: number; sleepTime: number; bestCombo: number; warns: number }
 
 /** อีเว้นระหว่างทาง done = ตัดสินใจ/หมดเวลาแล้ว */
-export interface RideEvent { kind: EventKind; t: number; done: boolean }
+export interface RideEvent { kind: EventKind; t: number; done: boolean; /** เจอครั้งแรก: เวลาหยุดรอจนกว่าจะตอบ */ teach?: boolean }
 
 export type PointKey = keyof typeof POINTS;
 export type GameEvent =
@@ -38,10 +38,14 @@ export interface Game {
   event: RideEvent | null;
   /** คนขวางประตูตอนถึงปลายทาง ต้องขอทางอีกกี่ที */
   crowd: number;
+  /** คุยสายอยู่อีกกี่วิ พุ่งนั่งไม่ได้ */
+  busy: number;
   /** ตอบอีเว้น: true = ปุ่มรับ / false = ปุ่มปฏิเสธ */
   choose(yes: boolean): void;
   /** กดค้าง/ปล่อย ปุ่มจับราว */
   hold(on: boolean): void;
+  /** เดินเฉพาะตัวกันกดรัว สำหรับรอบสอนที่เวลาไม่เดิน */
+  cool(dt: number): void;
   /** ลำดับสถานีที่ต้องลง */
   readonly dest: number;
   /** รถจอดอยู่ ลงได้ */
@@ -87,7 +91,7 @@ export function createGame(rng: () => number = Math.random, dest = 5, hurry = 1,
 
   const g: Game = {
     seats: [], stats: { yields: 0, noYield: 0, caught: 0, badSeat: 0, fakeYield: 0, seats: 0, sitTime: 0, standTime: 0, sleepTime: 0, bestCombo: 0, warns: 0 },
-    time: 0, station: 0, score: 0, karma: 100, combo: 0, seat: null, asleep: false, offer: null, visit: null, prank: null, help: null, over: false, kicked: false, dest, doorsOpen: false, missed: false, wrong: false, event: null, crowd: 0,
+    time: 0, station: 0, score: 0, karma: 100, combo: 0, seat: null, asleep: false, offer: null, visit: null, prank: null, help: null, over: false, kicked: false, dest, doorsOpen: false, missed: false, wrong: false, event: null, crowd: 0, busy: 0,
 
     choose(yes) {
       const v = g.event;
@@ -95,6 +99,7 @@ export function createGame(rng: () => number = Math.random, dest = 5, hurry = 1,
       settle(v, yes);
     },
     hold(on) { holding = on; },
+    cool(dt) { lock -= dt; sleepLock -= dt; },
 
     rush(rank) {
       if (g.seat !== null || g.time > 0) return;
@@ -147,6 +152,18 @@ export function createGame(rng: () => number = Math.random, dest = 5, hurry = 1,
     },
     tick(dt) {
       if (g.over || g.help?.state === 'busy') return;
+      // ป้ายอีเว้นขึ้นอยู่ เกมหยุดรอ เดินแค่เวลาตัดสินใจ (ครั้งแรกหยุดเวลานั้นด้วย หลัง 0.5 วิที่กันนิ้วลั่น)
+      const v = g.event;
+      if (v && !v.done) {
+        if (!(v.teach && v.t >= 0.5 && !holding)) v.t += dt;
+        if (v.kind === 'brake') {
+          if (g.seat !== null) { v.done = true; holding = false; } // นั่งอยู่ไม่โดนอะไร
+          else if (v.t >= BRAKE_AT) { const ok = holding; v.done = true; holding = false; give(ok ? 'gripped' : 'fell'); }
+        }
+        else if (v.kind === 'kid' && g.seat === null) v.done = true;
+        else if (v.t >= EVENT_TIME) settle(v, false, true);
+        return;
+      }
       g.time = Math.min(TOTAL_TIME, g.time + dt); lock -= dt; sleepLock -= dt;
       if (g.time >= TOTAL_TIME - 1e-6) { g.missed = true; finish(false); return; }
       const clock = g.time % STATION_TIME, p = g.prank, h = g.help;
@@ -157,10 +174,8 @@ export function createGame(rng: () => number = Math.random, dest = 5, hurry = 1,
          if (firstPrank < 0) firstPrank = pick(PRANKS.length); g.prank = { who: (firstPrank + g.station) % PRANKS.length, t: 0, done: '', after: 0 }; emit({ type: 'prank', who: g.prank.who }); } }
       else if (p.done) { p.after += dt; if (p.after > 2.4) g.prank = null; }
       else if ((p.t += dt) >= PRANK_TIME) { p.done = 'ignored'; give('noWarn'); if (g.over) return; }
-      carry -= dt;
-      const v = g.event;
-      if (v && !v.done) { v.t += dt; if (v.kind === 'brake') { if (v.t >= BRAKE_AT) { const ok = holding || g.seat !== null; v.done = true; holding = false; give(ok ? 'gripped' : 'fell'); } } else if (v.kind === 'kid' && g.seat === null) v.done = true; else if (v.t >= EVENT_TIME) settle(v, false, true); if (g.over) return; }
-      else if (extras && clock >= EVENT_AT && clock - dt < EVENT_AT) spawn();
+      carry -= dt; g.busy -= dt;
+      if (extras && !g.event && clock >= EVENT_AT && clock - dt < EVENT_AT) spawn();
       const index = Math.floor(g.time / STATION_TIME);
       if (index !== g.station) {
         // เข้าสถานีใหม่: เบรกแรง คนนั่งไหลตกเบาะ ต้องแย่งกันใหม่
@@ -180,7 +195,7 @@ export function createGame(rng: () => number = Math.random, dest = 5, hurry = 1,
 
   // สับไพ่อีเว้นแล้วแจกทีละใบ ใบที่ใช้กับท่าตอนนี้ไม่ได้ (เบรกตอนนั่ง เด็กเตะตอนยืน) เก็บไว้ก่อน
   function spawn() {
-    if (g.station === 0 || g.station === g.dest) return;
+    if (g.station % 2 === 0 || g.station === g.dest) return; // สถานีเว้นสถานี ไม่ให้ถี่เกิน
     const fits = (k: EventKind) => (k === 'brake' ? g.seat === null : k === 'kid' ? g.seat !== null : true);
     if (!deck.some(fits)) { const all: EventKind[] = ['brake', 'bag', 'call', 'kid']; while (all.length) deck.push(all.splice(pick(all.length), 1)[0]); }
     const [kind] = deck.splice(deck.findIndex(fits), 1); g.event = { kind, t: 0, done: false }; emit({ type: 'event', kind });
@@ -189,7 +204,7 @@ export function createGame(rng: () => number = Math.random, dest = 5, hurry = 1,
   function settle(v: RideEvent, yes: boolean, timeout = false) {
     v.done = true;
     if (v.kind === 'bag') { if (yes) { carry = CARRY_TIME; give('carry'); } }
-    else if (v.kind === 'call') { if (yes) { lock = CALL_BUSY; give('callYes'); } else give('callNo'); }
+    else if (v.kind === 'call') { if (yes) { lock = g.busy = CALL_BUSY; give('callYes'); } else give('callNo'); }
     else if (v.kind === 'kid' && g.seat !== null) { if (yes && !timeout) { stand(newRider()); give('kidUp'); } else give('kidStay'); }
   }
 

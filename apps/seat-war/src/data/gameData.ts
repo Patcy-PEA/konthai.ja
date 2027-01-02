@@ -10,9 +10,11 @@ export const HOW_TO: { icon: 'door' | 'seat' | 'heart' | 'exit'; what: string; w
 ];
 export const KARMA_NOTE = 'ไม่ลุก Karma ลด หมดเมื่อไรโดนไล่ลง';
 
-/** ด่าน: ผ่านแล้วไปไกลขึ้นทีละสถานี ด่าน 1 นั่ง 6 สถานี ด่าน 3 ขึ้นไปครบ 8 สถานี และทุกอย่างไวขึ้นด่านละ 4% */
+/** ด่าน: ทุกอย่างไวขึ้นด่านละ 4% */
 export const MAX_LEVEL = 5;
-export const destFor = (level: number) => Math.min(STATIONS.length - 1, 4 + level);
+export const destFor = (_level: number) => RIDE_STATIONS;
+/** ทุกด่านนั่งกี่สถานี ด่านสูงขึ้นต่างกันที่ความไว (hurryFor) */
+export const RIDE_STATIONS = 6;
 export const hurryFor = (level: number) => 1 - (level - 1) * 0.04;
 /** เลยสุดสายไปโผล่ที่ไหน */
 export const DEPOT = 'โรงจอดรถ';
@@ -24,12 +26,12 @@ export const RUSH_SEATS = 5, QUEUE_FIRST = 3, QUEUE_TIME = 14, QUEUE_START = -QU
 export const RED_SEATS = [5];
 export const RED_SIGN = 'คนท้อง\nคนพิการ';
 
-export const STATION_TIME = 25; // วิต่อสถานี
+export const STATION_TIME = 20; // วิต่อสถานี
 
 /** รถจอด ประตูเปิดให้ลงกี่วิแรกของแต่ละสถานี */
-export const EXIT_WINDOW = 8;
+export const EXIT_WINDOW = 7;
 /** เสียงประกาศ "สถานีต่อไป" ดังวินาทีที่เท่าไรหลังรถจอด */
-export const NEXT_AT = 19;
+export const NEXT_AT = 15;
 
 /** 3 ขั้นบนตั๋ว: ต้องลงที่ไหน ลงยังไง (ด่าน 1 มีป้ายช่วยจำ) */
 export const TICKET_STEPS = (dest: string, level: number) => [
@@ -42,12 +44,23 @@ export const TICKET_STEPS = (dest: string, level: number) => [
 export const LESSON = {
   ticket: ['จำสถานีบนตั๋ว', 'แล้วกด “ขึ้นรถ”'], // ไม่ขึ้นกรอบ บอกบนตั๋วแทน (Ticket.tsx)
   queue: ['กั้นคนแซง ✋', 'คนแซงมาฝั่งไหน แตะฝั่งนั้น (A ซ้าย / D ขวา)'],
-  sit: ['เบาะว่าง! กด “พุ่งนั่ง”', 'ในเกมจริงต้องไว ช้าโดนแย่ง'],
+  sit: ['มีคนบัง กด “ขอทาง”', 'แล้วกด “พุ่งนั่ง” ในเกมจริงช้าโดนแย่ง'],
   yield: ['หัวใจแดง กด “ลุกให้”', 'หัวใจม่วงคือหลอก ไม่ต้องลุก'],
   warn: ['มีตัวป่วน! กด “เตือน”', 'กดปุ่มสีส้ม ปล่อยไว้โดนหักแต้ม'],
-  exit: ['ถึงแล้ว! กดปุ่มเขียว', 'ป้ายขึ้นชื่อสถานีเราเมื่อไร กดลงรถ (F)'],
+  exit: ['ถึงแล้ว! คนแน่น', 'กด “ขอทาง” 2 ที แล้วกด “ลงสถานี”'],
 } satisfies Record<string, [string, string]>;
 export type LessonKey = keyof typeof LESSON;
+
+/** หน้าอธิบายก่อนเล่น: ไอคอน, เรื่องอะไร, ต้องทำยังไง */
+export const RIDE_GUIDE: [string, string, string][] = [
+  ['❤️', 'หัวใจบนหัวคน', 'แดง = กด “ลุกให้” ส่วนม่วงคือหลอก ไม่ต้องลุก'],
+  ['🙏', 'คนบังเบาะ', 'กด “ขอทาง” ก่อน แล้วค่อยพุ่งนั่ง'],
+  ['🚨', 'รถจะเบรก', 'ยืนอยู่ให้แตะเสาที่เลื่อนไปมาให้ทัน ไม่งั้นหกล้ม นั่งอยู่ไม่โดน'],
+  ['🛍️', 'ป้าฝากถือถุง', 'รับได้แต้ม แต่เบาะจะโดนแย่งไวขึ้นพักหนึ่ง'],
+  ['📱', 'แม่โทรมา', 'รับได้แต้ม แต่พุ่งนั่งไม่ได้ 3 วิ'],
+  ['👟', 'เด็กเตะเบาะ', 'ลุกหนีได้แต้ม ทนนั่งโดนหัก'],
+  ['🚪', 'ถึงปลายทาง', '“ขอทาง” 2 ที แล้วกด “ลงสถานี”'],
+];
 
 export interface Station {
   code: string;
@@ -90,7 +103,7 @@ export const COMBO_MAX = 2;
 export const CALM_EVERY = 2;    // ยืนเกาะเสาสงบๆ ครบกี่วิได้แต้มหนึ่งครั้ง
 
 /** เกณฑ์ผ่านด่าน: ลงถูกสถานี และแต้มถึงเป้า (ยิ่งปลายทางไกล เป้ายิ่งสูง) */
-export const targetFor = (dest: number) => dest * 1100;
+export const targetFor = (dest: number) => dest * 750;
 
 export const TIRED_AFTER = 10;  // ยืนติดกันเกินกี่วิแล้วเมื่อย แทนที่จะได้แต้มยืนชิลจะโดนลบ
 export const WARM_SEAT = 3;     // ลุกเองก่อนนั่งครบกี่วิ โดนริบแต้มพุ่งนั่ง
@@ -124,20 +137,20 @@ export const POINTS = {
 
 /** อีเว้นระหว่างทาง โผล่สถานีละอย่างหลังประตูปิด: หัวข้อ + ปุ่มรับ/ปุ่มปฏิเสธ (เบรกใช้ปุ่มเดียว กดค้าง) */
 export type EventKind = 'brake' | 'bag' | 'call' | 'kid';
-export const EVENTS: Record<EventKind, { title: string; yes: string; no?: string }> = {
-  brake: { title: '🚨 รถจะเบรก!', yes: '✊ กดค้าง จับราว' },
-  bag: { title: '🛍️ ฝากถือของหน่อยนะ', yes: 'รับ', no: 'ไม่รับ' },
-  call: { title: '📱 แม่โทรมา!', yes: 'รับสาย', no: 'ตัดสาย' },
-  kid: { title: '👟 เด็กเตะเบาะ!', yes: 'ลุกหนี', no: 'ทนนั่ง' },
+export const EVENTS: Record<EventKind, { icon: string; title: string; /** บอกก่อนว่ากดแล้วได้เสียอะไร */ hint: string; /** คำอธิบายตอนเจอครั้งแรก */ how: string; yes: string; no?: string }> = {
+  brake: { icon: '🚨', title: 'รถจะเบรก!', hint: 'ไม่ทัน = หกล้ม', how: 'เสาเลื่อนไปมา แตะให้ทันก่อนรถเบรก', yes: '✊ จับเสา' },
+  bag: { icon: '🛍️', title: 'ป้าฝากถือถุง', hint: 'ได้แต้ม แต่พุ่งยากขึ้น', how: 'ป้าขอให้ช่วยถือถุง รับได้แต้ม แต่สักพักเบาะจะโดนแย่งไวขึ้น', yes: 'รับ', no: 'ไม่รับ' },
+  call: { icon: '📱', title: 'แม่โทรมา!', hint: 'รับ = พุ่งไม่ได้ 3 วิ', how: 'รับสายได้แต้ม แต่ระหว่างคุยพุ่งนั่งไม่ได้ ตัดสายโดนหักนิดหน่อย', yes: 'รับสาย', no: 'ตัดสาย' },
+  kid: { icon: '👟', title: 'เด็กเตะเบาะ!', hint: 'ลุก = ได้แต้ม เสียเบาะ', how: 'ลุกหนีได้แต้มแต่เสียเบาะ ทนนั่งต่อโดนหักนิดหน่อย', yes: 'ลุกหนี', no: 'ทนนั่ง' },
 };
 /** EVENT_AT วินาทีที่เท่าไรของสถานี, EVENT_TIME ให้ตัดสินใจกี่วิ, BRAKE_AT รถกระตุกกี่วิหลังเตือน, CARRY_TIME ถือของกี่วิ (เบาะหมดเร็วขึ้นเหลือ CARRY_RATE เท่า), CALL_BUSY คุยสายกี่วิ, EXIT_CROWD ต้องขอทางกี่ทีตอนถึงปลายทาง */
-export const EVENT_AT = 8.2, EVENT_TIME = 3.6, BRAKE_AT = 1.8, CARRY_TIME = 20, CARRY_RATE = 0.75, CALL_BUSY = 3, EXIT_CROWD = 2;
+export const EVENT_AT = 7.2, EVENT_TIME = 3.6, BRAKE_AT = 2.5, CARRY_TIME = 20, CARRY_RATE = 0.75, CALL_BUSY = 3, EXIT_CROWD = 2;
 
 /** เหตุผลสั้นๆ ที่เด้งคู่กับแต้ม และใช้ในตารางแต้มบนตั๋ว */
 export const REASONS: Record<keyof typeof POINTS, string> = {
   tea: 'เช็ดน้ำหก', noTea: 'น้ำเลอะตู้', call: 'แจ้งพนักงาน', noCall: 'ไม่แจ้งเหตุ',
   warn: 'เตือนตัวป่วน', noWarn: 'ปล่อยให้ป่วน', rush: 'รักษาคิวไว้ได้', seat: 'พุ่งนั่ง', fastSeat: 'พุ่งไวใน 0.8 วิ', sitting: 'นั่งต่อทุกวิ', yield: 'ลุกให้', exit: 'ลงถูกสถานี', dodge: 'หลับใส่ถูกคน', calm: 'ยืนชิล',
-  gripped: 'จับราวทัน', fell: 'เซชนคน', carry: 'ช่วยถือของ', callYes: 'รับสายแม่', callNo: 'ไม่รับสายแม่', kidStay: 'ทนเด็กเตะ', kidUp: 'หลบเด็ก',
+  gripped: 'จับราวทัน', fell: 'หกล้ม!', carry: 'ช่วยถือของ', callYes: 'รับสายแม่', callNo: 'ไม่รับสายแม่', kidStay: 'ทนเด็กเตะ', kidUp: 'หลบเด็ก',
   noYield: 'ไม่ลุกให้', redSeat: 'ไม่ลุกเบาะแดง', caught: 'หลับโป๊ะ', fakeYield: 'ลุกผิดคน', decoySeat: 'เบาะมีของจอง', tired: 'ยืนจนเมื่อย', coldSeat: 'ลุกเร็วไป',
 };
 
@@ -326,7 +339,7 @@ export const STORIES: Story[] = [
 
 /** ตัวประกอบยืนในโบกี้ ใครขึ้นสถานีไหนดูที่ crowd ใน STATIONS ไม่มีผลกับเกม */
 /** ตัวป่วน: โผล่สถานีละคน กดปุ่ม "เตือน" ให้ทันใน PRANK_TIME วิ */
-export const PRANK_AT = 12, PRANK_TIME = 6;
+export const PRANK_AT = 11, PRANK_TIME = 6;
 export interface Prank extends Character { act: 'hang' | 'dance' | 'plank' | 'sprint'; say: string; warn: string; sorry: string }
 export const PRANKS: Prank[] = [
   { doll: 'uni', act: 'hang', say: 'ท่านี้ได้เกรด A!', warn: 'นั่นราวจับ!', sorry: 'ขอโทษครับ 🙏' },

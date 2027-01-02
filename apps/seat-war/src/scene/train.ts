@@ -295,7 +295,7 @@ export class TrainScene {
     const st = game?.station ?? (mode.name === 'result' ? Math.max(0, this.view.station) : 0), into = game ? game.time % STATION_TIME : 3; if (st !== this.view.station) this.paintView(st);
     const speed = game && !game.over ? Math.max(0, 1 - into / 1.8, 1 - (STATION_TIME - into) / 1.2) : 0; this.speed = speed; this.view.tex.offset.x += speed * dt * 0.9; if (speed === 0 && game) this.view.tex.offset.x += (Math.round(this.view.tex.offset.x * 4) / 4 - this.view.tex.offset.x) * 0.1;
     const joke = Math.floor(t / 5); if (joke !== this.tvJoke) { this.tvJoke = joke; this.tvs.forEach(p => write(p, TV_JOKES[(joke + p.i * 3) % TV_JOKES.length], ['#1746a2', '#6d35a8', '#0f7a6c'][(joke + p.i) % 3], '#fffaf0')); }
-    this.straps.forEach((g, i) => { g.rotation.z = Math.sin(t * 3 + i * 0.4) * (0.05 + speed * 0.28); });
+    this.straps.forEach((g, i) => { const lurch = game?.event?.kind === 'brake' && !game.event.done; g.rotation.z = Math.sin(t * (lurch ? 11 : 3) + i * 0.4) * (lurch ? 0.5 : 0.05 + speed * 0.28); }); // ห่วงจับแกว่งแรงตอนจะเบรก
   }
 
   private paintView(station: number) {

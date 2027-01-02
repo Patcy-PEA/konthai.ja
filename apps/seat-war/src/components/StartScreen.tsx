@@ -1,4 +1,5 @@
-import { useEffect } from 'react';
+import { RideGuide } from './RideGuide.tsx';
+import { useEffect, useState } from 'react';
 import { BRAND, HOW_TO, KARMA_NOTE } from '../data/gameData.ts';
 import type { TrainScene } from '../scene/train.ts';
 import { DoorIcon, ExitIcon, SeatIcon, SignGlyph } from './SignIcon.tsx';
@@ -10,6 +11,7 @@ const ICONS = { door: <DoorIcon />, seat: <SeatIcon />, heart: <SignGlyph help /
 
 export function StartScreen({ scene, level, onReset, onPlay, onLearn }: { scene: TrainScene; level: number; onReset: () => void; onPlay: () => void; onLearn: () => void }) {
   useEffect(() => { scene.setMode({ name: 'start' }); }, [scene]);
+  const [guide, setGuide] = useState(false);
   return (
     <>
       <header data-inset="top" className="absolute inset-x-0 top-0 z-10 px-4 pt-[max(18px,env(safe-area-inset-top))] text-center">
@@ -24,8 +26,9 @@ export function StartScreen({ scene, level, onReset, onPlay, onLearn }: { scene:
           {HOW_TO.map(({ icon, what, why }) => <li key={what}><i className={`how-${icon}`}>{ICONS[icon]}</i><b>{what}</b><small>{why}</small></li>)}
         </ol>
         <p>{KARMA_NOTE}</p>
-        <button type="button" className="how-more" onClick={onLearn}>ลองฝึกเล่นอีกรอบ</button>
+        <div className="how-links"><button type="button" className="how-more" onClick={onLearn}>ลองฝึกเล่นอีกรอบ</button><button type="button" className="how-more" onClick={() => setGuide(true)}>บนรถเจออะไร</button></div>
       </section>
+      {guide && <RideGuide onClose={() => setGuide(false)} />}
       <HubLink compact />
       <MuteButton className="float-mute right say say-sound" />
       <AlbumButton className="float-mute right album-icon say say-album" icon />

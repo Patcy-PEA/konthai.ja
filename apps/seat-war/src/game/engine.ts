@@ -1,6 +1,6 @@
 // กติกาล้วนๆ ไม่แตะหน้าจอ ทดสอบได้ด้วย npm test ที่ root
 import { gotSeat } from './queue.ts';
-import { LEAN_MIN, LEAN_MAX, DOOR_HOLD, ENDLESS_RAMP, ENDLESS_FLOOR, TICKET_HOPS, EVENT_AT, EVENT_TIME, BRAKE_AT, CARRY_TIME, CARRY_RATE, CALL_BUSY, EXIT_CROWD, type EventKind, BLOCK_CHANCE, BLOCK_BONUS, SEAT_MAX, MINI_TIME, MINI_STEP, RED_GROUP, RED_SEATS, PRANK_AT, PRANK_TIME, PRANKS, RUSH_SEATS, HELP_FROM, HELP_TIME, type HelpKind, EXIT_WINDOW, TIRED_AFTER, WARM_SEAT, CALM_EVERY, COMBO_MAX, COMBO_STEP, DECOYS, FAKES, FAST_DASH, POINTS, PRIORITY, RIDERS, STAR_CHANCE, STAR_RIVALS, STATIONS, STATION_TIME, type DecoyId, type TitleId } from '../data/gameData.ts';
+import { LEAN_MIN, LEAN_MAX, DOOR_HOLD, ENDLESS_RAMP, ENDLESS_FLOOR, TICKET_HOPS, EVENT_AT, EVENT_TIME, BRAKE_AT, CARRY_TIME, CARRY_RATE, CALL_BUSY, type EventKind, BLOCK_CHANCE, BLOCK_BONUS, SEAT_MAX, MINI_TIME, MINI_STEP, RED_GROUP, RED_SEATS, PRANK_AT, PRANK_TIME, PRANKS, RUSH_SEATS, HELP_FROM, HELP_TIME, type HelpKind, EXIT_WINDOW, TIRED_AFTER, WARM_SEAT, CALM_EVERY, COMBO_MAX, COMBO_STEP, DECOYS, FAKES, FAST_DASH, POINTS, PRIORITY, RIDERS, STAR_CHANCE, STAR_RIVALS, STATIONS, STATION_TIME, type DecoyId, type TitleId } from '../data/gameData.ts';
 
 export const SEATS = 6;
 export const TOTAL_TIME = STATIONS.length * STATION_TIME;
@@ -37,8 +37,6 @@ export interface Game {
   prank: PrankState | null; help: HelpState | null;
   over: boolean; kicked: boolean;
   event: RideEvent | null;
-  /** คนขวางประตูตอนถึงปลายทาง ต้องขอทางอีกกี่ที */
-  crowd: number;
   /** คุยสายอยู่อีกกี่วิ พุ่งนั่งไม่ได้ */
   busy: number;
   /** ตอบอีเว้น: true = ปุ่มรับ / false = ปุ่มปฏิเสธ */
@@ -69,11 +67,12 @@ export function createGame(rng: () => number = Math.random, dest = 5, base = 1, 
   const pick = (n: number) => Math.floor(rng() * n);
   let events: GameEvent[] = [];
   let gap = 1.2, visitIn = 0, lock = 0, sleepLock = 0, sitAcc = 0, calmAcc = 0, glanceAcc = 0, lastFake = false, standFor = 0, satFor = 0, firstPrank = -1, redVisit = false, helps: HelpKind[] = [], helped = 0, deck: EventKind[] = [], holding = false, carry = 0;
+  let wrongAt = -1;
   const emit = (e: GameEvent) => { events.push(e); };
   const atDest = () => (endless ? g.stops : g.station) === g.dest;
   /** ∞: แจกตั๋วใบใหม่ ให้ลงอีก 2-4 ป้าย */
   const newTicket = (missed: boolean) => {
-    (g as { dest: number }).dest = g.stops + TICKET_HOPS[0] + pick(TICKET_HOPS[1] - TICKET_HOPS[0] + 1); g.crowd = 0;
+    (g as { dest: number }).dest = g.stops + TICKET_HOPS[0] + pick(TICKET_HOPS[1] - TICKET_HOPS[0] + 1);
     emit({ type: 'ticket', missed });
   };
   const onRed = () => g.seat !== null && RED_SEATS.includes(g.seat);
@@ -103,7 +102,7 @@ export function createGame(rng: () => number = Math.random, dest = 5, base = 1, 
 
   const g: Game = {
     seats: [], stats: { yields: 0, noYield: 0, caught: 0, badSeat: 0, fakeYield: 0, seats: 0, sitTime: 0, standTime: 0, sleepTime: 0, bestCombo: 0, warns: 0 },
-    time: 0, station: 0, stops: 0, score: 0, karma: 100, combo: 0, seat: null, asleep: false, offer: null, visit: null, prank: null, help: null, over: false, kicked: false, dest, endless, tickets: 0, doorsOpen: false, missed: false, wrong: false, event: null, crowd: 0, busy: 0,
+    time: 0, station: 0, stops: 0, score: 0, karma: 100, combo: 0, seat: null, asleep: false, offer: null, visit: null, prank: null, help: null, over: false, kicked: false, dest, endless, tickets: 0, doorsOpen: false, missed: false, wrong: false, event: null, busy: 0,
 
     choose(yes) {
       const v = g.event;
@@ -153,9 +152,9 @@ export function createGame(rng: () => number = Math.random, dest = 5, base = 1, 
     },
     getOff() {
       if (g.over || !g.doorsOpen) return;
-      if (atDest() && g.crowd > 0) { g.crowd--; emit({ type: 'note', key: 'excused' }); return; }
       if (endless) {
-        if (!atDest()) return;
+        // กดลงผิดป้าย โดนหักครั้งเดียวต่อสถานี ตั๋วใบเดิมยังใช้ได้
+        if (!atDest()) { if (wrongAt !== g.stops) { wrongAt = g.stops; give('wrongStop'); } return; }
         // ลงแล้วขึ้นใหม่ต่อเลย ที่นั่งเดิมมีคนเสียบ
         if (g.seat !== null) stand(newRider());
         g.tickets++; give('exit'); newTicket(false); return;
@@ -217,7 +216,7 @@ export function createGame(rng: () => number = Math.random, dest = 5, base = 1, 
         if (slid) stand(newRider());
         if (g.offer) closeOffer();
         g.seats.forEach((s, i) => { if (s.by === 'visitor') g.seats[i] = newRider(); });
-        g.event = null; holding = false; if (extras && index === g.dest) g.crowd = EXIT_CROWD;
+        g.event = null; holding = false;
         gap = 1.4; emit({ type: 'station', index: g.station, slid, asleep });
       }
       const into = g.time - index * STATION_TIME; g.doorsOpen = index > 0 && into < EXIT_WINDOW;

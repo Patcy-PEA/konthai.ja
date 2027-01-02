@@ -388,5 +388,3 @@ footer:has(.deck) > button[aria-label^="พักเกม"] { font-size: max(1e
 .nt-stub b { font-size: 1.05rem; font-weight: 800; }
 @keyframes ticket-in { from { opacity: 0; transform: translateY(-18px) scale(0.85); } }
 .pause .pause-finish { background: #d9f2d0; }
-/* จุดสถานีที่ต้องลง */
-[data-goal] { outline: 3px solid var(--color-red); outline-offset: 1px; }

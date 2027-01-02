@@ -156,9 +156,9 @@ test('เด็กเตะเบาะ: ลุกหรือทน', () => {
   const up = ride('kid', true); run(up, 0.6); up.choose(true); assert.equal(up.seat, null); assert.ok(keys(up.drain()).includes('kidUp'));
   const stay = ride('kid', true); run(stay, 0.6); stay.choose(false); assert.equal(stay.seat, 1); assert.ok(keys(stay.drain()).includes('kidStay'));
 });
-test('ถึงปลายทางคนแน่น ต้องขอทางสองทีก่อนลง', () => {
+test('ถึงปลายทางกดลงได้เลย ไม่มีคนขวาง', () => {
   const g = createGame(seeded(4), 3, 1, true); until(g, () => { g.karma = 100; return g.doorsOpen && g.station === 3; });
-  g.getOff(); g.getOff(); assert.equal(g.over, false); g.getOff(); assert.equal(g.over, true); assert.equal(g.missed, false); assert.equal(g.wrong, false);
+  g.getOff(); assert.equal(g.over, true); assert.equal(g.wrong, false);
 });
 test('ตลอดเที่ยวได้เจออีเว้นหลายแบบ ไม่ชนกับตัวป่วนและเหตุ', () => {
   const g = createGame(seeded(9), 7, 1, true), seen = new Set(); while (!g.over) { g.karma = 100; g.tick(1 / 30); if (g.event && !g.event.done) { seen.add(g.event.kind); assert.ok(!g.prank && !g.help); } } assert.ok(seen.size >= 3, [...seen].join());
@@ -198,7 +198,8 @@ test('∞: ลงตรงตั๋วได้แต้มแล้วรับ
   assert.ok(g.drain().some(e => e.type === 'ticket' && !e.missed));
 });
 test('∞: ป้ายที่ไม่ตรงตั๋วกดลงไม่มีผล เลยป้ายโดนหักแล้วได้ตั๋วใหม่ กดจบเองได้', () => {
-  const g = endless(3), first = g.dest; ride8(g, 1); g.getOff(); assert.equal(g.over, false); assert.equal(g.tickets, 0); assert.equal(g.dest, first);
+  const g = endless(3), first = g.dest; ride8(g, 1); g.karma = 80; g.drain(); g.getOff(); g.getOff(); assert.equal(g.over, false); assert.equal(g.tickets, 0); assert.equal(g.dest, first);
+  assert.equal(g.drain().filter(e => e.type === 'points' && e.key === 'wrongStop').length, 1); assert.equal(g.karma, 70);
   ride8(g, first); g.karma = 100; g.drain(); for (let i = 0; i < 30 * 9 && g.dest === first; i++) g.tick(1 / 30);
   const ev = g.drain(); assert.ok(ev.some(e => e.type === 'points' && e.key === 'overshoot')); assert.ok(ev.some(e => e.type === 'ticket' && e.missed)); assert.equal(g.over, false); assert.ok(g.dest > first);
   g.stop(); assert.equal(g.over, true); assert.equal(g.wrong, false); assert.equal(g.missed, false);

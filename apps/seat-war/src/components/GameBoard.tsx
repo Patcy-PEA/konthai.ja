@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState, type RefObject } from 'react';
-import { type EventKind, BRAKE_AT, EVENT_TIME, eventsFor, GRUMBLES, GRUMBLE_EVERY, ANNOUNCE, ANNOUNCE_AT, CLIP, CURSES, NEXT_AT, PRANKS, QUEUE_FIRST, QUEUE_LINES, QUEUE_TIME, RIDERS, FAKES, LINES, PASSING_AT, REASONS, targetFor, PRIORITY, STATIONS, STATION_TIME, TICKET_COLOR, DEPOT, drinkFor, destFor, HELPS, HELP_TIME, hurryFor, type HelpKind, type Story, type TitleId } from '../data/gameData.ts';
+import { type EventKind, BRAKE_AT, EVENT_TIME, eventsFor, PEEKS, PEEK_COMBO, GRUMBLES, GRUMBLE_EVERY, ANNOUNCE, ANNOUNCE_AT, CLIP, CURSES, NEXT_AT, PRANKS, QUEUE_FIRST, QUEUE_LINES, QUEUE_TIME, RIDERS, FAKES, LINES, PASSING_AT, REASONS, targetFor, PRIORITY, STATIONS, STATION_TIME, TICKET_COLOR, DEPOT, drinkFor, destFor, HELPS, HELP_TIME, hurryFor, type HelpKind, type Story, type TitleId } from '../data/gameData.ts';
 import { createGame, scolded, titleFor, type Game, type GameEvent, type PointKey } from '../game/engine.ts';
 import type { Face, TrainScene } from '../scene/train.ts';
 import { crewFor, cutter } from '../scene/platform.ts';
@@ -33,8 +33,8 @@ const LINE_OF: Partial<Record<PointKey, keyof typeof LINES>> = { caught: 'fakeSl
 const BAD = new Set<PointKey>(['fell', 'callNo', 'kidStay', 'redSeat', 'noYield', 'caught', 'fakeYield', 'decoySeat', 'coldSeat', 'noTea', 'noCall']);
 const signed = (n: number) => (n > 0 ? '+' : '−') + Math.abs(n);
 
-interface Hud { dest: number; tickets: number; score: number; karma: number; time: number; station: number; stops: number; seated: boolean; asleep: boolean; combo: number; bubble: string; real: boolean; offer: boolean; blocked: boolean; into: number; doors: boolean; prank: boolean; help: HelpKind | null; helpLeft: number; helping: boolean; event: EventKind | null; crowd: number; busy: boolean; teach: boolean; eventLeft: number; held: number }
-const hudOf = (g: Game): Hud => ({ score: g.score, karma: g.karma, time: Math.floor(g.time / 5), station: g.station, stops: g.stops, seated: g.seat !== null, asleep: g.asleep, combo: g.combo, bubble: g.visit ? (g.visit.real ? PRIORITY : FAKES)[g.visit.who].say[g.visit.say] : '', real: !!g.visit?.real, offer: !!g.offer, blocked: !!g.offer?.blocked, event: g.event && !g.event.done ? g.event.kind : null, crowd: (g.endless ? g.stops : g.station) === g.dest ? g.crowd : 0, dest: g.dest, tickets: g.tickets, busy: g.busy > 0, teach: !!g.event?.teach, held: Math.round((g.event?.held ?? 0) * 20) / 20, eventLeft: g.event && !g.event.done ? Math.ceil(((g.event.kind === 'brake' ? BRAKE_AT : EVENT_TIME) - g.event.t) * 10) / 10 : 0, into: Math.floor((g.time % STATION_TIME) * 10) / 10, doors: g.doorsOpen && (!g.endless || g.stops === g.dest), prank: !!g.prank && !g.prank.done && g.prank.t > 0.6, help: g.help?.state === 'ask' && g.help.t > 0.6 ? g.help.kind : null, helpLeft: g.help ? Math.max(1, Math.ceil(HELP_TIME - g.help.t)) : 0, helping: g.help?.state === 'busy' });
+interface Hud { dest: number; tickets: number; score: number; karma: number; time: number; station: number; stops: number; seated: boolean; asleep: boolean; combo: number; bubble: string; real: boolean; offer: boolean; blocked: boolean; into: number; doors: boolean; prank: boolean; help: HelpKind | null; helpLeft: number; helping: boolean; event: EventKind | null; busy: boolean; teach: boolean; eventLeft: number; held: number }
+const hudOf = (g: Game): Hud => ({ score: g.score, karma: g.karma, time: Math.floor(g.time / 5), station: g.station, stops: g.stops, seated: g.seat !== null, asleep: g.asleep, combo: g.combo, bubble: g.visit ? (g.visit.real ? PRIORITY : FAKES)[g.visit.who].say[g.visit.say] : '', real: !!g.visit?.real, offer: !!g.offer, blocked: !!g.offer?.blocked, event: g.event && !g.event.done ? g.event.kind : null, dest: g.dest, tickets: g.tickets, busy: g.busy > 0, teach: !!g.event?.teach, held: Math.round((g.event?.held ?? 0) * 20) / 20, eventLeft: g.event && !g.event.done ? Math.ceil(((g.event.kind === 'brake' ? BRAKE_AT : EVENT_TIME) - g.event.t) * 10) / 10 : 0, into: Math.floor((g.time % STATION_TIME) * 10) / 10, doors: g.doorsOpen, prank: !!g.prank && !g.prank.done && g.prank.t > 0.6, help: g.help?.state === 'ask' && g.help.t > 0.6 ? g.help.kind : null, helpLeft: g.help ? Math.max(1, Math.ceil(HELP_TIME - g.help.t)) : 0, helping: g.help?.state === 'busy' });
 /** นาฬิกาในเรื่องเดิน 1 นาทีทุก 5 วิ */
 const clockAt = (start: string, add: number) => { const [h, m] = start.split(':').map(Number), t = h * 60 + m + add; return `${String(Math.floor(t / 60)).padStart(2, '0')}:${String(t % 60).padStart(2, '0')}`; };
 const place = (el: RefObject<HTMLElement | null>, p: { x: number; y: number } | null, half = 0) => { if (el.current && p) el.current.style.transform = `translate(${Math.max(half + 8, Math.min(innerWidth - half - 8, p.x))}px, ${p.y}px)`; };
@@ -97,6 +97,9 @@ export function GameBoard({ scene, high, level, story, onEnd, onRestart, onQuit,
       else if (e.type === 'note') { if (e.key === 'missedSeat' || e.key === 'noSeat') sfx.tick(); else if (e.key !== 'rushLate') sfx.pok(); if (e.key === 'standUp') scene.lostShoe = false; say(e.key); }
       else if (e.type === 'points') {
         const bad = BAD.has(e.key); pop(`${signed(e.score)}${e.key === 'sitting' ? '' : ` ${REASONS[e.key]}`}${e.key === 'yield' && e.combo > 1 ? ` x${e.combo}` : ''}`, e.score < 0, e.karma);
+        // เล่นดีได้ดูตั๋วเพิ่ม อย่างละครั้งต่อใบ
+        const won = e.key === 'warn' ? 'warn' : e.key === 'yield' && e.combo >= PEEK_COMBO ? 'combo' : null;
+        if (won && !lesson && !earnedRef.current[won]) { earnedRef.current = { ...earnedRef.current, [won]: true }; setEarned(earnedRef.current); flash('🎫 ได้ดูตั๋วเพิ่ม!', false); }
         if (e.key === 'sitting') { if (++sat % 3 === 1 && quipAge > 2) say('sitting'); return; }
         if (e.key === 'calm') { if (++calm % 3 === 1 && quipAge > 1.5) say('calm'); return; }
         if (e.key === 'tired') { sfx.tick(); say('tired'); return; }
@@ -105,7 +108,7 @@ export function GameBoard({ scene, high, level, story, onEnd, onRestart, onQuit,
         if (e.key === 'redSeat') { scene.cursed = 2.4; curse(); }
         if (bad) { sfx.bong(); shake(); face('awkward', 1.3); } else if (e.key === 'exit') sfx.ting(4); else if (e.key === 'yield') { sfx.ting(e.combo); face('touched', 1.3); } else sfx.pok();
         if (e.key === 'fastSeat') scene.lostShoe = true; else if (e.key === 'yield' || e.key === 'fakeYield') scene.lostShoe = false;
-      } else if (e.type === 'ticket') { setFresh({ to: game.dest % STATIONS.length, left: game.dest - game.stops }); sfx.chime(); }
+      } else if (e.type === 'ticket') { setPeeked(0); earnedRef.current = { combo: false, warn: false }; setEarned(earnedRef.current); setFresh({ to: game.dest % STATIONS.length, left: game.dest - game.stops }); sfx.chime(); }
       else if (e.type === 'end' && e.kicked) sfx.bong();
     };
 
@@ -197,10 +200,11 @@ export function GameBoard({ scene, high, level, story, onEnd, onRestart, onQuit,
     return () => { removeEventListener('keydown', down); removeEventListener('keyup', up); removeEventListener('blur', sleepUp); };
   }, [game, pause, sleepDown, sleepUp]);
 
-  // ดูตั๋วได้ตาละครั้งเดียว เวลาหยุดระหว่างดู
-  const [peek, setPeek] = useState<'new' | 'open' | 'used'>('new');
-  const lookTicket = () => { if (game.over || pausedRef.current) return; pausedRef.current = true; setPeek('open'); press.current.at = 0; game.sleep(false); game.hold(false); stopTrain(); hush(); };
-  const closeTicket = () => { pausedRef.current = false; setPeek('used'); };
+  // ดูตั๋วได้ PEEKS ครั้งต่อใบ เวลาหยุดระหว่างดู
+  const [peek, setPeek] = useState(false), [peeked, setPeeked] = useState(0), [earned, setEarned] = useState({ combo: false, warn: false }), peeksLeft = PEEKS + Number(earned.combo) + Number(earned.warn) - peeked;
+  const earnedRef = useRef(earned);
+  const lookTicket = () => { if (game.over || pausedRef.current || peeksLeft <= 0) return; pausedRef.current = true; setPeek(true); setPeeked(n => n + 1); press.current.at = 0; game.sleep(false); game.hold(false); stopTrain(); hush(); };
+  const closeTicket = () => { pausedRef.current = false; setPeek(false); };
 
   const low = hud.karma <= 35, target = goal;
   const sleepToggle = () => { sleepDown(); press.current.at = game.asleep && !press.current.wasAsleep ? 0 : 1; sleepUp(); };
@@ -232,7 +236,7 @@ export function GameBoard({ scene, high, level, story, onEnd, onRestart, onQuit,
       </div>
 
       <header hidden={!started} data-inset="top" className="absolute inset-x-0 top-0 z-20 mx-auto max-w-[760px] px-2.5 pt-[max(10px,env(safe-area-inset-top))] [@media(max-height:520px)]:flex [@media(max-height:520px)]:gap-2">
-        <RouteSign ride={endless ? { to: hud.dest % STATIONS.length, left: hud.dest - hud.stops } : undefined} brake={hud.event === 'brake' ? hud.eventLeft / BRAKE_AT : 0} station={hud.station} into={hud.into} asleep={hud.asleep} dest={!endless && level === 1 ? game.dest : undefined} doors={hud.doors} />
+        <RouteSign brake={hud.event === 'brake' ? hud.eventLeft / BRAKE_AT : 0} station={hud.station} into={hud.into} asleep={hud.asleep} />
         {lesson && started && !ending && <Coach at={step} onSkip={onLessonDone} />}
         <div hidden={lesson} className="mt-2 flex items-stretch gap-2 [@media(max-height:520px)]:mt-0 [@media(max-height:520px)]:flex-1">
           <div className="flex min-w-0 flex-1 flex-col justify-center rounded-xl border-4 border-ink bg-paper px-2.5 py-1 leading-tight">
@@ -244,23 +248,23 @@ export function GameBoard({ scene, high, level, story, onEnd, onRestart, onQuit,
           <div className={`grid w-[78px] place-content-center rounded-xl border-4 border-ink text-center leading-none bg-gold`}><b className="text-2xl font-extrabold tabular-nums">{clockAt(told.clock, hud.time)}</b><small className="text-[13px]">เวลา</small></div>
           <MuteButton className="say say-sound grid w-12 place-content-center justify-items-center rounded-xl border-4 border-ink bg-paper" />
         </div>
-        <div hidden={lesson || endless} className={`relative mt-2 flex min-h-11 justify-end [@media(max-height:520px)]:absolute ${level === 1 ? '[@media(max-height:520px)]:top-[130px]' : '[@media(max-height:520px)]:top-[106px]'} [@media(max-height:520px)]:left-2 [@media(max-height:520px)]:mt-0`}>
-          <button type="button" aria-label={peek === 'new' ? 'ดูตั๋ว ได้ครั้งเดียว' : 'ดูตั๋วไปแล้ว'} disabled={peek !== 'new'} onClick={lookTicket} className="flex h-11 items-center gap-1.5 rounded-xl border-4 border-ink bg-gold px-2 font-extrabold disabled:bg-[#cbc4d8] disabled:text-[#6b6480]">
+        <div hidden={lesson} className={`relative mt-2 flex min-h-11 justify-end [@media(max-height:520px)]:absolute [@media(max-height:520px)]:top-[106px] [@media(max-height:520px)]:left-2 [@media(max-height:520px)]:mt-0`}>
+          <button type="button" aria-label={peeksLeft ? `ดูตั๋ว ได้อีก ${peeksLeft} ครั้ง` : 'ดูตั๋วครบแล้ว'} disabled={!peeksLeft} onClick={lookTicket} className="flex h-11 items-center gap-1.5 rounded-xl border-4 border-ink bg-gold px-2 font-extrabold disabled:bg-[#cbc4d8] disabled:text-[#6b6480]">
             <TicketIcon />
-            <span>{peek === 'new' ? 'ดูตั๋ว' : 'ดูแล้ว'}</span>
+            <span>{peeksLeft ? `ดูตั๋ว ${peeksLeft}` : 'ดูครบแล้ว'}</span>
           </button>
         </div>
       </header>
 
       <footer hidden={!started} data-inset="bottom" className="absolute inset-x-0 bottom-0 z-20 text-center">
         <button type="button" aria-label="พักเกม หรือออกจากเกม" onClick={pause} className="absolute bottom-[max(8px,env(safe-area-inset-bottom))] left-2 z-10 flex h-11 items-center gap-1 rounded-xl border-3 border-ink bg-paper px-2.5 font-extrabold"><svg viewBox="0 0 24 24" className="size-4 fill-current" aria-hidden="true"><path d="M6 4h4.500v16H6zM13.500 4H18v16h-4.500z" /></svg>พัก</button>
-        <Controls seated={hud.seated} asleep={hud.asleep} offer={hud.offer} blocked={hud.blocked} crowd={hud.crowd} busy={hud.busy} visitor={!!hud.bubble} doors={hud.doors} prank={hud.prank} help={hud.help} helpLeft={hud.helpLeft} goHelp={() => game.goHelp()} warn={() => game.warn()} dash={() => game.dash()} yieldSeat={() => game.yieldSeat()} getOff={() => game.getOff()} sleepDown={sleepDown} sleepUp={sleepUp} sleepToggle={sleepToggle} />
+        <Controls seated={hud.seated} asleep={hud.asleep} offer={hud.offer} blocked={hud.blocked} busy={hud.busy} visitor={!!hud.bubble} doors={hud.doors} prank={hud.prank} help={hud.help} helpLeft={hud.helpLeft} goHelp={() => game.goHelp()} warn={() => game.warn()} dash={() => game.dash()} yieldSeat={() => game.yieldSeat()} getOff={() => game.getOff()} sleepDown={sleepDown} sleepUp={sleepUp} sleepToggle={sleepToggle} />
       </footer>
       {hud.event === 'brake' && !paused && !ending && <PoleGrab left={hud.eventLeft} teach={hud.teach} hold={on => game.hold(on)} />}
       {hud.event === 'drop' && !paused && !ending && <DropGrab left={hud.eventLeft} hold={on => game.hold(on)} />}
       {hud.event && hud.event !== 'brake' && hud.event !== 'drop' && !paused && !ending && <EventDialog key={hud.event} kind={hud.event} left={hud.eventLeft} total={EVENT_TIME} teach={hud.teach} choose={y => game.choose(y)} held={hud.held} hold={on => game.hold(on)} />}
       {hud.helping && game.help && <HelpGame drink={drink} kind={game.help.kind} limit={game.help.limit} onDone={ok => game.helped(ok)} />}
-      {peek === 'open' && <PeekTicket endless={endless} level={level} story={told} car={dealt.car} from={STATIONS[0].name} dest={STATIONS[game.dest]?.name ?? ''} arrive={clockAt(told.clock, game.dest * STATION_TIME / 5)} target={target} onClose={closeTicket} />}
+      {peek && <PeekTicket left={peeksLeft} endless={endless} level={level} story={told} car={dealt.car} from={STATIONS[0].name} dest={STATIONS[game.dest % STATIONS.length]?.name ?? ''} arrive={clockAt(told.clock, game.dest * STATION_TIME / 5)} target={target} onClose={closeTicket} />}
       {fresh && !paused && !ending && <NewTicket to={fresh.to} left={fresh.left} />}
       {paused && <PauseDialog onFinish={endless ? () => { resume(); game.stop(); } : undefined} facts={[`${clockAt(told.clock, hud.time)} น.`, `${hud.score.toLocaleString()} แต้ม`]} onResume={resume} onRestart={onRestart} onQuit={onQuit} />}
       {guide && phase === 'ticket' && <RideGuide onClose={() => { localStorage.setItem('seatwar:guide', '1'); setGuide(false); }} />}

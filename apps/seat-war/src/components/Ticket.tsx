@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { EXIT_WINDOW, POINTS, REASONS, ENDLESS_STEPS, TICKET_COLOR, TICKET_STEPS, type Story } from '../data/gameData.ts';
 
 /** ตั๋วก่อนขึ้นรถ: เรื่องของตานี้ + สถานีปลายทาง */
-const KEYS = Object.keys(POINTS) as (keyof typeof POINTS)[], GAIN = KEYS.filter(k => POINTS[k].score > 0), LOSE = KEYS.filter(k => POINTS[k].score < 0 && k !== 'overshoot');
+const KEYS = Object.keys(POINTS) as (keyof typeof POINTS)[], GAIN = KEYS.filter(k => POINTS[k].score > 0), LOSE = KEYS.filter(k => POINTS[k].score < 0 && k !== 'overshoot' && k !== 'wrongStop');
 
 export function Ticket({ story, from, dest, arrive, target, car, level, endless }: { endless?: boolean; level: number; car: number; story: Story; from: string; dest: string; arrive: string; target: number }) {
   const [back, setBack] = useState(false);

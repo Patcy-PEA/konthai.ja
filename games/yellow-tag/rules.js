@@ -24,7 +24,7 @@ export const NIGHTS = [
     icon: '💗', tip: 'ล่อป้าไปทางอื่น → แปะในกรอบชมพูให้เขา' },
   { n: 7, name: 'PROMOTION!', rage: 1.12, time: 85, goal: 22, scoreGoal: 92000, bonus: 6, hearts: 3, weights: LATE, cats: 1, bully: PAL, bell: true, needy: true, promo: { first: 24, every: 36, times: 2 },
     icon: '📣', tip: 'ป้ายขึ้นทั้งแผง → ตบมือป้ารัวๆ' },
-  { n: 8, name: 'มหาโปรวันสิ้นโลก', time: 110, goal: 28, scoreGoal: 94000, bonus: 6, hearts: 3, weights: LATE, cats: 2, bully: PAL, bell: true, needy: true, fakes: true, promo: { first: 22, every: 32, times: 3 }, rage: 1.3,
+  { n: 8, name: 'มหาโปรวันสิ้นโลก', time: 110, goal: 25, scoreGoal: 93000, bonus: 6, hearts: 3, weights: LATE, cats: 2, bully: PAL, bell: true, needy: true, fakes: true, promo: { first: 22, every: 32, times: 3 }, rage: 1.3,
     icon: '🔥', tip: 'มาครบแก๊ง! หัวมีโรลม้วนผม = ตัวปลอม อย่าแปะให้' },
   { n: 9, name: 'กะไม่รู้จบ', time: 50, goal: Infinity, scoreGoal: Infinity, bonus: 0, hearts: 3, endless: true, gain: 1.5, survive: 90, heatMax: 2, weights: LATE, cats: 1, bell: true, needy: true, promo: { first: 30, every: 38, times: Infinity },
     icon: '♾️', tip: 'แปะติดได้เวลาเพิ่ม อยู่ให้นานที่สุด' },

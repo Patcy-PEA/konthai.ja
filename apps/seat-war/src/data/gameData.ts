@@ -37,9 +37,9 @@ export const EXIT_WINDOW = 7;
 /** เสียงประกาศ "สถานีต่อไป" ดังวินาทีที่เท่าไรหลังรถจอด */
 export const NEXT_AT = 19;
 
-/** 3 ขั้นบนตั๋ว: ต้องลงที่ไหน ลงยังไง (ด่าน 1 มีป้ายช่วยจำ) */
-export const TICKET_STEPS = (dest: string, level: number) => [
-  level === 1 ? `ป้ายบนจอช่วยจำ: ลง ${dest}` : `จำให้แม่น: ลง ${dest}`,
+/** 3 ขั้นบนตั๋ว: ต้องลงที่ไหน ลงยังไง */
+export const TICKET_STEPS = (dest: string) => [
+  `จำให้แม่น: ลง ${dest}`,
   'ป้ายในรถขึ้นชื่อนี้ = ถึงแล้ว',
   `กดปุ่มเขียว “ลงสถานี” ใน ${EXIT_WINDOW} วิ`,
 ];

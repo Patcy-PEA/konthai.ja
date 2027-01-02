@@ -264,7 +264,7 @@ export function GameBoard({ scene, high, level, story, onEnd, onRestart, onQuit,
       {hud.event === 'drop' && !paused && !ending && <DropGrab left={hud.eventLeft} hold={on => game.hold(on)} />}
       {hud.event && hud.event !== 'brake' && hud.event !== 'drop' && !paused && !ending && <EventDialog key={hud.event} kind={hud.event} left={hud.eventLeft} total={EVENT_TIME} teach={hud.teach} choose={y => game.choose(y)} held={hud.held} hold={on => game.hold(on)} />}
       {hud.helping && game.help && <HelpGame drink={drink} kind={game.help.kind} limit={game.help.limit} onDone={ok => game.helped(ok)} />}
-      {peek && <PeekTicket left={peeksLeft} endless={endless} level={level} story={told} car={dealt.car} from={STATIONS[0].name} dest={STATIONS[game.dest % STATIONS.length]?.name ?? ''} arrive={clockAt(told.clock, game.dest * STATION_TIME / 5)} target={target} onClose={closeTicket} />}
+      {peek && <PeekTicket left={peeksLeft} endless={endless} level={level} story={told} car={dealt.car} from={STATIONS[0].name} dest={STATIONS[game.dest % STATIONS.length]?.name ?? ''} target={target} onClose={closeTicket} />}
       {fresh && !paused && !ending && <NewTicket to={fresh.to} left={fresh.left} />}
       {paused && <PauseDialog onFinish={endless ? () => { resume(); game.stop(); } : undefined} facts={[`${clockAt(told.clock, hud.time)} น.`, `${hud.score.toLocaleString()} แต้ม`]} onResume={resume} onRestart={onRestart} onQuit={onQuit} />}
       {guide && phase === 'ticket' && <RideGuide onClose={() => { localStorage.setItem('seatwar:guide', '1'); setGuide(false); }} />}
@@ -278,7 +278,7 @@ export function GameBoard({ scene, high, level, story, onEnd, onRestart, onQuit,
         : row.left > 0 && <QueuePad {...row} tap={side => block.current(side)} />)}
       {phase === 'ticket' && (
         <div className="absolute inset-0 z-30">
-          <Ticket endless={endless} level={level} story={told} car={dealt.car} target={target} from={STATIONS[0].name} arrive={clockAt(told.clock, game.dest * STATION_TIME / 5)} dest={endless ? firstStop.name : STATIONS[game.dest]?.name ?? ''} />
+          <Ticket endless={endless} level={level} story={told} car={dealt.car} target={target} from={STATIONS[0].name} dest={endless ? firstStop.name : STATIONS[game.dest]?.name ?? ''} />
           <PlayButton onClick={() => { boardingRef.current = true; setPhase('board'); scene.setMode({ name: 'board', queue }); }}>ขึ้นรถ</PlayButton>
         </div>
       )}

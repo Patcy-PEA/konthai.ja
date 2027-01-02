@@ -47,15 +47,15 @@ function lump(seed: number, half: 0 | 1) {
 }
 const LUMPS = [0, 1, 2, 3].map(s => [lump(s, 0), lump(s, 1)] as const);
 // [ดิบ, สุกทอง, เตือนก่อนไหม้, ไหม้] หมูหมักซอสออกน้ำตาล ดิบอมแดง สุกน้ำตาลทอง
-const TONE = { meat: ['#b96a4c', '#9c4a16', '#5c280d', '#1a1210'], fat: ['#f8e4c6', '#ecb052', '#9a6420', '#2a1d17'] }, INKS = Object.fromEntries(Object.entries(TONE).map(([k, v]) => [k, v.map(c => new THREE.Color(c))])) as Record<'meat' | 'fat', THREE.Color[]>;
-const GLOW = new THREE.Color('#ff9a1a'), OFF = new THREE.Color('#000000');
+const TONE = { meat: ['#b96a4c', '#76230a', '#471204', '#1a1210'], fat: ['#fbeedb', '#ffe6a0', '#c99a45', '#2a1d17'] }, INKS = Object.fromEntries(Object.entries(TONE).map(([k, v]) => [k, v.map(c => new THREE.Color(c))])) as Record<'meat' | 'fat', THREE.Color[]>;
+/* เรืองแสงคนละสี ไม่งั้นตอนสุกจะส้มเท่ากันหมด */ const GLOW = { meat: new THREE.Color('#c2300a'), fat: new THREE.Color('#ffe27a') }, OFF = new THREE.Color('#000000');
 /** ความสุก 0 = ดิบสด, 1 = เริ่มทอง, 2 = เริ่มไหม้, 3 = ดำเกรียม */
 const ripe = (s: Stick) => (s.t < s.raw ? (s.t / s.raw) ** 1.6 : s.t < s.raw + s.gold ? 1 : s.t < s.raw + s.gold + WARN ? 1 + (s.t - s.raw - s.gold) / WARN : 3);
 function paint(m: THREE.MeshStandardMaterial, kind: 'meat' | 'fat', s: Stick, t: number) {
   const c = INKS[kind], k = ripe(s), h = heatOf(s);
   if (k <= 1) m.color.lerpColors(c[0]!, c[1]!, k); else if (k < 2) m.color.lerpColors(c[1]!, c[2]!, k - 1); else m.color.copy(c[h === 'burnt' ? 3 : 2]!);
   m.roughness = h === 'burnt' ? 0.95 : h === 'raw' ? (kind === 'fat' ? 0.3 : 0.55) : kind === 'fat' ? 0.1 : 0.22;
-  m.emissive.copy(h === 'good' ? GLOW : OFF); m.emissiveIntensity = 0.16 + Math.sin(t * 7) * 0.1;
+  m.emissive.copy(h === 'good' ? GLOW[kind] : OFF); m.emissiveIntensity = (kind === 'fat' ? 0.26 : 0.14) + Math.sin(t * 7) * 0.08;
 }
 class Skewer {
   root = new THREE.Group(); drop = 0; id = -1;
@@ -64,7 +64,7 @@ class Skewer {
     this.root.add(this.spin); part(this.spin, cyl, '#e6c98f', [0, 0, 0.36], [0.04, 2.05, 0.04], [Math.PI / 2, 0, 0]); this.chars = [0, 1].map(() => new THREE.MeshStandardMaterial({ color: '#2a130a', transparent: true, opacity: 0, roughness: 0.8 }));
     const build = (fat: boolean) => { const g = new THREE.Group(); for (let i = 0; i < 5; i++) for (const half of [0, 1] as const) {
       const z = -0.46 + i * 0.235, x = (i % 2 ? 1 : -1) * 0.035, wide = 0.4 + ((i + seed) % 3) * 0.025, fatty = fat && i % 2 === 1;
-      part(g, LUMPS[(i + seed) % 4]![half], this.mats[half ? 0 : 1]![fatty ? 'fat' : 'meat'], [x, 0, z], [fatty ? wide * 0.9 : wide, fatty ? 0.18 : 0.215, fatty ? 0.125 : fat ? 0.165 : 0.185], [0, ((i + seed) % 3 - 1) * 0.2, 0]);
+      part(g, LUMPS[(i + seed) % 4]![half], this.mats[half ? 0 : 1]![fatty ? 'fat' : 'meat'], [x, 0, z], [fatty ? wide * 1.14 : fat ? wide * 0.9 : wide, fatty ? 0.225 : 0.215, fatty ? 0.14 : fat ? 0.15 : 0.185], [0, ((i + seed) % 3 - 1) * 0.2, 0]);
     } this.spin.add(g); return g; }; this.plain = build(false); this.fatty = build(true);
     // รอยเกรียมตามตะแกรง โผล่เมื่อเริ่มสุก
     for (const half of [0, 1] as const) for (let i = 0; i < 4; i++) { const m = part(this.spin, ball, this.chars[half ? 0 : 1]!, [(i % 2 ? 0.12 : -0.13), half ? -0.175 : 0.175, -0.36 + i * 0.235], [0.16, 0.035, 0.045], [0, 0.5, 0]); m.castShadow = false; }

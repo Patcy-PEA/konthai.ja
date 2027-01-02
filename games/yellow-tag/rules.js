@@ -266,7 +266,7 @@ export function createGame({ night = NIGHT, rng = Math.random } = {}) {
       }
     }
     const near = bait === null ? 0 : hooked().filter(p => p.target === bait).length;
-    const speed = n => (0.26 + 0.07 * n) * 1.2 * g.tag.rage * ramp('rage') * (night.rage ?? 1) * (rush() ? RUSH.rage : 1);
+    const speed = n => (0.26 + 0.07 * n) * 1.32 * g.tag.rage * ramp('rage') * (night.rage ?? 1) * (rush() ? RUSH.rage : 1);
     g.danger = Math.max(0, g.danger + dt * (near ? speed(near) : -0.5));
     // ใช้แสดงผลอย่างเดียว: ช่วงรอป้าคนแรกติด วงยังวิ่งด้วยความเร็วเท่าเดิม ไม่ดูค้าง กติกาไม่เปลี่ยน
     const coming = g.greedy.filter(p => p.phase === 'idle').length;

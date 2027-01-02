@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { cleared, createGame, scolded, titleFor, TOTAL_TIME } from '../apps/seat-war/src/game/engine.ts';
 import { BOARD, createQueue, gotSeat, inZone, planCuts } from '../apps/seat-war/src/game/queue.ts';
-import { RED_GROUP, RED_SEATS, LINES, MASTER, destFor, hurryFor, targetFor, POINTS, STATIONS, STORIES, TITLES } from '../apps/seat-war/src/data/gameData.ts';
+import { RED_GROUP, RED_SEATS, LINES, MASTER, destFor, hurryFor, targetFor, eventsFor, POINTS, STATIONS, STORIES, TITLES } from '../apps/seat-war/src/data/gameData.ts';
 
 const seeded = (s = 1) => () => ((s = Math.imul(s ^ (s >>> 15), 1 | s) + 0x6D2B79F5 | 0) >>> 0) / 2 ** 32;
 const run = (g, sec) => { for (let t = 0; t < sec && !g.over; t += 1 / 60) g.tick(1 / 60); return g.drain(); };
@@ -197,4 +197,22 @@ test('∞: กดลงตอนประตูเปิด = จบเอง �
 test('∞: ยิ่งนั่งนาน เบาะว่างยิ่งอยู่ไม่นาน', () => {
   const ttl = stops => { const g = endless(5); ride8(g, stops); let n = 0; while (!g.offer && n++ < 3000) { g.karma = 100; g.tick(1 / 30); } return g.offer.ttl - (g.offer.blocked ? 0.8 : 0); };
   assert.ok(ttl(20) < ttl(7));
+});
+const act = (kind, seated) => { const g = ride(kind, seated); run(g, 0.5); return g; };
+test('หลับพิงไหล่: กดค้างพอดีแล้วปล่อย = ผ่าน นานไป = เขาตื่น แตะสั้นไปลองใหม่ได้', () => {
+  const a = act('lean', true); a.hold(true); run(a, 0.6); a.hold(false); assert.ok(keys(a.drain()).includes('leanOk'));
+  const b = act('lean', true); b.hold(true); assert.ok(keys(run(b, 1.4)).includes('leanWoke'));
+  const c = act('lean', true); c.hold(true); run(c, 0.1); c.hold(false); assert.equal(c.event.done, false); c.choose(true); assert.equal(c.event.done, false);
+});
+test('ของหล่น: แตะทีเดียวได้คืน ปล่อยไว้ไม่โดนหัก', () => {
+  const a = act('drop'); a.hold(true); assert.ok(keys(a.drain()).includes('returned')); assert.equal(a.event.done, true);
+  const b = act('drop'); const ev = run(b, 4); assert.equal(b.event.done, true); assert.ok(!keys(ev).includes('returned'));
+});
+test('กั้นประตู: ต้องกดค้างครบ ได้ Karma แต่เสียแต้ม กดปล่อยไปไม่โดนอะไร', () => {
+  const a = act('door'); a.hold(true); run(a, 0.3); a.hold(false); assert.equal(a.event.done, false); a.hold(true); assert.ok(keys(run(a, 1)).includes('doorHeld'));
+  const b = act('door'); const s = b.score; b.choose(false); assert.equal(b.event.done, true); assert.equal(b.score, s);
+});
+test('อีเว้นใหม่ค่อยๆ มา: ของหล่นด่าน 3 ประตูด่าน 4 ∞ ครบ', () => {
+  assert.ok(eventsFor(1).includes('lean') && !eventsFor(2).includes('drop') && eventsFor(3).includes('drop') && !eventsFor(3).includes('door') && eventsFor(4).includes('door'));
+  assert.equal(eventsFor(Infinity).length, 7);
 });

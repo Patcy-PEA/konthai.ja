@@ -1,6 +1,6 @@
 // กติกาล้วนๆ ไม่แตะหน้าจอ ทดสอบได้ด้วย npm test ที่ root
 import { gotSeat } from './queue.ts';
-import { ENDLESS_RAMP, ENDLESS_FLOOR, EVENT_AT, EVENT_TIME, BRAKE_AT, CARRY_TIME, CARRY_RATE, CALL_BUSY, EXIT_CROWD, type EventKind, BLOCK_CHANCE, BLOCK_BONUS, SEAT_MAX, MINI_TIME, MINI_STEP, RED_GROUP, RED_SEATS, PRANK_AT, PRANK_TIME, PRANKS, RUSH_SEATS, HELP_FROM, HELP_TIME, type HelpKind, EXIT_WINDOW, TIRED_AFTER, WARM_SEAT, CALM_EVERY, COMBO_MAX, COMBO_STEP, DECOYS, FAKES, FAST_DASH, POINTS, PRIORITY, RIDERS, STAR_CHANCE, STAR_RIVALS, STATIONS, STATION_TIME, type DecoyId, type TitleId } from '../data/gameData.ts';
+import { LEAN_MIN, LEAN_MAX, DOOR_HOLD, ENDLESS_RAMP, ENDLESS_FLOOR, EVENT_AT, EVENT_TIME, BRAKE_AT, CARRY_TIME, CARRY_RATE, CALL_BUSY, EXIT_CROWD, type EventKind, BLOCK_CHANCE, BLOCK_BONUS, SEAT_MAX, MINI_TIME, MINI_STEP, RED_GROUP, RED_SEATS, PRANK_AT, PRANK_TIME, PRANKS, RUSH_SEATS, HELP_FROM, HELP_TIME, type HelpKind, EXIT_WINDOW, TIRED_AFTER, WARM_SEAT, CALM_EVERY, COMBO_MAX, COMBO_STEP, DECOYS, FAKES, FAST_DASH, POINTS, PRIORITY, RIDERS, STAR_CHANCE, STAR_RIVALS, STATIONS, STATION_TIME, type DecoyId, type TitleId } from '../data/gameData.ts';
 
 export const SEATS = 6;
 export const TOTAL_TIME = STATIONS.length * STATION_TIME;
@@ -15,7 +15,7 @@ export interface HelpState { kind: HelpKind; t: number; state: 'ask' | 'busy' | 
 export interface Stats { yields: number; noYield: number; caught: number; badSeat: number; fakeYield: number; seats: number; sitTime: number; standTime: number; sleepTime: number; bestCombo: number; warns: number }
 
 /** อีเว้นระหว่างทาง done = ตัดสินใจ/หมดเวลาแล้ว */
-export interface RideEvent { kind: EventKind; t: number; done: boolean; /** เจอครั้งแรก: เวลาหยุดรอจนกว่าจะตอบ */ teach?: boolean }
+export interface RideEvent { kind: EventKind; t: number; done: boolean; /** กดค้างมาแล้วกี่วิ */ held?: number; /** เจอครั้งแรก: เวลาหยุดรอจนกว่าจะตอบ */ teach?: boolean }
 
 export type PointKey = keyof typeof POINTS;
 export type GameEvent =
@@ -59,7 +59,7 @@ export interface Game {
   dash(): void; getOff(): void; yieldSeat(): void; sleep(on: boolean): void; tick(dt: number): void; drain(): GameEvent[];
 }
 
-export function createGame(rng: () => number = Math.random, dest = 5, base = 1, extras = false, endless = false): Game {
+export function createGame(rng: () => number = Math.random, dest = 5, base = 1, extras = false, endless = false, kinds: EventKind[] = ['brake', 'bag', 'call', 'kid']): Game {
   if (endless) dest = -1; // ∞ ไม่มีปลายทาง ลงป้ายไหนก็ได้
   let hurry = base;
   const pick = (n: number) => Math.floor(rng() * n);
@@ -97,10 +97,19 @@ export function createGame(rng: () => number = Math.random, dest = 5, base = 1, 
 
     choose(yes) {
       const v = g.event;
-      if (g.over || !v || v.done || v.kind === 'brake' || v.t < 0.4) return; // กันนิ้วที่กดปุ่มอื่นอยู่พอดี
+      if (g.over || !v || v.done || v.kind === 'brake' || v.kind === 'drop' || v.kind === 'lean' || v.t < 0.4) return; // กันนิ้วที่กดปุ่มอื่นอยู่พอดี
+      if (v.kind === 'door' && yes) return; // กั้นประตูต้องกดค้าง
       settle(v, yes);
     },
-    hold(on) { holding = on; },
+    hold(on) {
+      holding = on;
+      const v = g.event;
+      if (g.over || !v || v.done) return;
+      if (v.kind === 'drop' && on) { v.done = true; holding = false; give('returned'); }
+      else if (!on && v.held) {
+        if (v.kind === 'lean' && v.held >= LEAN_MIN) { v.done = true; give('leanOk'); } else v.held = 0;
+      }
+    },
     cool(dt) { lock -= dt; sleepLock -= dt; },
 
     rush(rank) {
@@ -162,7 +171,12 @@ export function createGame(rng: () => number = Math.random, dest = 5, base = 1, 
           if (g.seat !== null) { v.done = true; holding = false; } // นั่งอยู่ไม่โดนอะไร
           else if (v.t >= BRAKE_AT) { const ok = holding; v.done = true; holding = false; give(ok ? 'gripped' : 'fell'); }
         }
-        else if (v.kind === 'kid' && g.seat === null) v.done = true;
+        else if ((v.kind === 'kid' || v.kind === 'lean') && g.seat === null) v.done = true;
+        else if (holding && (v.kind === 'lean' || v.kind === 'door')) {
+          v.held = (v.held ?? 0) + dt;
+          if (v.kind === 'lean' && v.held > LEAN_MAX) { v.done = true; holding = false; give('leanWoke'); }
+          else if (v.kind === 'door' && v.held >= DOOR_HOLD) { v.done = true; holding = false; give('doorHeld'); }
+        }
         else if (v.t >= EVENT_TIME) settle(v, false, true);
         return;
       }
@@ -199,8 +213,8 @@ export function createGame(rng: () => number = Math.random, dest = 5, base = 1, 
   // สับไพ่อีเว้นแล้วแจกทีละใบ ใบที่ใช้กับท่าตอนนี้ไม่ได้ (เบรกตอนนั่ง เด็กเตะตอนยืน) เก็บไว้ก่อน
   function spawn() {
     if (g.stops % 2 === 0 || g.station === g.dest) return; // สถานีเว้นสถานี ไม่ให้ถี่เกิน
-    const fits = (k: EventKind) => (k === 'brake' ? g.seat === null : k === 'kid' ? g.seat !== null : true);
-    if (!deck.some(fits)) { const all: EventKind[] = ['brake', 'bag', 'call', 'kid']; while (all.length) deck.push(all.splice(pick(all.length), 1)[0]); }
+    const fits = (k: EventKind) => (k === 'brake' ? g.seat === null : k === 'kid' || k === 'lean' ? g.seat !== null : true);
+    if (!deck.some(fits)) { const all: EventKind[] = [...kinds]; while (all.length) deck.push(all.splice(pick(all.length), 1)[0]); }
     const [kind] = deck.splice(deck.findIndex(fits), 1); g.event = { kind, t: 0, done: false }; emit({ type: 'event', kind });
   }
   /** ตัดสินอีเว้น timeout = ปล่อยจนหมดเวลา */

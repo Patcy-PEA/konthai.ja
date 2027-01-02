@@ -10,6 +10,7 @@
     - ความยาก: `destFor` / `LONG_LEVEL` ด่านละกี่สถานี (ด่าน 1-3 นั่ง 6, ด่าน 4-5 นั่ง 9 ถึงสุดสาย; สายมี 10 สถานี), `seatTime` ของแต่ละสถานี (เวลาพุ่งนั่ง), `SEAT_MAX` (เพดานเวลาพุ่งนั่ง), `BLOCK_CHANCE`/`BLOCK_BONUS` (คนบังเบาะ), `MINI_TIME`/`MINI_STEP` (เวลาเช็ด/แจ้ง)
     - อีเว้นระหว่างทาง: `EVENTS` ข้อความบนการ์ด, `EVENT_AT`/`EVENT_TIME`/`BRAKE_AT` จังหวะ, `CARRY_TIME`/`CARRY_RATE`/`CALL_BUSY`/`EXIT_CROWD` ผลของแต่ละอย่าง, แต้มอยู่ใน `POINTS`, เป้าแต้ม `targetFor`
     - สอนอีเว้น: `RIDE_GUIDE` หน้าอธิบายก่อนเล่น, `how` ใน `EVENTS` คำอธิบายตอนเจอครั้งแรก (เวลาหยุดรอ), อีเว้นโผล่สถานีเว้นสถานี ขึ้นเป็นการ์ดกลางจอ (`EventDialog.tsx`) ระหว่างนั้นเกมหยุด ยกเว้นรถเบรกที่เตือนบนป้ายรถแล้วให้แตะเสาเลื่อน (`PoleGrab.tsx`, เวลา `BRAKE_AT`)
+    - action ใหม่: หลับพิงไหล่ (`LEAN_MIN`/`LEAN_MAX`), ของหล่น (ด่าน 3+), กั้นประตู (`DOOR_HOLD`, ด่าน 4+) กำหนดด้วย `eventsFor` โหมด ∞ เจอครบ
     - รอบหนึ่ง: `RIDE_STATIONS` นั่งกี่สถานีพื้นฐาน, โหมด ∞ (`ENDLESS_RAMP`) เปิดเมื่อผ่านครบ `MAX_LEVEL` ด่าน, `STATION_TIME` วินาทีต่อสถานี, `targetFor` เป้าแต้ม
   - `src/game/lesson.ts` รอบสอนตอนเล่นครั้งแรก: เวลาไม่เดิน รอจนกดถูก
   - `src/game/engine.ts` กติกา, `src/game/queue.ts` ช่วงต่อแถวกั้นคนแซง, `src/utils/card.ts` วาดใบสรุปทรงตั๋ว, `src/scene/` ฉาก 3D, `src/utils/sound.ts` เสียง (ประกาศสถานีใช้เสียงอ่านไทยของเครื่องผู้เล่น ไม่มีก็เงียบ), `src/components/` หน้าจอ (`Corner.tsx` ปุ่มเสียงกับปุ่มเกมอื่น)

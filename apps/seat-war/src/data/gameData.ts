@@ -61,6 +61,7 @@ export const RIDE_GUIDE: [string, string, string][] = [
   ['🛍️', 'ป้าฝากถือถุง', 'รับได้แต้ม แต่เบาะจะโดนแย่งไวขึ้นพักหนึ่ง'],
   ['📱', 'แม่โทรมา', 'รับได้แต้ม แต่พุ่งนั่งไม่ได้ 3 วิ'],
   ['👟', 'เด็กเตะเบาะ', 'ลุกหนีได้แต้ม ทนนั่งโดนหัก'],
+  ['🆕', 'ด่านหลังๆ มีเพิ่ม', 'หลับพิงไหล่ · ของหล่น · กั้นประตู สอนตอนเจอครั้งแรก'],
   ['🚪', 'ถึงปลายทาง', '“ขอทาง” 2 ที แล้วกด “ลงสถานี”'],
 ];
 
@@ -137,15 +138,23 @@ export const POINTS = {
   carry: { score: 200, karma: 8 },
   callYes: { score: 100, karma: 6 }, callNo: { score: -60, karma: -5 },
   kidStay: { score: -40, karma: -8 }, kidUp: { score: 150, karma: 5 },
+  leanOk: { score: 150, karma: 5 }, leanWoke: { score: -80, karma: -8 }, returned: { score: 200, karma: 8 }, doorHeld: { score: -50, karma: 10 },
 } as const;
 
 /** อีเว้นระหว่างทาง โผล่สถานีละอย่างหลังประตูปิด: หัวข้อ + ปุ่มรับ/ปุ่มปฏิเสธ (เบรกใช้ปุ่มเดียว กดค้าง) */
-export type EventKind = 'brake' | 'bag' | 'call' | 'kid';
+export type EventKind = 'brake' | 'bag' | 'call' | 'kid' | 'lean' | 'drop' | 'door';
+/** กดค้างกี่วิ: ดันหัวคนหลับ (สั้นกว่า MIN ไม่ขยับ เกิน MAX เขาตื่น) และกั้นประตู */
+export const LEAN_MIN = 0.35, LEAN_MAX = 1.1, DOOR_HOLD = 0.8;
+/** อีเว้นที่เจอได้ในแต่ละด่าน ของใหม่ค่อยๆ มา (∞ = Infinity เจอครบ) */
+export const eventsFor = (level: number): EventKind[] => ['brake', 'bag', 'call', 'kid', 'lean', ...(level >= 3 ? ['drop' as const] : []), ...(level >= 4 ? ['door' as const] : [])];
 export const EVENTS: Record<EventKind, { icon: string; title: string; /** บอกก่อนว่ากดแล้วได้เสียอะไร */ hint: string; /** คำอธิบายตอนเจอครั้งแรก */ how: string; yes: string; no?: string }> = {
   brake: { icon: '🚨', title: 'รถจะเบรก!', hint: 'ไม่ทัน = หกล้ม', how: 'เสาเลื่อนไปมา แตะให้ทันก่อนรถเบรก', yes: '✊ จับเสา' },
   bag: { icon: '🛍️', title: 'ป้าฝากถือถุง', hint: 'ได้แต้ม แต่พุ่งยากขึ้น', how: 'ป้าขอให้ช่วยถือถุง รับได้แต้ม แต่สักพักเบาะจะโดนแย่งไวขึ้น', yes: 'รับ', no: 'ไม่รับ' },
   call: { icon: '📱', title: 'แม่โทรมา!', hint: 'รับ = พุ่งไม่ได้ 3 วิ', how: 'รับสายได้แต้ม แต่ระหว่างคุยพุ่งนั่งไม่ได้ ตัดสายโดนหักนิดหน่อย', yes: 'รับสาย', no: 'ตัดสาย' },
   kid: { icon: '👟', title: 'เด็กเตะเบาะ!', hint: 'ลุก = ได้แต้ม เสียเบาะ', how: 'ลุกหนีได้แต้มแต่เสียเบาะ ทนนั่งต่อโดนหักนิดหน่อย', yes: 'ลุกหนี', no: 'ทนนั่ง' },
+  lean: { icon: '😴', title: 'คนข้างๆ หลับพิงไหล่', hint: 'ปล่อยตอนแถบอยู่ช่องเขียว', how: 'กดค้างดันเบาๆ แล้วปล่อยตอนแถบอยู่ช่องเขียว นานไปเขาตื่นมาด่า', yes: '🤏 กดค้าง ดันเบาๆ' },
+  drop: { icon: '👛', title: 'กระเป๋าตังค์หล่น', hint: 'แตะเก็บคืนเขา', how: 'แตะกระเป๋าที่ไถลไปมาให้ทัน', yes: '👛 เก็บคืน' },
+  door: { icon: '🚪', title: 'มีคนวิ่งมา! ประตูจะปิด', hint: 'กั้น = ได้ Karma โดนประกาศแซว', how: 'กดค้างกั้นประตูให้เขา ได้ Karma แต่เสียแต้ม หรือจะปล่อยไปก็ได้', yes: '✋ กดค้าง กั้น', no: 'ปล่อยไป' },
 };
 /** EVENT_AT วินาทีที่เท่าไรของสถานี, EVENT_TIME ให้ตัดสินใจกี่วิ, BRAKE_AT รถกระตุกกี่วิหลังเตือน, CARRY_TIME ถือของกี่วิ (เบาะหมดเร็วขึ้นเหลือ CARRY_RATE เท่า), CALL_BUSY คุยสายกี่วิ, EXIT_CROWD ต้องขอทางกี่ทีตอนถึงปลายทาง */
 export const EVENT_AT = 7.2, EVENT_TIME = 3.6, BRAKE_AT = 2.5, CARRY_TIME = 20, CARRY_RATE = 0.75, CALL_BUSY = 3, EXIT_CROWD = 2;
@@ -154,7 +163,7 @@ export const EVENT_AT = 7.2, EVENT_TIME = 3.6, BRAKE_AT = 2.5, CARRY_TIME = 20, 
 export const REASONS: Record<keyof typeof POINTS, string> = {
   tea: 'เช็ดน้ำหก', noTea: 'น้ำเลอะตู้', call: 'แจ้งพนักงาน', noCall: 'ไม่แจ้งเหตุ',
   warn: 'เตือนตัวป่วน', noWarn: 'ปล่อยให้ป่วน', rush: 'รักษาคิวไว้ได้', seat: 'พุ่งนั่ง', fastSeat: 'พุ่งไวใน 0.8 วิ', sitting: 'นั่งต่อทุกวิ', yield: 'ลุกให้', exit: 'ลงถูกสถานี', dodge: 'หลับใส่ถูกคน', calm: 'ยืนชิล',
-  gripped: 'จับราวทัน', fell: 'หกล้ม!', carry: 'ช่วยถือของ', callYes: 'รับสายแม่', callNo: 'ไม่รับสายแม่', kidStay: 'ทนเด็กเตะ', kidUp: 'หลบเด็ก',
+  gripped: 'จับราวทัน', fell: 'หกล้ม!', leanOk: 'ดันหัวเนียนๆ', leanWoke: 'ปลุกเขาตื่น', returned: 'เก็บของคืน', doorHeld: 'กั้นประตู', carry: 'ช่วยถือของ', callYes: 'รับสายแม่', callNo: 'ไม่รับสายแม่', kidStay: 'ทนเด็กเตะ', kidUp: 'หลบเด็ก',
   noYield: 'ไม่ลุกให้', redSeat: 'ไม่ลุกเบาะแดง', caught: 'หลับโป๊ะ', fakeYield: 'ลุกผิดคน', decoySeat: 'เบาะมีของจอง', tired: 'ยืนจนเมื่อย', coldSeat: 'ลุกเร็วไป',
 };
 
@@ -162,6 +171,7 @@ export const REASONS: Record<keyof typeof POINTS, string> = {
 export const LINES = {
   gripped: ['ขาแน่น! 💪', 'มือเหนียวจริง'],
   fell: ['ขอโทษครับๆ 🙇', 'เหยียบเท้าป้า!'],
+  leanOk: ['เนียนมาก 🤫', 'ไม่ตื่นด้วย'], leanWoke: ['ผลักทำไม! 😠', 'กำลังฝันดีเลย'], returned: ['ขอบคุณมากนะหนู 🥹', 'คนดีที่โลกลืม'], doorHeld: ['กรุณาอย่ากั้นประตูค่ะ 📢', 'ทันพอดี ขอบคุณครับ!'],
   carry: ['ขอบใจนะหลาน 🙏', 'หนักหน่อยนะ'],
   callYes: ['ครับแม่ ใกล้ถึงแล้ว', 'กินแล้วแม่ 🍚'],
   callNo: ['แม่งอนแน่ 🥲', 'กลับบ้านโดนแน่'],

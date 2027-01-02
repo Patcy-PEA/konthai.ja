@@ -363,3 +363,14 @@ footer:has(.deck) > button[aria-label^="พักเกม"] { font-size: max(1e
 @media (max-height: 640px) and (orientation: portrait) { .how > p { display: none; } .how .how-more { min-height: 44px; } .modes { padding-top: 4px; } }
 @media (max-height: 520px) { .how > ol, .how > p { display: none; } }
 .modes button:disabled { background: #e6e1ea; color: #6b6275; cursor: default; }
+/* แถบกดค้าง: ช่องเขียว = แรงกำลังดี */
+.hold-bar { position: relative; display: block; width: 100%; height: 16px; overflow: hidden; border: 2px solid var(--color-ink); border-radius: 10px; background: #fff; }
+.hold-bar u { position: absolute; top: 0; bottom: 0; background: #9be08a; }
+.hold-bar i { position: absolute; inset: 0; transform-origin: left; background: var(--color-ink); opacity: 0.55; }
+.hold-bar[data-kind="door"] i { background: #2f8a1d; opacity: 1; }
+.event-ask .call button:only-child { grid-column: 1 / -1; min-height: 60px; }
+/* กระเป๋าหล่น: ไถลไปมาเหนือแผงปุ่ม */
+.drop { position: absolute; z-index: 6; top: 52%; left: 4%; display: grid; justify-items: center; width: 128px; min-height: 76px; touch-action: none; user-select: none; cursor: pointer; animation: drop-slide 1.4s ease-in-out infinite alternate; }
+.drop i { font-size: 2.8rem; font-style: normal; line-height: 1.1; }
+.drop span { padding: 2px 8px; border: 3px solid var(--color-ink); border-radius: 999px; background: var(--color-gold); font-size: 0.8rem; font-weight: 800; white-space: nowrap; }
+@keyframes drop-slide { to { left: calc(96% - 128px); } }

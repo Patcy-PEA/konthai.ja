@@ -97,7 +97,7 @@ export const STATIONS: Station[] = [
   { name: 'หลักสองใจ', code: 'H6', crowd: ['nurse', 'engineer', 'farang'], joke: 'อย่าพังตอนท้าย!', seatTime: 2.5, seatGap: 0.9, decoySeat: 0.4, visitGap: 1.4, fakeVisit: 0.4, react: 2.5, caught: 0.8, glance: 0.2 },
   { name: 'บางซื่อบื้อ', code: 'H7', crowd: ['nurse', 'engineer', 'farang'], joke: 'ใกล้แล้ว สู้ๆ ✊', seatTime: 2.4, seatGap: 0.9, decoySeat: 0.4, visitGap: 1.4, fakeVisit: 0.4, react: 2.5, caught: 0.8, glance: 0.2 },
   { name: 'ลาดพร้าวจนใจ', code: 'H8', crowd: ['engineer', 'genz', 'farang'], joke: 'อีกนิดเดียว อย่าเพิ่งหลับ', seatTime: 2.35, seatGap: 0.9, decoySeat: 0.4, visitGap: 1.4, fakeVisit: 0.4, react: 2.45, caught: 0.8, glance: 0.2 },
-  { name: 'พร้อมพงษ์ไม่พร้อม', code: 'H9', crowd: ['genz', 'nurse', 'chef'], joke: 'ขาเริ่มสั่นแล้วนะ', seatTime: 2.32, seatGap: 0.9, decoySeat: 0.4, visitGap: 1.4, fakeVisit: 0.4, react: 2.42, caught: 0.8, glance: 0.2 },
+  { name: 'พร้อมงง', code: 'H9', crowd: ['genz', 'nurse', 'chef'], joke: 'ขาเริ่มสั่นแล้วนะ', seatTime: 2.32, seatGap: 0.9, decoySeat: 0.4, visitGap: 1.4, fakeVisit: 0.4, react: 2.42, caught: 0.8, glance: 0.2 },
   { name: 'สุดสายปลายฝัน', code: 'H10', crowd: ['chef', 'genz', 'nurse'], joke: 'สุดสายแล้ว! 🎉', seatTime: 2.3, seatGap: 0.9, decoySeat: 0.4, visitGap: 1.4, fakeVisit: 0.4, react: 2.4, caught: 0.8, glance: 0.2 },
 ];
 

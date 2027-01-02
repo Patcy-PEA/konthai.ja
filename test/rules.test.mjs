@@ -220,3 +220,9 @@ test('คืน 4-7: ป้ามหาภัยสลับกับมนุ�
     assert.ok(run(g, 3.2).some(e => e.type === 'calm'));
   }
 });
+
+test('ตบมือด้วยอีกนิ้วได้ขณะกดค้างของอยู่ และยังกดค้างต่อ', () => {
+  const g = fresh(); g.press(0); assert.equal(g.holding, true);
+  Object.assign(g.slots[4], { state: 'tug' }); g.press(4);
+  assert.equal(g.stats.slaps, 1); assert.equal(g.slots[4].state, 'ready'); assert.equal(g.holding, true);
+});

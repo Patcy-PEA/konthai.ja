@@ -12,7 +12,7 @@ const PAL = { first: 20, every: 35, walk: 2.8, times: 2 };
 const DUO = { first: 16, every: 24, walk: 2.8, times: 2, alt: true, hits: 3 }, SURGE = { type: 'rush', every: 20, time: 3 };
 const MIX = [0.25, 0.4, 0.23, 0.12];
 export const NIGHTS = [
-  { n: 1, name: 'กะแรก', time: 60, goal: 11, darks: 2, darkEvery: 22, scoreGoal: 71000, bonus: 6, hearts: 3, weights: [1, 0, 0, 0], soft: true, heatMax: 0,
+  { n: 1, name: 'กะแรก', time: 60, goal: 11, darks: 2, darkEvery: 22, scoreGoal: 65000, bonus: 6, hearts: 3, weights: [1, 0, 0, 0], soft: true, heatMax: 0,
     icon: '🏷️', tip: 'กดค้าง → รอเขียว → ลากไปปล่อยอีกชิ้น' },
   { n: 2, name: 'ป้ายลดแรง', time: 60, goal: 12, scoreGoal: 74000, bonus: 6, hearts: 3, weights: MIX,
     icon: '💸', tip: 'ลดเยอะ = คะแนนคูณเยอะ หลอกหลายคนยิ่งพุ่ง' },
@@ -142,8 +142,9 @@ export function createGame({ night = NIGHT, rng = Math.random } = {}) {
   };
 
   g.press = slot => {
-    if (g.over || g.lock > 0 || g.holding) return;
-    if (slot !== null && g.slots[slot].state === 'tug') return slap(slot);
+    if (g.over || g.lock > 0) return;
+    if (slot !== null && g.slots[slot].state === 'tug') return slap(slot); // ตบได้แม้อีกนิ้วกำลังกดค้างอยู่
+    if (g.holding) return;
     if (g.promo > 0) return; // ช่วงโปรตบมืออย่างเดียว
     g.started = true; g.holding = true; g.hover = slot; g.danger = 0; g.peak = 0; newZone(); g.held = 0; g.plan = canBait(slot) ? plan(slot) : null;
     emit('press', { slot });

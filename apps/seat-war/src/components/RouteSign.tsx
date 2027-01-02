@@ -9,11 +9,12 @@ export function RouteSign({ station, into, asleep, dest, doors, brake, ride }: {
     <div className="overflow-hidden rounded-xl border-4 border-ink bg-[#f3fbf6] [@media(max-height:520px)]:w-[46%]">
       <ol className="flex px-1 pt-1.5" aria-hidden="true">
         {STATIONS.map((s, i) => {
-          const at = i === station, past = i < station;
+          // วงแดงที่จุดต้องลง (∞ และด่านแรก) ∞ รถวน จุดที่อยู่หลังเราจึงยังไม่นับว่าผ่าน
+          const goal = i === (ride?.to ?? dest), at = i === station, past = i < station && !goal;
           return (
             <li key={s.name} className="relative flex flex-1 flex-col items-center">
               {i < STATIONS.length - 1 && <span className={`absolute top-[9px] left-1/2 h-3 w-full ${past ? 'bg-[#5fb848]' : 'bg-[#c9ced8]'}`} style={{ backgroundImage: 'repeating-linear-gradient(115deg,#ffffff80 0 4px,#0000 4px 10px)' }} />}
-              <b className={`z-10 grid size-[30px] place-content-center rounded-full border-3 text-[13px] max-[400px]:size-[28px] max-[400px]:text-[12px] leading-none font-extrabold ${at ? 'scale-110 border-ink bg-[#ff9a1f] text-ink' : past ? 'border-[#5fb848] bg-[#3f9a2b] text-white' : 'border-[#c9ced8] bg-white text-[#5d6675]'}`}>{s.code}</b>
+              <b data-goal={goal || undefined} className={`z-10 grid size-[30px] place-content-center rounded-full border-3 text-[13px] max-[400px]:size-[28px] max-[400px]:text-[12px] leading-none font-extrabold ${at ? 'scale-110 border-ink bg-[#ff9a1f] text-ink' : past ? 'border-[#5fb848] bg-[#3f9a2b] text-white' : 'border-[#c9ced8] bg-white text-[#5d6675]'}`}>{s.code}</b>
               <span className={`hidden h-5 text-sm leading-tight whitespace-nowrap sm:block [@media(max-height:520px)]:hidden ${at ? 'font-extrabold text-[#b85600]' : ''}`}>{past ? s.name : at ? s.name : ''}</span>
             </li>
           );

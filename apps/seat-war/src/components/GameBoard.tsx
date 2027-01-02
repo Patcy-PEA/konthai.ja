@@ -3,6 +3,7 @@ import { type EventKind, BRAKE_AT, EVENT_TIME, eventsFor, GRUMBLES, GRUMBLE_EVER
 import { createGame, scolded, titleFor, type Game, type GameEvent, type PointKey } from '../game/engine.ts';
 import type { Face, TrainScene } from '../scene/train.ts';
 import { crewFor, cutter } from '../scene/platform.ts';
+import { NewTicket } from './NewTicket.tsx';
 import { PeekTicket } from './PeekTicket.tsx';
 import { RideGuide } from './RideGuide.tsx';
 import { Coach } from './Coach.tsx';
@@ -46,8 +47,8 @@ export function GameBoard({ scene, high, level, story, onEnd, onRestart, onQuit,
   useEffect(() => { learned.current = onLessonDone; });
   const [dealt] = useState(() => deal()), [told] = useState(() => ({ ...story, clock: clockAt(story.clock, dealt.late) }));
   const firstStop = STATIONS[((game.dest % STATIONS.length) + STATIONS.length) % STATIONS.length];
-  const [fresh, setFresh] = useState('');
-  useEffect(() => { if (!fresh) return; const t = setTimeout(() => setFresh(''), 2800); return () => clearTimeout(t); }, [fresh]);
+  const [fresh, setFresh] = useState<{ to: number; left: number } | null>(null);
+  useEffect(() => { if (!fresh) return; const t = setTimeout(() => setFresh(null), 2800); return () => clearTimeout(t); }, [fresh]);
   const goal = endless ? high : targetFor(game.dest) + dealt.bonus, drink = drinkFor(level);
   const [hud, setHud] = useState(() => hudOf(game));
   const [quip, setQuip] = useState({ id: 0, text: '', bad: false });
@@ -104,7 +105,7 @@ export function GameBoard({ scene, high, level, story, onEnd, onRestart, onQuit,
         if (e.key === 'redSeat') { scene.cursed = 2.4; curse(); }
         if (bad) { sfx.bong(); shake(); face('awkward', 1.3); } else if (e.key === 'exit') sfx.ting(4); else if (e.key === 'yield') { sfx.ting(e.combo); face('touched', 1.3); } else sfx.pok();
         if (e.key === 'fastSeat') scene.lostShoe = true; else if (e.key === 'yield' || e.key === 'fakeYield') scene.lostShoe = false;
-      } else if (e.type === 'ticket') { setFresh(STATIONS[game.dest % STATIONS.length].name); sfx.chime(); }
+      } else if (e.type === 'ticket') { setFresh({ to: game.dest % STATIONS.length, left: game.dest - game.stops }); sfx.chime(); }
       else if (e.type === 'end' && e.kicked) sfx.bong();
     };
 
@@ -260,7 +261,7 @@ export function GameBoard({ scene, high, level, story, onEnd, onRestart, onQuit,
       {hud.event && hud.event !== 'brake' && hud.event !== 'drop' && !paused && !ending && <EventDialog key={hud.event} kind={hud.event} left={hud.eventLeft} total={EVENT_TIME} teach={hud.teach} choose={y => game.choose(y)} held={hud.held} hold={on => game.hold(on)} />}
       {hud.helping && game.help && <HelpGame drink={drink} kind={game.help.kind} limit={game.help.limit} onDone={ok => game.helped(ok)} />}
       {peek === 'open' && <PeekTicket endless={endless} level={level} story={told} car={dealt.car} from={STATIONS[0].name} dest={STATIONS[game.dest]?.name ?? ''} arrive={clockAt(told.clock, game.dest * STATION_TIME / 5)} target={target} onClose={closeTicket} />}
-      {fresh && !paused && !ending && <p className="new-ticket" role="status">🎫 ตั๋วใบใหม่<b>ลง {fresh}</b></p>}
+      {fresh && !paused && !ending && <NewTicket to={fresh.to} left={fresh.left} />}
       {paused && <PauseDialog onFinish={endless ? () => { resume(); game.stop(); } : undefined} facts={[`${clockAt(told.clock, hud.time)} น.`, `${hud.score.toLocaleString()} แต้ม`]} onResume={resume} onRestart={onRestart} onQuit={onQuit} />}
       {guide && phase === 'ticket' && <RideGuide onClose={() => { localStorage.setItem('seatwar:guide', '1'); setGuide(false); }} />}
       {lesson && !started && <div className={`coach-top at-${phase}`}><Coach at={phase === 'ticket' ? 'ticket' : 'queue'} onSkip={onLessonDone} /></div>}

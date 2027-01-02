@@ -6,25 +6,27 @@
 const LATE = [0.3, 0.42, 0.28, 0];
 // darks = ไฟดับกี่รอบต่อคืน (ไม่ใส่ = ไม่ดับ), promo = ช่วงเจ้าของร้านแปะเองทั้งแผง
 // คืนละ 1 อย่างใหม่ ของเก่าสะสมไป คืน 8 รวมของที่เคยเจอ ไม่เพิ่มกฎใหม่
-// ปิดไว้ก่อน (โค้ดยังอยู่): มนุษย์ลุง ผู้จัดการ ป้าบุก ของกรอบทอง/รปภ. และชี้หมา (หมาเหลือเป็นตัวประดับ)
+// ปิดไว้ก่อน (โค้ดยังอยู่): ผู้จัดการ ของกรอบทอง/รปภ. และชี้หมา (หมาเหลือเป็นตัวประดับ)
 const PAL = { first: 20, every: 35, walk: 2.8, times: 2 };
+// คืน 4-7: ป้ามหาภัยสลับกับมนุษย์ลุง (ลุงลากไม่ออก ต้องตีให้ครบ hits) และมีป้าบุกเป็นรอบๆ
+const DUO = { first: 16, every: 24, walk: 2.8, times: 2, alt: true, hits: 3 }, SURGE = { type: 'rush', every: 20, time: 3 };
 const MIX = [0.25, 0.4, 0.23, 0.12];
 export const NIGHTS = [
-  { n: 1, name: 'กะแรก', time: 55, goal: 12, darks: 2, darkEvery: 22, scoreGoal: 80000, bonus: 6, hearts: 3, weights: [1, 0, 0, 0], soft: true, heatMax: 0,
+  { n: 1, name: 'กะแรก', time: 55, goal: 11, darks: 2, darkEvery: 22, scoreGoal: 71000, bonus: 6, hearts: 3, weights: [1, 0, 0, 0], soft: true, heatMax: 0,
     icon: '🏷️', tip: 'กดค้าง → รอเขียว → ลากไปปล่อยอีกชิ้น' },
-  { n: 2, name: 'ป้ายลดแรง', time: 55, goal: 13, scoreGoal: 82000, bonus: 6, hearts: 3, weights: MIX,
+  { n: 2, name: 'ป้ายลดแรง', time: 55, goal: 12, scoreGoal: 73000, bonus: 6, hearts: 3, weights: MIX,
     icon: '💸', tip: 'ลดเยอะ = คะแนนคูณเยอะ หลอกหลายคนยิ่งพุ่ง' },
-  { n: 3, name: 'แมวมา!', time: 60, goal: 14, scoreGoal: 84000, bonus: 6, hearts: 3, weights: MIX, cats: 1,
+  { n: 3, name: 'แมวมา!', time: 60, goal: 13, scoreGoal: 75000, bonus: 6, hearts: 3, weights: MIX, cats: 1,
     icon: '🐈', tip: 'ห้ามแปะแมว! โดนข่วน หัก 500' },
-  { n: 4, name: 'ป้ามหาภัย', rage: 1.03, time: 65, goal: 16, scoreGoal: 86000, bonus: 6, hearts: 3, weights: MIX, cats: 1, bully: PAL,
+  { n: 4, name: 'ป้ามหาภัย', rage: 1.03, time: 65, goal: 15, scoreGoal: 77000, bonus: 6, hearts: 3, weights: MIX, cats: 1, bully: DUO, alert: SURGE,
     icon: '👟', tip: 'เห็นจุดเหลืองบนตัวป้า → กดค้างแล้วลากเหวี่ยงออก' },
-  { n: 5, name: 'กระดิ่งช่วยชีวิต', rage: 1.06, time: 70, goal: 17, scoreGoal: 88000, bonus: 6, hearts: 3, weights: MIX, cats: 1, bully: PAL, bell: true,
+  { n: 5, name: 'กระดิ่งช่วยชีวิต', rage: 1.06, time: 70, goal: 16, scoreGoal: 79000, bonus: 6, hearts: 3, weights: MIX, cats: 1, bully: DUO, alert: SURGE, bell: true,
     icon: '🔔', tip: 'กระดิ่งสว่าง → กด! ทุกคนหันหลัง แปะรัวๆ' },
-  { n: 6, name: 'คนจำเป็น', rage: 1.09, time: 75, goal: 19, scoreGoal: 90000, bonus: 6, hearts: 3, weights: LATE, cats: 1, bully: PAL, bell: true, needy: true,
+  { n: 6, name: 'คนจำเป็น', rage: 1.09, time: 75, goal: 18, scoreGoal: 81000, bonus: 6, hearts: 3, weights: LATE, cats: 1, bully: DUO, alert: SURGE, bell: true, needy: true,
     icon: '💗', tip: 'ล่อป้าไปทางอื่น → แปะในกรอบชมพูให้เขา' },
-  { n: 7, name: 'PROMOTION!', rage: 1.12, time: 85, goal: 23, scoreGoal: 92000, bonus: 6, hearts: 3, weights: LATE, cats: 1, bully: PAL, bell: true, needy: true, promo: { first: 24, every: 36, times: 2 },
+  { n: 7, name: 'PROMOTION!', rage: 1.12, time: 85, goal: 22, scoreGoal: 83000, bonus: 6, hearts: 3, weights: LATE, cats: 1, bully: DUO, alert: SURGE, bell: true, needy: true, promo: { first: 24, every: 36, times: 2 },
     icon: '📣', tip: 'ป้ายขึ้นทั้งแผง → ตบมือป้ารัวๆ' },
-  { n: 8, name: 'มหาโปรวันสิ้นโลก', time: 110, goal: 26, scoreGoal: 93000, bonus: 6, hearts: 3, weights: LATE, cats: 2, bully: PAL, bell: true, needy: true, fakes: true, promo: { first: 22, every: 32, times: 3 }, rage: 1.3,
+  { n: 8, name: 'มหาโปรวันสิ้นโลก', time: 110, goal: 25, scoreGoal: 85000, bonus: 6, hearts: 3, weights: LATE, cats: 2, bully: PAL, bell: true, needy: true, fakes: true, promo: { first: 22, every: 32, times: 3 }, rage: 1.3,
     icon: '🔥', tip: 'มาครบแก๊ง! หัวมีโรลม้วนผม = ตัวปลอม อย่าแปะให้' },
   { n: 9, name: 'กะไม่รู้จบ', time: 50, goal: Infinity, scoreGoal: Infinity, bonus: 0, hearts: 3, endless: true, gain: 1.5, survive: 90, heatMax: 2, weights: LATE, cats: 1, bell: true, needy: true, promo: { first: 30, every: 38, times: Infinity },
     icon: '♾️', tip: 'แปะติดได้เวลาเพิ่ม อยู่ให้นานที่สุด' },
@@ -232,7 +234,7 @@ export function createGame({ night = NIGHT, rng = Math.random } = {}) {
   };
   // มนุษย์ลุง: ดึงไม่ได้ผล ต้องตีให้ครบ
   g.whack = () => {
-    if (g.over || !g.bully || !night.bully.hits) return false;
+    if (g.over || !g.bully?.hp) return false;
     if (--g.bully.hp > 0) { emit('whack', { left: g.bully.hp }); return true; }
     return g.pull('whack');
   };
@@ -316,7 +318,7 @@ export function createGame({ night = NIGHT, rng = Math.random } = {}) {
         emit('saved', { slot: s.i, helped });
         if (PRICEY.includes(s.food)) {
           // ชิ้นแรกในคืนที่มีป้ามหาภัย ได้ รปภ. (ครั้งเดียว) นอกนั้นได้โบนัสแต้ม
-          if (!g.guardUsed && !night.bully?.hits && (g.bully || g.bullyCount < night.bully?.times)) { g.guard = g.guardUsed = true; emit('guard'); }
+          if (!g.guardUsed && (!night.bully?.hits || night.bully.alt) && (g.bully || g.bullyCount < night.bully?.times)) { g.guard = g.guardUsed = true; emit('guard'); }
           else { g.score += PRICEY_STOCK.bonus; emit('pricey', { slot: s.i }); }
         }
         checkWin();
@@ -400,7 +402,7 @@ export function createGame({ night = NIGHT, rng = Math.random } = {}) {
     }
     if (g.bullyCount >= night.bully?.times || (g.bullyIn -= dt) > 0) return;
     const spots = g.slots.filter(s => s.state === 'ready' && !g.catOn(s.i) && s.i !== g.hover);
-    if (spots.length) { g.bullyCount++; g.bully = { slot: pick(spots).i, t: night.bully.walk, max: night.bully.walk, hp: night.bully.hits }; emit('bully', { slot: g.bully.slot }); }
+    if (spots.length) { g.bullyCount++; const who = night.bully.who === 'lung' || (night.bully.alt && g.bullyCount % 2 === 0) ? 'lung' : 'auntie'; g.bully = { slot: pick(spots).i, t: night.bully.walk, max: night.bully.walk, who, hp: who === 'lung' ? night.bully.hits : undefined }; emit('bully', { slot: g.bully.slot }); }
   }
 
   function tickDog(dt) {
@@ -428,7 +430,7 @@ export function createGame({ night = NIGHT, rng = Math.random } = {}) {
     if (g.holding) tickHold(dt);
     if (g.over) return;
     tickPeople(dt); tickSlots(dt); tickPromo(dt);
-    if (!g.promo) { tickCats(dt); if (night.needy) tickNeedy(dt); tickBully(dt); if (night.darks) tickDark(dt); } // ช่วงโปรพักเหตุการณ์อื่นไว้ก่อน
+    if (!g.promo) { tickCats(dt); if (night.needy) tickNeedy(dt); tickBully(dt); if (night.alert) tickAlert(dt); if (night.darks) tickDark(dt); } // ช่วงโปรพักเหตุการณ์อื่นไว้ก่อน
     if (night.endless) { if (!g.passed && g.elapsed >= night.survive) g.passed = true; } else checkWin(); // คะแนนขึ้นได้หลายทาง เช็กทุกเฟรม
     if (g.timeLeft <= 0 && !g.over) { g.timeLeft = 0; finish(g.passed); }
   };

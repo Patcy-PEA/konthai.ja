@@ -122,7 +122,7 @@ test('เตือนตอนนั่งอยู่ต้องลุกไ�
 
 test('ด่านหลังๆ มีคนเดินมาบังเบาะ ต้องขอทางก่อนถึงจะพุ่งได้', () => {
   const g = createGame(() => 0.1); g.time = 24 + 9; g.tick(0); g.drain(); until(g, () => g.offer);
-  assert.equal(g.offer.blocked, true); assert.ok(g.offer.ttl <= 3);
+  assert.equal(g.offer.blocked, true); assert.ok(g.offer.ttl <= 2.3);
   g.dash(); assert.equal(g.seat, null); assert.equal(g.offer.blocked, false); assert.ok(g.drain().some(e => e.type === 'note' && e.key === 'excused'));
   run(g, 0.5); g.offer.decoy = null; g.dash(); assert.notEqual(g.seat, null);
 });
@@ -134,7 +134,7 @@ test('เวลามินิเกมช่วยเหลือ เริ่�
   assert.deepEqual(limits, [3.5, 3]);
 });
 
-test('เวลาพุ่งนั่งไม่เกิน 3 วิทุกสถานี', () => { assert.ok(STATIONS.every(s => s.seatTime <= 3)); });
+test('เวลาพุ่งนั่งไม่เกิน 2.3 วิทุกสถานี', () => { assert.ok(STATIONS.every(s => s.seatTime <= 2.3)); });
 
 // อีเว้นระหว่างทาง: เปิดด้วยตัวเลือกที่สี่ของ createGame
 const ride = (kind, seated) => { const g = createGame(seeded(4), 7, 1, true); g.time = 24 + 8; g.tick(0); if (seated) { g.rush(1); g.seat = 1; g.seats[1] = { by: 'me' }; } g.event = { kind, t: 0, done: false }; g.drain(); return g; };

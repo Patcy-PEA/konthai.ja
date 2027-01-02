@@ -92,16 +92,16 @@ export interface Station {
 }
 
 export const STATIONS: Station[] = [
-  { name: 'หมอชิดเกินไป', code: 'H1', crowd: ['engineer', 'nurse', 'chef'], joke: 'พุ่งเลย! 🏃', seatTime: 3, seatGap: 1.3, decoySeat: 0, visitGap: 3.4, fakeVisit: 0.5, react: 3.5, caught: 0.3, glance: 0.04 },
-  { name: 'สะพานควายล้ม', code: 'H2', crowd: ['farang', 'chef', 'engineer'], joke: 'ระวังเบาะมีของจอง', seatTime: 3, seatGap: 1.3, decoySeat: 0.5, visitGap: 3.2, fakeVisit: 0.5, react: 3.5, caught: 0.35, glance: 0.05 },
-  { name: 'สยามสแควรอ', code: 'H3', crowd: ['genz', 'farang', 'nurse'], joke: 'นั่งต่อหรือลุกให้?', seatTime: 2.8, seatGap: 1.2, decoySeat: 0.25, visitGap: 2.2, fakeVisit: 0.15, react: 3.4, caught: 0.45, glance: 0.07 },
-  { name: 'อโศกเศร้า', code: 'H4', crowd: ['chef', 'nurse', 'genz'], joke: 'หลอกให้ลุกเก่งมาก', seatTime: 2.7, seatGap: 1.1, decoySeat: 0.3, visitGap: 2, fakeVisit: 0.45, react: 3.1, caught: 0.55, glance: 0.1 },
-  { name: 'ท่าพระเจ้าช่วย', code: 'H5', crowd: ['farang', 'genz', 'engineer'], joke: 'คิ้วกระตุกนะเรา 👀', seatTime: 2.6, seatGap: 1.1, decoySeat: 0.3, visitGap: 1.8, fakeVisit: 0.35, react: 2.8, caught: 0.95, glance: 0.3 },
-  { name: 'หลักสองใจ', code: 'H6', crowd: ['nurse', 'engineer', 'farang'], joke: 'อย่าพังตอนท้าย!', seatTime: 2.5, seatGap: 0.9, decoySeat: 0.4, visitGap: 1.4, fakeVisit: 0.4, react: 2.5, caught: 0.8, glance: 0.2 },
-  { name: 'บางซื่อบื้อ', code: 'H7', crowd: ['nurse', 'engineer', 'farang'], joke: 'ใกล้แล้ว สู้ๆ ✊', seatTime: 2.4, seatGap: 0.9, decoySeat: 0.4, visitGap: 1.4, fakeVisit: 0.4, react: 2.5, caught: 0.8, glance: 0.2 },
-  { name: 'ลาดพร้าวจนใจ', code: 'H8', crowd: ['engineer', 'genz', 'farang'], joke: 'อีกนิดเดียว อย่าเพิ่งหลับ', seatTime: 2.35, seatGap: 0.9, decoySeat: 0.4, visitGap: 1.4, fakeVisit: 0.4, react: 2.45, caught: 0.8, glance: 0.2 },
-  { name: 'พร้อมงง', code: 'H9', crowd: ['genz', 'nurse', 'chef'], joke: 'ขาเริ่มสั่นแล้วนะ', seatTime: 2.32, seatGap: 0.9, decoySeat: 0.4, visitGap: 1.4, fakeVisit: 0.4, react: 2.42, caught: 0.8, glance: 0.2 },
-  { name: 'สุดสายปลายฝัน', code: 'H10', crowd: ['chef', 'genz', 'nurse'], joke: 'สุดสายแล้ว! 🎉', seatTime: 2.3, seatGap: 0.9, decoySeat: 0.4, visitGap: 1.4, fakeVisit: 0.4, react: 2.4, caught: 0.8, glance: 0.2 },
+  { name: 'หมอชิดเกินไป', code: 'H1', crowd: ['engineer', 'nurse', 'chef'], joke: 'พุ่งเลย! 🏃', seatTime: 2.3, seatGap: 1.3, decoySeat: 0, visitGap: 3.4, fakeVisit: 0.5, react: 3.5, caught: 0.3, glance: 0.04 },
+  { name: 'สะพานควายล้ม', code: 'H2', crowd: ['farang', 'chef', 'engineer'], joke: 'ระวังเบาะมีของจอง', seatTime: 2.3, seatGap: 1.3, decoySeat: 0.5, visitGap: 3.2, fakeVisit: 0.5, react: 3.5, caught: 0.35, glance: 0.05 },
+  { name: 'สยามสแควรอ', code: 'H3', crowd: ['genz', 'farang', 'nurse'], joke: 'นั่งต่อหรือลุกให้?', seatTime: 2.1, seatGap: 1.2, decoySeat: 0.25, visitGap: 2.2, fakeVisit: 0.15, react: 3.4, caught: 0.45, glance: 0.07 },
+  { name: 'อโศกเศร้า', code: 'H4', crowd: ['chef', 'nurse', 'genz'], joke: 'หลอกให้ลุกเก่งมาก', seatTime: 2, seatGap: 1.1, decoySeat: 0.3, visitGap: 2, fakeVisit: 0.45, react: 3.1, caught: 0.55, glance: 0.1 },
+  { name: 'ท่าพระเจ้าช่วย', code: 'H5', crowd: ['farang', 'genz', 'engineer'], joke: 'คิ้วกระตุกนะเรา 👀', seatTime: 1.9, seatGap: 1.1, decoySeat: 0.3, visitGap: 1.8, fakeVisit: 0.35, react: 2.8, caught: 0.95, glance: 0.3 },
+  { name: 'หลักสองใจ', code: 'H6', crowd: ['nurse', 'engineer', 'farang'], joke: 'อย่าพังตอนท้าย!', seatTime: 1.8, seatGap: 0.9, decoySeat: 0.4, visitGap: 1.4, fakeVisit: 0.4, react: 2.5, caught: 0.8, glance: 0.2 },
+  { name: 'บางซื่อบื้อ', code: 'H7', crowd: ['nurse', 'engineer', 'farang'], joke: 'ใกล้แล้ว สู้ๆ ✊', seatTime: 1.7, seatGap: 0.9, decoySeat: 0.4, visitGap: 1.4, fakeVisit: 0.4, react: 2.5, caught: 0.8, glance: 0.2 },
+  { name: 'ลาดพร้าวจนใจ', code: 'H8', crowd: ['engineer', 'genz', 'farang'], joke: 'อีกนิดเดียว อย่าเพิ่งหลับ', seatTime: 1.65, seatGap: 0.9, decoySeat: 0.4, visitGap: 1.4, fakeVisit: 0.4, react: 2.45, caught: 0.8, glance: 0.2 },
+  { name: 'พร้อมงง', code: 'H9', crowd: ['genz', 'nurse', 'chef'], joke: 'ขาเริ่มสั่นแล้วนะ', seatTime: 1.62, seatGap: 0.9, decoySeat: 0.4, visitGap: 1.4, fakeVisit: 0.4, react: 2.42, caught: 0.8, glance: 0.2 },
+  { name: 'สุดสายปลายฝัน', code: 'H10', crowd: ['chef', 'genz', 'nurse'], joke: 'สุดสายแล้ว! 🎉', seatTime: 1.6, seatGap: 0.9, decoySeat: 0.4, visitGap: 1.4, fakeVisit: 0.4, react: 2.4, caught: 0.8, glance: 0.2 },
 ];
 
 export const FAST_DASH = 0.8;   // พุ่งไวกว่านี้ได้โบนัส
@@ -374,7 +374,7 @@ export const HELP_FROM = 3, HELP_TIME = 6, MINI_TIME = 3.5, MINI_STEP = 0.5; // 
 /** คนเดินมาบังเบาะ (ตั้งแต่สถานีที่สอง): โอกาสเกิด และเวลาที่แถมให้เพราะต้องขอทางก่อน */
 export const BLOCK_CHANCE = 0.4, BLOCK_BONUS = 0.8;
 /** เวลาพุ่งนั่งไม่เกินกี่วิ แม้รวมเวลาแถมแล้ว */
-export const SEAT_MAX = 3;
+export const SEAT_MAX = 2.3;
 export type HelpKind = 'tea' | 'broken' | 'fight';
 /** act = คำบนปุ่ม, who = [ตุ๊กตา, คำพูด] คนแรกพูดก่อน คนสองเถียงกลับ */
 /** น้ำที่สาวออฟฟิศทำหก ด่าน 2 เป็นต้นไปเปลี่ยนเมนูด่านละอย่าง (ด่าน 1 ลงก่อนเจอเหตุ) */

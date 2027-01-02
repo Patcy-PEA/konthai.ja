@@ -14,7 +14,7 @@ export interface Rival extends Body { id: RivalId; /** ครึ่งควา�
 /** แฟนคลับเป็นลม: down ล้มแล้วขวางทาง, helped เปลมารับ */
 export interface Faint { x: number; z: number; side: -1 | 1; down: boolean; helped: boolean }
 export type Fault = '' | 'out' | 'hidden' | 'partial' | 'dark';
-export interface Shot { round: number; mode: Mode; base: 0 | 1 | 2 | 3; bonus: boolean; penalty: boolean; total: number; posed: boolean; cover: number; by: RivalId | 'guard' | null; fault: Fault; /** ทำท่าตรงตามที่เมนขอ */ called?: boolean }
+export interface Shot { round: number; mode: Mode; base: 0 | 1 | 2 | 3; bonus: boolean; penalty: boolean; total: number; posed: boolean; cover: number; by: RivalId | 'guard' | null; fault: Fault }
 export type Hazard = { kind: 'sign'; side: -1 | 1; on: boolean } | { kind: 'guard'; dir: -1 | 1; x: number; z: number; on: boolean };
 export type GameEvent = { type: 'round'; mode: Mode } | { type: 'push'; hit: RivalId[] } | { type: 'pose' } | { type: 'special'; n: number; hit: RivalId[] } | { type: 'bump'; by: 'guard' | 'staff' } | { type: 'move' } | { type: 'dash' } | { type: 'hazard'; kind: Hazard['kind'] } | { type: 'beep'; n: number } | { type: 'unlock' } | { type: 'thank' } | { type: 'faint' } | { type: 'help'; got: 'heart' | 'point' } | { type: 'friends' } | { type: 'shutter'; shot: Shot } | { type: 'tough' } | { type: 'lesson'; step: LessonStep } | { type: 'end' };
 
@@ -23,7 +23,7 @@ export interface Game {
   readonly me: Body & { pose: number; posing: number; cool: number; dx: number; /** ไม้ตายที่เหลือ */ ult: number; /** กำลังโพสไม้ตาย */ big: boolean; /** ใช้ไม้ตายไปกี่ครั้ง */ used: number; /** ป้าที่ผลักกระเด็นสะสม */ shooed: number }; readonly rivals: Rival[]; readonly shots: Shot[];
   round: number; phase: 'count' | 'snap' | 'done'; left: number; /** จุดกลางเฟรมตอนนี้ และที่กำลังจะย้ายไป */ c: number; to: number; beam: number; hazard: Hazard | null; swapped: boolean;
   mode(): Mode; stars(): number[]; score(): number; /** แต้มขอบคุณ staff */ bonus: number; thanked: boolean; canThank(): boolean; thank(): void; faint: Faint | null; canHelp(): boolean; help(): void; /** เรียกเพื่อนได้อีกกี่ครั้ง และกำลังมาอยู่ไหม */ pals: number; palsOn: boolean; friends(): void; /** พลาดได้อีกกี่รูป */ hearts: number;
-  /** ท่าที่ปุ่มโพสวนในรอบนี้ ท่าที่เมนขอ ท่าที่ทำอยู่ และท่าถัดไป (เลขใน POSE_NAMES) */ deck: number[]; want: number; poseNow(): number; poseNext(): number;
+  /** ท่าที่ปุ่มโพสวนในรอบนี้ ท่าที่ทำอยู่ และท่าถัดไป (เลขใน POSE_NAMES) */ deck: number[]; poseNow(): number; poseNext(): number;
   /** ขั้นของรอบฝึกเล่น null = เล่นจริง */ lesson: LessonStep | null;
   push(): void; pose(): void; special(): void; tick(dt: number, dir: { x: number; z: number }): void; drain(): GameEvent[];
 }
@@ -63,7 +63,7 @@ export function createGame(rng: () => number = Math.random, boost = 0, hearts?: 
 
   const g: Game = {
     level,
-    me: { ...body(0, 4.6), pose: 0, posing: 0, cool: 0, dx: 0, ult: SPECIAL_USES, big: false, used: 0, shooed: 0 }, bonus: boost >= 1 ? 1 : 0, thanked: false, hearts: hearts ?? lv.hearts, faint: null, pals: FRIEND_USES, palsOn: false, deck: [0, 1, 2], want: 1, lesson: practice ? 'walk' : null,
+    me: { ...body(0, 4.6), pose: 0, posing: 0, cool: 0, dx: 0, ult: SPECIAL_USES, big: false, used: 0, shooed: 0 }, bonus: boost >= 1 ? 1 : 0, thanked: false, hearts: hearts ?? lv.hearts, faint: null, pals: FRIEND_USES, palsOn: false, deck: [0, 1, 2], lesson: practice ? 'walk' : null,
     poseNow: () => g.deck[Math.max(0, presses - 1) % DECK]!, poseNext: () => g.deck[presses % DECK]!,
     rivals: [{ ...body(-4.6, 3), id: 'auntie', half: 0.95, on: true, up: false }, { ...body(5.2, 2.6), id: 'lens', half: 0.5, on: false, up: false }, { ...body(-5.2, 4.4), id: 'bomb', half: 0.6, on: false, up: false },
       { ...body(4.8, 4), id: 'auntie2', half: 0.8, on: false, up: false }, { ...body(-5.4, 2), id: 'auntie3', half: 0.8, on: false, up: false }, { ...body(5.6, 1), id: 'staff', half: 0.5, on: false, up: false }],
@@ -115,7 +115,7 @@ export function createGame(rng: () => number = Math.random, boost = 0, hearts?: 
       if (r.mode === 'group') { const k = clamp((g.left - 1) / 0.9, 0, 1), sweep = Math.sin((r.time + lv.extra - g.left) * 2.3) * 3.2; const want = beamTo * (1 - k) + sweep * k; g.beam += clamp(want - g.beam, -9 * dt, 9 * dt); }
       faint(dt); hazard(dt); g.rivals.forEach(v => { if (v.on) think(v, dt); }); for (const b of [me, ...g.rivals]) slide(b, dt); collide();
       const n = Math.ceil(g.left); if (n <= 3 && n >= 1 && n < beeped) { beeped = n; emit({ type: 'beep', n }); }
-      if (g.left <= 0) { const shot = judge(g, g.stars(), r.mode); shot.called = shot.base > 0 && me.posing > 0 && !me.big && presses > 0 && g.poseNow() === g.want; if (shot.called) shot.total++; g.shots.push(shot); if (shot.total < PASS_MIN) g.hearts--; g.phase = 'snap'; g.left = SNAP_TIME; emit({ type: 'shutter', shot }); }
+      if (g.left <= 0) { const shot = judge(g, g.stars(), r.mode); g.shots.push(shot); if (shot.total < PASS_MIN) g.hearts--; g.phase = 'snap'; g.left = SNAP_TIME; emit({ type: 'shutter', shot }); }
     },
     drain() { const e = events; events = []; return e; },
   };
@@ -135,7 +135,7 @@ export function createGame(rng: () => number = Math.random, boost = 0, hearts?: 
     const block = () => { aunt.on = true; aunt.x = clamp(me.x + 1.3, -FIELD.x, FIELD.x); aunt.z = Math.min(FIELD.z, me.z + 0.9); aunt.vx = aunt.vz = aunt.stun = 0; aunt.up = true; };
     if (g.lesson === 'walk' && Math.abs(me.x - g.c) <= NEAR && me.z <= 1.9) { block(); go('push'); }
     else if (g.lesson === 'push' && aunt.stun > 0) go('pose');
-    else if (g.lesson === 'pose' && me.posing > 0 && presses > 0 && g.poseNow() === g.want) { block(); go('ult'); }
+    else if (g.lesson === 'pose' && me.posing > 0 && presses > 0) { block(); go('ult'); }
     else if (g.lesson === 'ult' && me.used > 0) go('done');
   }
   function slide(b: Body, dt: number) { b.stun = Math.max(0, b.stun - dt); b.x += b.vx * dt; b.z += b.vz * dt; const k = Math.exp(-5 * dt); b.vx *= k; b.vz *= k; b.x = clamp(b.x, -FIELD.x, FIELD.x); b.z = clamp(b.z, 0, FIELD.z); }
@@ -189,10 +189,9 @@ export function createGame(rng: () => number = Math.random, boost = 0, hearts?: 
     if (practice) g.rivals.forEach(v => { v.on = false; });
     emit({ type: 'round', mode: r.mode });
   }
-  // สุ่มท่าของรอบนี้ เมนขอท่าที่ไม่ใช่ท่าแรก จะได้ต้องกดวน
+  // สุ่มท่าของรอบนี้ให้ปุ่มโพสวน
   function deal() {
     const all = POSE_NAMES.map((_, i) => i); g.deck = Array.from({ length: DECK }, () => all.splice(Math.floor(rng() * all.length), 1)[0]!);
-    g.want = g.deck[1 + Math.floor(rng() * (DECK - 1))]!;
   }
   begin(); return g;
 }

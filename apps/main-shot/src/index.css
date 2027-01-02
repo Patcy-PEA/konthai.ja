@@ -121,7 +121,6 @@
 .home-frame { position: relative; flex: 0 1 auto; min-height: 180px; height: min(calc(100dvh - 340px), 760px, 116vw); aspect-ratio: 880 / 1120; } .home-frame img { width: 100%; height: 100%; object-fit: contain; transform-origin: 50% 2%; filter: drop-shadow(7px 12px 8px #3a261680); animation: hang 1.5s ease-out both; -webkit-touch-callout: default; }
 @keyframes hang { 0% { opacity: 0; transform: translateY(-40%) rotate(0); } 28% { opacity: 1; transform: none; } 42% { transform: rotate(5deg); } 60% { transform: rotate(-3.5deg); } 76% { transform: rotate(2deg); } 90% { transform: rotate(-0.8deg); } 100% { transform: none; } }
 .home-side { position: relative; display: flex; flex: none; flex-direction: column; align-items: stretch; gap: 12px; width: min(100%, 400px); }
-.home-pick { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; } .home-pick button { display: flex; align-items: center; justify-content: center; gap: 6px; min-width: 0; min-height: 60px; padding: 4px; border: 3px solid var(--color-ink); border-radius: 16px; background: var(--color-paper); font-size: 0.88rem; font-weight: 800; line-height: 1.2; } .home-pick img { flex: none; width: 42px; height: 47px; border-radius: 8px; object-fit: cover; } .home-pick button[aria-pressed="true"] { background: var(--color-gold); box-shadow: 0 0 0 3px #fff; } .home-pick button:active { transform: translateY(2px); }
 .home-card { overflow: hidden; border: 4px solid var(--color-ink); border-radius: 22px; background: var(--color-paper); box-shadow: 0 8px 22px #3a261640; } .home-card label { display: block; padding: 8px 16px 12px; } .home-card label > span:first-child { display: flex; align-items: center; justify-content: center; gap: 6px; color: var(--color-violet); font-size: 0.9rem; font-weight: 500; } .home-card label svg { width: 16px; height: 16px; }
 /* ช่องข้อความสูงตามตัวหนังสือ: ::after เป็นเงาข้อความเดียวกันคอยดันความสูง (ใช้ได้ทุกเบราว์เซอร์) */
 .home-card .grow { display: grid; } .home-card .grow::after { content: attr(data-v) ' '; visibility: hidden; white-space: pre-wrap; border-bottom: 2px solid transparent; }
@@ -133,7 +132,7 @@
 .closet.framed { background: var(--color-paper); color: var(--color-ink); } .closet.framed img { flex: none; width: 52px; height: 65px; object-fit: cover; border: 5px solid #e2a51f; outline: 2px solid #8a540a; }
 @media (min-width: 860px), (min-width: 600px) and (max-height: 520px) { .home[open] { flex-direction: row; gap: 40px; } .home-frame { height: min(90dvh, 820px, 58vw); } .home-side { flex: 0 1 380px; } }
 @media (max-height: 520px) { .bonus-line { padding-bottom: 14px; } .bonus-line p { max-width: calc(100% - 220px); font-size: 1rem; } .bonus-count { font-size: 4rem; top: 20%; left: 18%; } }
-@media (max-width: 360px) { .home-pick button { flex-direction: column; gap: 2px; font-size: 0.82rem; } .home-pick img { width: 36px; height: 40px; } .hud-box.mode b, .hud-box.mode small { white-space: normal; text-wrap: balance; line-height: 1.1; } .hud-box.mode { padding-inline: 1px; } .hud-box.mode b { font-size: 0.76rem; } .hud-box.mode small { font-size: 0.64rem; } }
+@media (max-width: 360px) { .hud-box.mode b, .hud-box.mode small { white-space: normal; text-wrap: balance; line-height: 1.1; } .hud-box.mode { padding-inline: 1px; } .hud-box.mode b { font-size: 0.76rem; } .hud-box.mode small { font-size: 0.64rem; } }
 @media (prefers-reduced-motion: reduce) { .home-frame img, .bonus-count { animation: none; } }
 
 /* หน้าแรกแบบเกมป้ายเหลือง: เลือกงาน เป้าหมาย ปุ่มเริ่ม แถวปุ่มเล็ก */
@@ -166,7 +165,6 @@
 .sheet-acts button { min-height: 48px; padding: 0 20px; background: var(--color-paper); color: var(--color-ink); font-weight: 800; } .sheet-acts button.yes { background: #ffd60a; font-size: 1.15rem; }
 
 /* เมนสั่งท่า */
-.want { width: max-content; max-width: 100%; margin: 6px auto 0; padding: 1px 14px; border: 3px solid var(--color-ink); border-radius: 999px; background: var(--color-paper); color: var(--color-ink); font-weight: 800; animation: ult-pop 0.4s ease-out both; } .want em { font-style: normal; color: #b4232f; font-size: 1.1rem; } .want[data-ok="true"] { background: #7be05a; }
 .key.key-pose small { display: block; position: absolute; bottom: -14px; left: 50%; translate: -50% 0; width: max-content; padding: 0 8px; border: 2px solid var(--color-ink); border-radius: 999px; background: var(--color-paper); color: var(--color-ink); font-size: 0.75rem; font-weight: 800; line-height: 1.4; white-space: nowrap; text-shadow: none; }
 
 /* ฝึกเล่น */
@@ -175,13 +173,12 @@
 .coach button { min-height: 44px; margin: 6px 0 -2px; padding: 0 14px; background: var(--color-paper); color: var(--color-ink); font-weight: 800; pointer-events: auto; }
 .finder[data-lesson="true"] small, .finder[data-lesson="true"] strong { display: none; }
 .lesson-done { position: absolute; inset: 0; z-index: 40; display: grid; place-items: center; padding: 16px; background: #241a2ecc; } .lesson-done div { display: flex; flex-direction: column; gap: 14px; width: min(100%, 360px); padding: 20px; border: 4px solid var(--color-ink); border-radius: 22px; background: var(--color-paper); text-align: center; font-weight: 800; } .lesson-done button:last-child { min-height: 48px; text-decoration: underline; }
-@media (max-height: 520px) { .coach { left: 10px; width: 300px; translate: none; } .want { margin-top: 3px; } }
+@media (max-height: 520px) { .coach { left: 10px; width: 300px; translate: none; } }
 @media (max-height: 520px) { .key.key-pose small { bottom: -9px; font-size: 0.7rem; } }
 @media (orientation: landscape) and (max-height: 560px) { .title { margin-left: 340px; } }
 
 /* ระยะห่างปุ่ม: ปุ่มพักไม่ชนปุ่มเสียง ป้ายท่าไม่ชนปุ่มพัก */
 .shot-pause { top: calc(max(10px, env(safe-area-inset-top)) + 80px); } .sprint-pause { top: max(10px, env(safe-area-inset-top)); }
-header .want { max-width: calc(100% - 124px); margin-top: 12px; white-space: nowrap; }
 .cert-side .tag { width: 100%; min-height: 58px; border: 3px solid var(--color-ink); border-radius: 18px; outline: 0; box-shadow: 0 5px 0 #9a7a00; }
 .cert-name input { border: 2px solid #8d97a0; }
 
@@ -204,8 +201,6 @@ header .want { max-width: calc(100% - 124px); margin-top: 12px; white-space: now
   .xl-warn { bottom: calc(max(56px, env(safe-area-inset-bottom)) + 344px); }
 }
 
-/* แท็บเล็ตแนวนอน: ป้ายท่าที่เมนขอย้ายไปมุมซ้าย ไม่ทับป้ายชื่อเมนกลางเวที */
-@media (min-width: 900px) and (min-height: 700px) and (orientation: landscape) { header .want { margin-left: 0; margin-right: auto; } }
 
 /* มือถือแนวตั้ง: ยกกล่องม่วงสูงขึ้น ปุ่มพ้นขอบล่างจอ ปุ่มไม้ตายขยับตาม */
 @media (min-height: 621px) and (max-width: 699px) {

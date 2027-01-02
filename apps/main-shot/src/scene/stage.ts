@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 import { mat } from '@dolls';
 import { G, Figure, part, type Pose } from '@seat/scene/figure.ts';
-import { BACKDROP, BAND_NAME, BOSS_SIGN, DUO_NAMES, LEVELS, FAN_SIGNS, SPRINT_TIME, type ActorId, type Cell, type Mode as ShotMode, type OutfitId } from '../data/gameData.ts';
+import { BACKDROP, BAND_NAME, BOSS_SIGN, DUO_NAMES, LEVELS, FAN_SIGNS, SPRINT_TIME, type ActorId, type Cell, type Mode as ShotMode, type OutfitId, type BonusAct } from '../data/gameData.ts';
 import { HALF, LENS, type Game, type Rival } from '../game/engine.ts';
 import { Bonus } from './bonus.ts';
 import { room } from './room.ts';
@@ -295,8 +295,8 @@ export class StageScene {
     const y = idol.fig.headY() - 0.55; cam.position.set(0, y, 7.2); cam.lookAt(0, y, 0); return this.shoot(cam, 256, 256, s);
   }
   /** คลิปโบนัสท้ายด่าน ฉากแยกจากเวที */
-  playBonus(idol: ActorId, sign: string) { const bonus = new Bonus(idol, sign, matchMedia('(prefers-reduced-motion: reduce)').matches); this.setView({ name: 'bonus', bonus }); return bonus; }
-  snapBonus(bonus: Bonus, n: number) { bonus.settle(n); const c = this.lens, d = bonus.from.distanceTo(bonus.at); c.aspect = SHOT.w / SHOT.h; c.fov = THREE.MathUtils.radToDeg(2 * Math.atan(1.3 / c.aspect / d)); c.position.copy(bonus.from); c.lookAt(bonus.at.x, bonus.at.y - 0.17, 0); c.updateProjectionMatrix(); return this.shoot(c, SHOT.w, SHOT.h, bonus.s); }
+  playBonus(idol: ActorId, act: BonusAct, sign: string) { const bonus = new Bonus(idol, act, sign, matchMedia('(prefers-reduced-motion: reduce)').matches); this.setView({ name: 'bonus', bonus }); return bonus; }
+  snapBonus(bonus: Bonus) { bonus.settle(); const c = this.lens, d = bonus.from.distanceTo(bonus.at); c.aspect = SHOT.w / SHOT.h; c.fov = THREE.MathUtils.radToDeg(2 * Math.atan(1.3 / c.aspect / d)); c.position.copy(bonus.from); c.lookAt(bonus.at.x, bonus.at.y - 0.17, 0); c.updateProjectionMatrix(); return this.shoot(c, SHOT.w, SHOT.h, bonus.s); }
   /** ภาพห้องนั่งเล่นหลังกรอบทอง */
   home(w: number, h: number) { const { s, cam } = room(w / h), cv = this.shoot(cam, w, h, s); s.traverse(o => { if (o instanceof THREE.Mesh) { o.geometry.dispose(); (o.material as THREE.Material).dispose(); } if (o instanceof THREE.DirectionalLight) o.dispose(); }); return cv; }
   /** สีหน้าเราบนใบประกาศ */

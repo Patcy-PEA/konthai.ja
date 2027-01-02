@@ -1,10 +1,10 @@
 import { useEffect, useRef, useState, type PointerEvent } from 'react';
-import { CALLS, CALL_TIME, WIPE_TIME, type Drink, type HelpKind } from '../data/gameData.ts';
+import { CALLS, type Drink, type HelpKind } from '../data/gameData.ts';
 import { sfx } from '../utils/sound.ts';
 
 /** มินิเกมตอนลุกไปช่วย: เช็ดชานม หรือกดแจ้งพนักงานให้ถูกเรื่อง จบแล้วเรียก onDone ครั้งเดียว */
-export function HelpGame({ kind, drink, onDone }: { drink: Drink; kind: HelpKind; onDone: (ok: boolean) => void }) {
-  const total = kind === 'tea' ? WIPE_TIME : CALL_TIME, [left, setLeft] = useState(total), [end, setEnd] = useState<null | boolean>(null), over = useRef(false), box = useRef<HTMLDialogElement>(null);
+export function HelpGame({ kind, drink, limit: total, onDone }: { limit: number; drink: Drink; kind: HelpKind; onDone: (ok: boolean) => void }) {
+  const [left, setLeft] = useState(total), [end, setEnd] = useState<null | boolean>(null), over = useRef(false), box = useRef<HTMLDialogElement>(null);
   const done = useRef(onDone); useEffect(() => { done.current = onDone; });
   const finish = (ok: boolean) => { if (over.current) return; over.current = true; setEnd(ok); if (ok) sfx.ting(5); else sfx.bong(); setTimeout(() => done.current(ok), 850); };
   useEffect(() => { box.current?.showModal(); }, []);
@@ -17,7 +17,7 @@ export function HelpGame({ kind, drink, onDone }: { drink: Drink; kind: HelpKind
     <dialog ref={box} className="help" aria-label={kind === 'tea' ? `เช็ด${drink.name}` : 'แจ้งพนักงาน'} onCancel={e => e.preventDefault()}>
       <div className="help-box">
         <h2>{kind === 'tea' ? `เช็ด${drink.name}! ${drink.emoji}` : 'แจ้งเรื่องอะไรคะ? 📞'}</h2>
-        <span className="queue-clock" data-low={left < 2}><i style={{ transform: `scaleX(${left / total})` }} /><b>{left.toFixed(1)} วิ</b></span>
+        <span className="queue-clock" data-low={left < 1.5}><i style={{ transform: `scaleX(${left / total})` }} /><b>{left.toFixed(1)} วิ</b></span>
         {kind === 'tea' ? <Wipe drink={drink} onClean={() => finish(true)} /> : <Call kind={kind} onPick={finish} />}
         {end !== null && <p className="chunky help-end animate-stamp" role="alert">{end ? (kind === 'tea' ? 'วิ้ง! ✨' : 'รับเรื่องแล้วค่ะ') : 'ไม่ทัน! 😭'}</p>}
       </div>
@@ -25,7 +25,7 @@ export function HelpGame({ kind, drink, onDone }: { drink: Drink; kind: HelpKind
   );
 }
 
-const W = 320, H = 240, R = 34;
+const W = 320, H = 240, R = 40;
 /** ถูผ้าบนคราบ: ลบสีออกจาก canvas แล้วนับว่าเหลือเท่าไร  คีย์บอร์ดใช้ลูกศร */
 function Wipe({ drink, onClean }: { drink: Drink; onClean: () => void }) {
   const cv = useRef<HTMLCanvasElement>(null), rag = useRef<HTMLSpanElement>(null), at = useRef({ x: W / 2, y: H - 20 }), start = useRef(1), [dirt, setDirt] = useState(100), clean = useRef(onClean);
@@ -41,7 +41,7 @@ function Wipe({ drink, onClean }: { drink: Drink; onClean: () => void }) {
   const rub = (x: number, y: number) => {
     const c = cv.current!.getContext('2d')!, p = at.current; c.globalCompositeOperation = 'destination-out'; c.lineCap = 'round'; c.lineWidth = R * 2; c.beginPath(); c.moveTo(p.x, p.y); c.lineTo(x, y); c.stroke();
     at.current = { x, y }; if (rag.current) { rag.current.style.left = `${x / W * 100}%`; rag.current.style.top = `${y / H * 100}%`; }
-    const rest = Math.round(count() / start.current * 100); setDirt(rest); if (rest <= 4) clean.current();
+    const rest = Math.round(count() / start.current * 100); setDirt(rest); if (rest <= 8) clean.current();
   };
   const point = (e: PointerEvent) => { const b = cv.current!.getBoundingClientRect(); return { x: (e.clientX - b.left) / b.width * W, y: (e.clientY - b.top) / b.height * H }; };
   useEffect(() => {
@@ -52,7 +52,7 @@ function Wipe({ drink, onClean }: { drink: Drink; onClean: () => void }) {
   return (
     <div className="wipe" onPointerDown={e => { e.preventDefault(); e.currentTarget.setPointerCapture(e.pointerId); at.current = point(e); rub(at.current.x, at.current.y); }} onPointerMove={e => { if (!e.buttons) return; const p = point(e); rub(p.x, p.y); }}>
       <canvas ref={cv} width={W} height={H} /><span ref={rag} className="rag" aria-hidden="true" style={{ left: '50%', top: '90%' }} />
-      <b className="dirt">{dirt > 4 ? `เหลือ ${dirt}%` : 'เกลี้ยง!'}</b>
+      <b className="dirt">{dirt > 8 ? `เหลือ ${dirt}%` : 'เกลี้ยง!'}</b>
     </div>
   );
 }

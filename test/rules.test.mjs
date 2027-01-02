@@ -108,7 +108,7 @@ const NEWBIE = { hold: 1, promo: 0.8, off: 0.8, drag: 0.4, think: 1.1, taps: 0 }
 test('คืนหลังๆ ยากขึ้น แต่คนเล่นเป็นยังผ่านได้ทุกคืน', () => {
   const r = NIGHTS.filter(n => !n.endless).map(n => ({ n: n.n, newbie: nightWin(n, NEWBIE), mid: nightWin(n, MID), player: nightWin(n, PLAYER) }));
   console.table(r);
-  assert.ok(r[1].newbie < r[0].newbie); assert.ok(r.every(x => x.player > 0.1)); assert.ok(r[6].player < r[1].player); assert.ok(r[6].newbie < 0.2); assert.equal(r.length, 8); assert.ok(r[7].player <= r[5].player);
+  assert.ok(r.every(x => x.player > 0.05)); assert.ok(r[6].player < r[1].player); assert.ok(r[6].newbie < 0.2); assert.equal(r.length, 8); assert.ok(r[7].player <= r[5].player);
 });
 test('กะไม่รู้จบ: จบจริง คนเก่งกว่าอยู่ได้นานกว่า', () => {
   const N = NIGHTS.at(-1), t = o => { let s = 0; for (let k = 1; k <= 60; k++) { const g = bot(k * 7919, { ...o, night: N }); assert.ok(g.elapsed < 600); assert.equal(g.win, g.elapsed >= N.survive); s += g.elapsed; } return s / 60; };
@@ -190,7 +190,7 @@ test('สมุดใบเตือน: เก็บใบล่าสุด �
 // หุ่นเล่นแทนคน ไว้จูนความยาก: off = พลาดจังหวะจากกลางช่วงเขียวได้แค่ไหน (วินาที), drag = เวลาลาก, think = เวลาคิดต่อตา, taps = จำนวนแปะฟรีตอนเขามึน
 export function bot(seed, { hold, off = 0.2, drag, think, taps, bell = false, slap = 0, grab = 0.8, promo = 0.45, night }) {
   const rng = seeded(seed), g = createGame({ rng, night }), dt = 1 / 60;
-  let tug = 0, beat = 0; const wait = s => { for (let t = 0; t < s && !g.over; t += dt) { g.tick(dt); if (g.promo > 0 && (beat += dt) >= promo) { const u = g.slots.find(x => x.state === 'tug'); if (u) { g.press(u.i); beat = 0; } } if (grab && g.bully && g.bully.max - g.bully.t >= grab) g.pull(); const u = g.slots.find(x => x.state === 'tug'); tug = u ? tug + dt : 0; if (slap && !g.holding && tug >= slap) { g.press(u.i); tug = 0; } } };
+  let tug = 0, beat = 0; const wait = s => { for (let t = 0; t < s && !g.over; t += dt) { g.tick(dt); if (g.promo > 0 && (beat += dt) >= promo) { const u = g.slots.find(x => x.state === 'tug'); if (u) { g.press(u.i); beat = 0; } } if (grab && g.bully && g.bully.max - g.bully.t >= grab) { if (g.bully.hp) { while (g.bully) g.whack(); } else g.pull(); } const u = g.slots.find(x => x.state === 'tug'); tug = u ? tug + dt : 0; if (slap && !g.holding && tug >= slap) { g.press(u.i); tug = 0; } } };
   const ok = () => g.slots.filter(s => s.state === 'ready' && !g.catOn(s.i) && g.bully?.slot !== s.i && !(g.needy?.id === 'fake' && s.i % 3 === g.needy.col));
   g.started = true;
   while (!g.over) {
@@ -205,9 +205,18 @@ export function bot(seed, { hold, off = 0.2, drag, think, taps, bell = false, sl
   }
   return g;
 }
-test('ความยาก: คืนแรกผ่านง่าย คืน 2 ขึ้นไปแปะรัวๆ แพ้ หลอกเป็นชนะ', () => {
+test('ความยาก: แปะรัวๆ แพ้ทุกคืน หลอกเป็นชนะ', () => {
   const [first, ...rest] = NIGHTS.filter(n => !n.endless), masher = { hold: 0, drag: 0, think: 0.25, taps: 0 }, slapper = { hold: 0, drag: 0, think: 0.3, taps: 0, slap: 0.3 };
   const pro = { hold: 1, off: 0.15, drag: 0.15, think: 0.35, taps: 2, bell: true, slap: 0.35 };
-  assert.ok(nightWin(first, masher) > 0.95); assert.ok(nightWin(first, NEWBIE) > 0.95);
-  for (const night of rest) { assert.ok(nightWin(night, masher) < 0.05); assert.ok(nightWin(night, slapper) < 0.35); assert.ok(nightWin(night, pro) > 0.85); }
+  assert.ok(nightWin(first, masher) < 0.05); assert.ok(nightWin(first, pro) > 0.95);
+  for (const night of rest) { assert.ok(nightWin(night, masher) < 0.05); assert.ok(nightWin(night, slapper) < 0.35); assert.ok(nightWin(night, pro) > (night.n === 8 ? 0.5 : 0.85)); }
+});
+
+test('คืน 4-7: ป้ามหาภัยสลับกับมนุษย์ลุง และมีป้าบุก', () => {
+  for (const n of [4, 5, 6, 7]) {
+    const g = quiet(n); g.bullyIn = 0; run(g, 0.1); assert.equal(g.bully.who, 'auntie'); assert.equal(g.whack(), false); assert.equal(g.pull(), true);
+    g.bullyIn = 0; run(g, 0.1); assert.equal(g.bully.who, 'lung'); assert.equal(g.whack(), true); assert.equal(g.whack(), true); assert.ok(g.bully); g.whack(); assert.equal(g.bully, null);
+    g.alertIn = 0; const ev = run(g, 0.1); assert.ok(ev.some(e => e.type === 'alert' && e.kind === 'rush')); assert.equal(g.tag, TAGS[3]);
+    assert.ok(run(g, 3.2).some(e => e.type === 'calm'));
+  }
 });

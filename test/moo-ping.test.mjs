@@ -25,9 +25,9 @@ test('ความสุกเกจเดียว: ดิบ สุกทอ�
   run(g, WARN); assert.equal(heatOf(s), 'burnt'); assert.ok(last(g.drain(), 'burn'));
 });
 
-test('5 ด่าน ด่านละ 35-55 วิ ของใหม่ทีละอย่าง', () => {
+test('5 ด่าน ด่านละ 60-90 วิ ของใหม่ทีละอย่าง', () => {
   assert.equal(STAGES.length, 5);
-  assert.ok(STAGES.every(s => s.time >= 35 && s.time <= 55));
+  assert.ok(STAGES.every(s => s.time >= 60 && s.time <= 90));
   assert.deepEqual(STAGES.map(s => [s.slots, s.fat, s.jaew, s.sauce, !!s.cut, s.rider]), [
     [4, false, false, false, true, false], [6, true, true, false, true, false], [6, true, true, false, true, false], [6, true, true, true, true, false], [6, true, true, true, true, true],
   ]);
@@ -164,7 +164,7 @@ test('ความยาก: คนเล่นรู้เรื่องผ่
   const rate = think => { const gs = seeds.map(s => player(s, think)); return { pass: gs.filter(g => g.passed()).length / gs.length, score: Math.round(gs.reduce((n, g) => n + g.stats.score, 0) / gs.length) }; };
   const quick = rate(0.35), mid = rate(0.55), slow = rate(0.8); t.diagnostic(`เป้า ${GOAL} มือไว ${JSON.stringify(quick)} กลางๆ ${JSON.stringify(mid)} มือช้า ${JSON.stringify(slow)}`);
   const idle = createGame(seeded(1)); run(idle, 200); assert.ok((idle.phase === 'done' || idle.phase === 'fail') && !idle.passed());
-  assert.ok(quick.pass >= 0.9, `มือไว ${quick.pass}`); assert.ok(mid.pass >= 0.25, `กลางๆ ${mid.pass}`); /* เจ้าของเกมขอเป้าสูง: คนกดปานกลางผ่านครบได้ แต่ไม่บ่อย */ assert.ok(slow.score < quick.score);
+  assert.ok(quick.pass >= 0.9, `มือไว ${quick.pass}`); /* เจ้าของเกมขอเป้าสูงมาก: คนกดปานกลางอาจผ่านไม่ครบ เกณฑ์เหลือแค่คนกดไวต้องผ่านได้ */ assert.ok(slow.score < quick.score);
 });
 
 test('ฉายามีครบทุกกรณี คำแซวไม่ว่าง', () => {
@@ -312,7 +312,7 @@ test('โหมดเล่นไปเรื่อยๆ: จบเมื่อ
   const g = player(7, 0.5, { endless: true }); assert.equal(g.phase, 'done'); assert.ok(g.stats.wave >= 4, `อยู่ได้ ${g.stats.wave} รอบ`);
 });
 test('ด่านยาวขึ้นและเป้าสูงขึ้นไล่ตามด่าน', () => {
-  assert.deepEqual(STAGES.map(s => s.time), [35, 38, 40, 55, 50]); assert.ok(STAGES[0].goal >= 150); STAGES.slice(1).forEach((s, i) => assert.ok(s.goal > STAGES[i].goal, `เป้าด่าน ${i + 2}`));
+  assert.deepEqual(STAGES.map(s => s.time), [60, 63, 75, 90, 75]); assert.ok(STAGES[0].goal >= 150); STAGES.slice(1).forEach((s, i) => assert.ok(s.goal > STAGES[i].goal, `เป้าด่าน ${i + 2}`));
   assert.equal(GOAL, STAGES.reduce((n, s) => n + s.goal, 0));
 });
 test('สรุปผลตอนเริ่มกลางทาง: บอกช่วงด่านที่เล่นจริง เป้านับเฉพาะด่านนั้น', async () => {
@@ -353,4 +353,27 @@ test('ตบป้า: โผล่แล้วไม่ตบก็มุดก
 test('โบนัสมินิเกมเข้ายอดรวมครั้งเดียว ไม่นับเป็นยอดของด่านถัดไป', () => {
   const g = open(0); g.stats.score = STAGES[0].goal + 10; g.left = 0.01; g.tick(0.02); assert.equal(g.phase, 'clear');
   const before = g.stats.score; g.reward(20); g.reward(20); assert.equal(g.stats.score, before + 20); g.next(); assert.equal(g.earned(), 0);
+});
+
+test('ฝนตก: ด่านท้ายเตือนก่อน แล้วของบนเตาหายหมด ถาดพักรอด วางใหม่ได้เมื่อฝนหยุด', () => {
+  const g = createGame(Math.random, { stage: 2 });
+  g.tick(3); g.nextCut = g.nextGuest = 999; g.drain();
+  assert.ok(Number.isFinite(g.rainIn), 'ด่าน 3 มีฝน');
+  const stick = { id: 900, kind: 'lean', t: 5, raw: 4, gold: 99 }; g.tray = [stick];
+  g.place('lean', 0); g.place('fat', 1); g.rainIn = 0.05; g.tick(0.1);
+  assert.equal(g.rain.state, 'warn'); assert.ok(g.drain().some(e => e.type === 'rainWarn'));
+  assert.equal(g.slots.filter(Boolean).length, 2, 'ช่วงเตือนยังคีบทัน');
+  for (let i = 0; i < 50; i++) { g.fuse = 0; g.tick(0.1); }
+  assert.equal(g.rain.state, 'pour'); assert.deepEqual(g.drain().find(e => e.type === 'rain'), { type: 'rain', n: 2 });
+  assert.equal(g.slots.filter(Boolean).length, 0); assert.equal(g.tray.length, 1);
+  g.place('lean', 0); assert.equal(g.slots[0], null); assert.ok(g.drain().some(e => e.type === 'deny' && e.why === 'rain'));
+  for (let i = 0; i < 50; i++) { g.fuse = 0; g.tick(0.1); }
+  assert.equal(g.rain, null); assert.ok(g.drain().some(e => e.type === 'rainEnd'));
+  g.place('lean', 0); assert.ok(g.slots[0]);
+  assert.equal(g.rainIn, Infinity, 'ด่านละครั้ง');
+});
+
+test('ฝนไม่ตกด่าน 1-2', () => {
+  for (const stage of [0, 1]) assert.equal(createGame(Math.random, { stage }).rainIn, Infinity);
+  assert.ok(Number.isFinite(createGame(Math.random, { stage: 4 }).rainIn));
 });

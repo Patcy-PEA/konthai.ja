@@ -212,6 +212,8 @@ export class TrainScene {
       // คู่แข่ง: คนที่ยังไม่ได้นั่งยืนรอ พอเบาะว่างจะมีคนหนึ่งเดินเข้าหา ยิ่งช้ายิ่งใกล้
       const wait = this.portrait ? [[-4.7, 1.8], [4.7, 2.2], [-3.9, 3.5], [3.7, 3.9]] : [[-7.1, 0.5], [-8.4, 1.5], [-9.6, 0.6], [-10.6, 1.6], [-7.6, 2.8], [6.1, 2.9]], idle = RIDERS.map((_, i) => i).filter(i => !game.seats.some(s => s.by === 'rider' && s.who === i)), o = game.offer;
       idle.filter(i => i !== o?.rival).slice(0, wait.length).forEach((who, k) => { const [x, z] = wait[k]; put('r' + who, RIDERS[who], { x, z, turn: 0.35, speed: 2.6, phone: !glare && k % 2 === 1, look: glare ? meAt : o ? V(seatX(o.seat), 2, 0) : front, mood: glare || o ? 0.8 : 0, open: kicked || curse ? 1 : 0, wave: kicked || curse }, V(-12, 0, z)); });
+      // คนยืนบัง: ยืนหน้าเบาะจนกว่าจะขอทาง แล้วเดินหลบออกไปเอง
+      if (o?.blocked) { const n = (o.seat + game.station) % EXTRAS.length, x = seatX(o.seat); put('b' + n, EXTRAS[n], { x, z: 1.5, turn: 0.15, speed: 12, phone: true }, V(x + 2.5, 0, 2.2)); }
       if (o) { const side = o.seat < SEATS / 2 ? -1 : 1, k = Math.min(1, o.t / o.ttl), from = V(side * (this.portrait ? 5.4 : 6.4), 0, 2), to = seatX(o.seat) + side * 0.6; const go: Pose = { x: from.x + (to - from.x) * k, z: 2 - k * 0.7, turn: -side * 0.7, speed: 6, look: V(seatX(o.seat), 1.5, 0), mood: 1, open: 0.5, lean: 0.25, hands: [0, 2.6, 1.1] };
         // สายโหน: ห้อยราวเหวี่ยงตัวมา
         put('r' + o.rival, RIDERS[o.rival], RIDERS[o.rival].act === 'hang' ? { ...go, y: 1.9 + Math.abs(Math.sin(t * 6)) * 0.35, roll: Math.sin(t * 6) * 0.5, lean: 0, hands: undefined, wave: true, open: 1 } : go, from); }
@@ -268,7 +270,7 @@ export class TrainScene {
     }
 
     // ตัวประกอบ: จอตั้งยืนด้านหน้าเหนือปุ่ม จอกว้างยืนหน้าประตูสองฝั่ง
-    const spots = mode.name === 'platform' || mode.name === 'board' ? [] : this.portrait ? (game ? [[-4.3, 0.7, 0.35], [4.3, 0.8, -0.35], [2.5, 3.4, -0.25]] : []) : [[5.5, 0.6, -0.25], [6.8, 1.4, -0.4], [8.1, 0.6, -0.5], [9.4, 1.4, -0.5], ...(game ? [] : [[-5.6, 0.7, 0.3], [-7, 1.2, 0.4]])];
+    const spots = mode.name === 'platform' || mode.name === 'board' ? [] : this.portrait ? (game ? [[-5.4, 0.7, 0.35], [5.4, 0.8, -0.35], [2.9, 3.6, -0.25]] : []) : [[5.5, 0.6, -0.25], [6.8, 1.4, -0.4], [8.1, 0.6, -0.5], [9.4, 1.4, -0.5], ...(game ? [] : [[-5.6, 0.7, 0.3], [-7, 1.2, 0.4]])];
     spots.forEach(([x, z, turn], i) => {
       const crowd = STATIONS[game?.station ?? 2].crowd, who = [...crowd, ...EXTRAS.map(e => e.doll).filter(d => !crowd.includes(d))][i], n = EXTRAS.findIndex(e => e.doll === who), e = EXTRAS[n]; if (!e) return; const shy = this.cursed > 0 || this.pass < 0.8 || mode.name === 'kicked';
       put('x' + n, e, { x, z, turn, speed: 2.4, phone: e.act === 'phone' && !shy, asleep: e.act === 'sleep' && !shy, open: shy ? 1 : e.act === 'gaze' ? 0.4 : 0, look: shy ? meAt : V(x + Math.sin(t * 0.6 + n) * 5, 5, 9) }, V(game ? (x < 0 ? -11 : 11) : x, 0, z));
@@ -293,11 +295,11 @@ export class TrainScene {
     const st = game?.station ?? (mode.name === 'result' ? Math.max(0, this.view.station) : 0), into = game ? game.time % STATION_TIME : 3; if (st !== this.view.station) this.paintView(st);
     const speed = game && !game.over ? Math.max(0, 1 - into / 1.8, 1 - (STATION_TIME - into) / 1.2) : 0; this.speed = speed; this.view.tex.offset.x += speed * dt * 0.9; if (speed === 0 && game) this.view.tex.offset.x += (Math.round(this.view.tex.offset.x * 4) / 4 - this.view.tex.offset.x) * 0.1;
     const joke = Math.floor(t / 5); if (joke !== this.tvJoke) { this.tvJoke = joke; this.tvs.forEach(p => write(p, TV_JOKES[(joke + p.i * 3) % TV_JOKES.length], ['#1746a2', '#6d35a8', '#0f7a6c'][(joke + p.i) % 3], '#fffaf0')); }
-    this.straps.forEach((g, i) => { g.rotation.z = Math.sin(t * 3 + i * 0.4) * (0.05 + speed * 0.28); });
+    this.straps.forEach((g, i) => { const lurch = game?.event?.kind === 'brake' && !game.event.done; g.rotation.z = Math.sin(t * (lurch ? 11 : 3) + i * 0.4) * (lurch ? 0.5 : 0.05 + speed * 0.28); }); // ห่วงจับแกว่งแรงตอนจะเบรก
   }
 
   private paintView(station: number) {
-    const { ctx: c, tex } = this.view, W = 2048, H = 384; this.view.station = station; const sky = ['#bfe3f2', '#cdeae0', '#f6d9e6', '#ffe3bd', '#d8d3f5', '#f7cdb4', '#c9d3e8', '#d9e6c9'][station];
+    const { ctx: c, tex } = this.view, W = 2048, H = 384; this.view.station = station; const sky = ['#bfe3f2', '#cdeae0', '#f6d9e6', '#ffe3bd', '#d8d3f5', '#f7cdb4', '#c9d3e8', '#cfe8f5', '#fbe3c4', '#d9e6c9'][station];
     c.fillStyle = sky; c.fillRect(0, 0, W, H); c.fillStyle = '#ffffff99'; for (let i = 0; i < 26; i++) { const x = i * 79, h = 90 + (i * 61) % 150; c.fillRect(x, H - 60 - h, 60, h); } c.fillStyle = '#8d7bb0'; c.fillRect(0, H - 64, W, 64); c.fillStyle = GOLD; c.fillRect(0, H - 64, W, 10);
     for (let i = 0; i < 4; i++) { const x = i * 512 + 256; c.fillStyle = DEEP; c.fillRect(x - 215, 95, 430, 110); c.fillStyle = GOLD; c.fillRect(x - 215, 205, 430, 12); c.fillStyle = '#fffaf0'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.font = '800 62px Kanit'; c.fillText(STATIONS[station].name, x, 152, 400); }
     tex.needsUpdate = true;

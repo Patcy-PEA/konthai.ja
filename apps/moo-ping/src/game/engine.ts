@@ -1,5 +1,5 @@
 // กติกาล้วนๆ ไม่ยุ่งกับภาพหรือเสียง เอาไปรันในเทสได้
-import { COOK, CUSTOMERS, ENDLESS, FUSE, GUESTS, HALF, NAMES, PRICE, RIDER, RIDER_DOLL, STAGES, TRAY, WARN, type GuestKind, type Kind, type Stats } from '../data/gameData.ts';
+import { COOK, CUSTOMERS, ENDLESS, FUSE, GUESTS, HALF, NAMES, PRICE, RAIN, RIDER, RIDER_DOLL, STAGES, TRAY, WARN, type GuestKind, type Kind, type Stats } from '../data/gameData.ts';
 
 export type Heat = 'raw' | 'good' | 'warn' | 'burnt';
 /** t = อยู่บนไฟมาแล้วกี่วิ, raw/gold ติดมากับไม้ตอนวาง เปลี่ยนด่านแล้วไม้เก่าไม่เพี้ยน */
@@ -9,7 +9,7 @@ export interface Extras { rice: number; jaew: boolean; sauce: boolean }
 export interface Card { id: number; doll: string; name: string; rider: boolean; need: Record<Kind, number>; got: Stick[]; want: Extras; bag: Extras; wait: number; max: number; /** กำลังเดินเข้าร้าน (วินาที) ยังไม่เริ่มนับความอดทน */ walk: number; nagged: boolean }
 export interface Cutter { state: 'in' | 'front'; t: number; hits: number; disguised: boolean }
 export interface Guest { kind: GuestKind; t: number }
-export type Deny = 'auntie' | 'short' | 'full' | 'tray' | 'clean' | 'tooraw' | 'nofit' | 'nofood' | 'noorder';
+export type Deny = 'auntie' | 'short' | 'full' | 'tray' | 'clean' | 'tooraw' | 'nofit' | 'nofood' | 'noorder' | 'rain';
 export type Fault = 'raw' | 'burnt' | 'noRice' | 'noJaew' | 'noSauce' | 'extra';
 export type GameEvent =
   | { type: 'stage' | 'go'; stage: number } | { type: 'place'; slot: number; kind: Kind } | { type: 'ready' | 'warn' | 'burn' | 'back'; slot: number }
@@ -18,6 +18,7 @@ export type GameEvent =
   | { type: 'leave'; doll: string; rider: boolean } | { type: 'nag'; doll: string } | { type: 'rider' | 'stubborn' | 'shoo' | 'whiff' | 'unmask' | 'end' } | { type: 'cut'; disguised: boolean } | { type: 'steal'; n: number }
   | { type: 'lesson' | 'lessonEnd'; stage: number } | { type: 'fail'; stage: number; short: number } | { type: 'clear'; stage: number } | { type: 'wave'; wave: number; stage: number }
   | { type: 'packed'; card: number }
+  | { type: 'rainWarn' | 'rainEnd' } | { type: 'rain'; n: number }
   | { type: 'guest'; kind: GuestKind } | { type: 'treat'; kind: GuestKind; money: number } | { type: 'guestLeft'; kind: GuestKind; swiped: boolean };
 
 export const BANNER = 2, WALK = 0.6, CUT_IN = 1.1, SHOO_CD = 0.4;
@@ -62,6 +63,7 @@ export function createGame(rng: () => number = Math.random, { stage = 0, practic
     },
     stage: practice ? 0 : stage, practice, phase: (practice ? 'play' : 'banner') as 'banner' | 'play' | 'clear' | 'fail' | 'done', wait: BANNER, left: 0, fuse: 0, combo: 0, shooCd: 0, nextCut: Infinity, stats: st,
     slots: [] as (Stick | null)[], tray: [] as Stick[], cards: [] as Card[], sel: 0, kind: 'lean' as Kind, cutter: null as Cutter | null, guest: null as Guest | null, blessed: false, nextGuest: GUESTS.first,
+    rain: null as { state: 'warn' | 'pour'; t: number } | null, rainIn: Infinity,
     drain: (): GameEvent[] => events.splice(0),
     /** ลองกดของใหม่ของด่านนี้ก่อน ไม่จับเวลา ไม่คิดคะแนน */
     startLesson(): void {
@@ -84,7 +86,7 @@ export function createGame(rng: () => number = Math.random, { stage = 0, practic
     /** วางไม้ดิบ: ไม่บอกช่องคือช่องว่างแรก ไม่บอกชนิดคือถาดที่ใช้ล่าสุด */
     place(kind?: Kind, slot?: number): void {
       kind ??= g.kind; slot ??= g.slots.indexOf(null);
-      if (g.phase !== 'play') return; const lv = STAGES[g.stage]!; g.kind = lv.fat ? kind : 'lean';
+      if (g.phase !== 'play') return; if (g.rain?.state === 'pour') { emit({ type: 'deny', why: 'rain' }); return; } const lv = STAGES[g.stage]!; g.kind = lv.fat ? kind : 'lean';
       if (slot < 0 || g.slots[slot] !== null) { emit({ type: 'deny', why: 'full' }); return; }
       g.slots[slot] = { id: ++ids, kind: g.kind, t: 0, ...COOK[lv.fat ? g.kind : 'plain'] }; if (pace() > 1) g.slots[slot]!.gold /= Math.sqrt(pace()); emit({ type: 'place', slot, kind: g.kind });
     },
@@ -102,7 +104,7 @@ export function createGame(rng: () => number = Math.random, { stage = 0, practic
     /** แตะไม้ในถาดพัก: ดิบกลับขึ้นเตา สุกแล้วเข้าออเดอร์ที่ต้องการ */
     recheck(i: number): void {
       const s = g.tray[i]; if (!s || g.phase !== 'play') return;
-      if (heatOf(s) === 'raw') { const slot = g.slots.indexOf(null); if (slot < 0) { emit({ type: 'deny', why: 'full' }); return; } g.tray.splice(i, 1); g.slots[slot] = s; emit({ type: 'back', slot }); return; }
+      if (heatOf(s) === 'raw') { if (g.rain?.state === 'pour') { emit({ type: 'deny', why: 'rain' }); return; } const slot = g.slots.indexOf(null); if (slot < 0) { emit({ type: 'deny', why: 'full' }); return; } g.tray.splice(i, 1); g.slots[slot] = s; emit({ type: 'back', slot }); return; }
       const n = taker(s.kind); if (n < 0) { emit({ type: 'deny', why: 'nofit' }); return; }
       g.sel = n; g.tray.splice(i, 1); g.cards[n]!.got.push(s); emit({ type: 'fill', card: n, slot: -1 }); check(n);
     },
@@ -161,6 +163,12 @@ export function createGame(rng: () => number = Math.random, { stage = 0, practic
       for (const c of g.cards) if (c.walk > 0) c.walk -= dt;
       if (g.practice || g.lesson) return;
       g.left -= dt;
+      const r = g.rain;
+      if (!r) { if ((g.rainIn -= dt) <= 0 && g.left > RAIN.warn + RAIN.pour) { g.rain = { state: 'warn', t: 0 }; g.rainIn = Infinity; emit({ type: 'rainWarn' }); } }
+      else if ((r.t += dt) >= RAIN[r.state]) {
+        if (r.state === 'warn') { const n = g.slots.filter(Boolean).length; g.slots = g.slots.map(() => null); g.rain = { state: 'pour', t: 0 }; emit({ type: 'rain', n }); }
+        else { g.rain = null; emit({ type: 'rainEnd' }); }
+      }
       g.cards.forEach((c, i) => {
         if (c.walk > 0) return; c.wait -= dt;
         // หมูครบแต่ลืมของเคียง ใกล้หมดใจก็คว้าถุงไปเลย
@@ -228,12 +236,13 @@ export function createGame(rng: () => number = Math.random, { stage = 0, practic
     st.wave!++; g.stage = Math.min(st.wave! - 1, STAGES.length - 1); st.stage = Math.min(st.wave! - 1, STAGES.length); g.left = ENDLESS.time;
     const lv = STAGES[g.stage]!; while (g.slots.length < lv.slots) g.slots.push(null); while (g.cards.length < lv.cards) g.cards.push(person());
     if (lv.rider && riderIn === Infinity && !g.cards.some(c => c.rider)) riderIn = 3; if (lv.cut) g.nextCut = Math.min(g.nextCut, lv.cut.first);
+    if (g.stage >= RAIN.from && !g.rain) g.rainIn = ENDLESS.time * RAIN.at;
     emit({ type: 'wave', wave: st.wave!, stage: g.stage });
   };
   const heat = (n: number) => { g.fuse = Math.max(0, Math.min(100, g.fuse + n)); if (g.fuse >= 100 && g.phase !== 'done') { st.blown = true; end(); } };
   const end = () => { g.phase = 'done'; g.left = Math.max(0, g.left); emit({ type: 'end' }); };
   const setup = () => {
-    const lv = STAGES[g.stage]!; g.left = endless ? ENDLESS.time : lv.time; g.wait = BANNER; g.cutter = null; g.guest = null; g.nextCut = lv.cut?.first ?? Infinity;
+    const lv = STAGES[g.stage]!; g.left = endless ? ENDLESS.time : lv.time; g.wait = BANNER; g.cutter = null; g.guest = null; g.nextCut = lv.cut?.first ?? Infinity; g.rain = null; g.rainIn = g.stage >= RAIN.from ? g.left * RAIN.at : Infinity;
     g.slots = Array.from({ length: lv.slots }, (_, i) => g.slots[i] ?? null);
     g.cards.forEach(refund); g.cards = []; g.sel = 0; for (let i = 0; i < lv.cards; i++) g.cards.push(person());
     riderIn = Infinity; visits = 0; if (lv.rider) { g.cards[1] = rider(); g.sel = 1; }

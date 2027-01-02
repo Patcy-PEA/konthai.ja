@@ -16,13 +16,13 @@ export const NIGHTS = [
     icon: '💸', tip: 'ลดเยอะ = คะแนนคูณเยอะ หลอกหลายคนยิ่งพุ่ง' },
   { n: 3, name: 'แมวมา!', time: 80, goal: 10, scoreGoal: 20000, bonus: 6, hearts: 3, weights: MIX, cats: 1,
     icon: '🐈', tip: 'ห้ามแปะแมว! โดนข่วน หัก 500' },
-  { n: 4, name: 'ป้ามหาภัย', time: 85, goal: 12, scoreGoal: 26000, bonus: 6, hearts: 3, weights: MIX, cats: 1, bully: PAL,
+  { n: 4, name: 'ป้ามหาภัย', rage: 1.03, time: 85, goal: 12, scoreGoal: 26000, bonus: 6, hearts: 3, weights: MIX, cats: 1, bully: PAL,
     icon: '👟', tip: 'เห็นจุดเหลืองบนตัวป้า → กดค้างแล้วลากเหวี่ยงออก' },
-  { n: 5, name: 'กระดิ่งช่วยชีวิต', time: 90, goal: 14, scoreGoal: 32000, bonus: 6, hearts: 3, weights: MIX, cats: 1, bully: PAL, bell: true,
+  { n: 5, name: 'กระดิ่งช่วยชีวิต', rage: 1.06, time: 90, goal: 14, scoreGoal: 32000, bonus: 6, hearts: 3, weights: MIX, cats: 1, bully: PAL, bell: true,
     icon: '🔔', tip: 'กระดิ่งสว่าง → กด! ทุกคนหันหลัง แปะรัวๆ' },
-  { n: 6, name: 'คนจำเป็น', time: 95, goal: 16, scoreGoal: 38000, bonus: 6, hearts: 3, weights: LATE, cats: 1, bully: PAL, bell: true, needy: true,
+  { n: 6, name: 'คนจำเป็น', rage: 1.09, time: 95, goal: 16, scoreGoal: 38000, bonus: 6, hearts: 3, weights: LATE, cats: 1, bully: PAL, bell: true, needy: true,
     icon: '💗', tip: 'ล่อป้าไปทางอื่น → แปะในกรอบชมพูให้เขา' },
-  { n: 7, name: 'PROMOTION!', time: 105, goal: 20, scoreGoal: 45000, bonus: 6, hearts: 3, weights: LATE, cats: 1, bully: PAL, bell: true, needy: true, promo: { first: 24, every: 36, times: 2 },
+  { n: 7, name: 'PROMOTION!', rage: 1.12, time: 105, goal: 20, scoreGoal: 45000, bonus: 6, hearts: 3, weights: LATE, cats: 1, bully: PAL, bell: true, needy: true, promo: { first: 24, every: 36, times: 2 },
     icon: '📣', tip: 'ป้ายขึ้นทั้งแผง → ตบมือป้ารัวๆ' },
   { n: 8, name: 'มหาโปรวันสิ้นโลก', time: 130, goal: 28, scoreGoal: 70000, bonus: 6, hearts: 3, weights: LATE, cats: 2, bully: PAL, bell: true, needy: true, fakes: true, promo: { first: 22, every: 32, times: 3 }, rage: 1.3,
     icon: '🔥', tip: 'มาครบแก๊ง! หัวมีโรลม้วนผม = ตัวปลอม อย่าแปะให้' },
@@ -42,7 +42,7 @@ export const NEEDY = ['student', 'mom', 'guard'];
 export const TRICK = { cut: 500, time: 3 };  // แปะให้ป้าปลอมตัว
 export const SCOLD = 3;                      // วิที่หายเพิ่ม ถ้าพลาดตอนผู้จัดการมอง
 export const BULLY = { gain: 1000, cut: 300, time: 2 }; // ดึงทันได้แต้ม ไม่ทันเสียของ แต้ม และเวลา
-export const PACE = 1.3; // ความเร็วจังหวะหลอก
+export const PACE = 1.21; // ความเร็วจังหวะหลอก
 export const RUSH = { rage: 1.1, react: 0.8 }; // ช่วงป้าบุก: ป้ายเป็น 90% ทั้งร้าน คะแนน ×5 แต่ป้าไวสุด
 // Promotion: ป้ายขึ้นเองทั้งแผง ป้ารุมคนละชิ้น เหลื่อมกันทีละ gap วิ แต่ละมือยื้อ tug วิ (คนสุดท้ายจบพอดี time)
 export const PROMO = { time: 2.5, lead: 0.35, gap: 0.24, tug: 0.95, gain: 200, cut: 200 };

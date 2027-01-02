@@ -90,7 +90,7 @@ export const COMBO_MAX = 2;
 export const CALM_EVERY = 2;    // ยืนเกาะเสาสงบๆ ครบกี่วิได้แต้มหนึ่งครั้ง
 
 /** เกณฑ์ผ่านด่าน: ลงถูกสถานี และแต้มถึงเป้า (ยิ่งปลายทางไกล เป้ายิ่งสูง) */
-export const targetFor = (dest: number) => dest * 700;
+export const targetFor = (dest: number) => dest * 1100;
 
 export const TIRED_AFTER = 10;  // ยืนติดกันเกินกี่วิแล้วเมื่อย แทนที่จะได้แต้มยืนชิลจะโดนลบ
 export const WARM_SEAT = 3;     // ลุกเองก่อนนั่งครบกี่วิ โดนริบแต้มพุ่งนั่ง
@@ -115,17 +115,41 @@ export const POINTS = {
   dodge: { score: 60, karma: 0 },
   coldSeat: { score: -260, karma: -5 },
   exit: { score: 500, karma: 0 },
+  /** อีเว้นระหว่างทาง */
+  gripped: { score: 150, karma: 3 }, fell: { score: -100, karma: -10 },
+  carry: { score: 200, karma: 8 },
+  callYes: { score: 100, karma: 6 }, callNo: { score: -60, karma: -5 },
+  kidStay: { score: -40, karma: -8 }, kidUp: { score: 150, karma: 5 },
 } as const;
+
+/** อีเว้นระหว่างทาง โผล่สถานีละอย่างหลังประตูปิด: หัวข้อ + ปุ่มรับ/ปุ่มปฏิเสธ (เบรกใช้ปุ่มเดียว กดค้าง) */
+export type EventKind = 'brake' | 'bag' | 'call' | 'kid';
+export const EVENTS: Record<EventKind, { title: string; yes: string; no?: string }> = {
+  brake: { title: '🚨 รถจะเบรก!', yes: '✊ กดค้าง จับราว' },
+  bag: { title: '🛍️ ฝากถือของหน่อยนะ', yes: 'รับ', no: 'ไม่รับ' },
+  call: { title: '📱 แม่โทรมา!', yes: 'รับสาย', no: 'ตัดสาย' },
+  kid: { title: '👟 เด็กเตะเบาะ!', yes: 'ลุกหนี', no: 'ทนนั่ง' },
+};
+/** EVENT_AT วินาทีที่เท่าไรของสถานี, EVENT_TIME ให้ตัดสินใจกี่วิ, BRAKE_AT รถกระตุกกี่วิหลังเตือน, CARRY_TIME ถือของกี่วิ (เบาะหมดเร็วขึ้นเหลือ CARRY_RATE เท่า), CALL_BUSY คุยสายกี่วิ, EXIT_CROWD ต้องขอทางกี่ทีตอนถึงปลายทาง */
+export const EVENT_AT = 8.2, EVENT_TIME = 3.6, BRAKE_AT = 1.8, CARRY_TIME = 20, CARRY_RATE = 0.75, CALL_BUSY = 3, EXIT_CROWD = 2;
 
 /** เหตุผลสั้นๆ ที่เด้งคู่กับแต้ม และใช้ในตารางแต้มบนตั๋ว */
 export const REASONS: Record<keyof typeof POINTS, string> = {
   tea: 'เช็ดน้ำหก', noTea: 'น้ำเลอะตู้', call: 'แจ้งพนักงาน', noCall: 'ไม่แจ้งเหตุ',
   warn: 'เตือนตัวป่วน', noWarn: 'ปล่อยให้ป่วน', rush: 'รักษาคิวไว้ได้', seat: 'พุ่งนั่ง', fastSeat: 'พุ่งไวใน 0.8 วิ', sitting: 'นั่งต่อทุกวิ', yield: 'ลุกให้', exit: 'ลงถูกสถานี', dodge: 'หลับใส่ถูกคน', calm: 'ยืนชิล',
+  gripped: 'จับราวทัน', fell: 'เซชนคน', carry: 'ช่วยถือของ', callYes: 'รับสายแม่', callNo: 'ไม่รับสายแม่', kidStay: 'ทนเด็กเตะ', kidUp: 'หลบเด็ก',
   noYield: 'ไม่ลุกให้', redSeat: 'ไม่ลุกเบาะแดง', caught: 'หลับโป๊ะ', fakeYield: 'ลุกผิดคน', decoySeat: 'เบาะมีของจอง', tired: 'ยืนจนเมื่อย', coldSeat: 'ลุกเร็วไป',
 };
 
 // สั้นไว้ อ่านทันในแวบเดียว บางอันเป็นอิโมจิล้วนก็ได้ (อิโมจิไม่ถูกอ่านออกเสียง)
 export const LINES = {
+  gripped: ['ขาแน่น! 💪', 'มือเหนียวจริง'],
+  fell: ['ขอโทษครับๆ 🙇', 'เหยียบเท้าป้า!'],
+  carry: ['ขอบใจนะหลาน 🙏', 'หนักหน่อยนะ'],
+  callYes: ['ครับแม่ ใกล้ถึงแล้ว', 'กินแล้วแม่ 🍚'],
+  callNo: ['แม่งอนแน่ 🥲', 'กลับบ้านโดนแน่'],
+  kidStay: ['อดทนไว้... 😤', 'ใจเย็นนะเรา'],
+  kidUp: ['ยกให้เลยหนู', 'หนีก่อนดีกว่า 🏃'],
   noYield: ['ก้นติดกาวเหรอ', 'ใจดำ!', '🙄', 'หูหนวกชั่วคราว?', '👀👀👀', 'ไม่เห็นคนยืนเหรอ'],
   redSeat: ['นั่งทับสิทธิ์คนอื่น!', 'เบาะแดงนะ! 😡'],
   fakeSleepCaught: ['ตุ๊กตาทองเข้าแล้ว 🏆', 'กรนไม่เนียน!', 'เห็นนะว่าลืมตา', 'ดูถูกสติปัญญากูมาก', '🤨'],

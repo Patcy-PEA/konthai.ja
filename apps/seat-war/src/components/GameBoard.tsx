@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState, type RefObject } from 'react';
-import { GRUMBLES, GRUMBLE_EVERY, ANNOUNCE, ANNOUNCE_AT, CLIP, CURSES, NEXT_AT, PRANKS, QUEUE_FIRST, QUEUE_LINES, QUEUE_TIME, RIDERS, FAKES, LINES, PASSING_AT, REASONS, targetFor, PRIORITY, STATIONS, STATION_TIME, TICKET_COLOR, DEPOT, drinkFor, destFor, HELPS, HELP_TIME, hurryFor, type HelpKind, type Story, type TitleId } from '../data/gameData.ts';
+import { type EventKind, GRUMBLES, GRUMBLE_EVERY, ANNOUNCE, ANNOUNCE_AT, CLIP, CURSES, NEXT_AT, PRANKS, QUEUE_FIRST, QUEUE_LINES, QUEUE_TIME, RIDERS, FAKES, LINES, PASSING_AT, REASONS, targetFor, PRIORITY, STATIONS, STATION_TIME, TICKET_COLOR, DEPOT, drinkFor, destFor, HELPS, HELP_TIME, hurryFor, type HelpKind, type Story, type TitleId } from '../data/gameData.ts';
 import { createGame, scolded, titleFor, type Game, type GameEvent, type PointKey } from '../game/engine.ts';
 import type { Face, TrainScene } from '../scene/train.ts';
 import { crewFor, cutter } from '../scene/platform.ts';
@@ -26,17 +26,17 @@ interface Props { scene: TrainScene; high: number; level: number; story: Story; 
 let seenClip = false;
 const HITSTOP = 0.3, END_SCENE = 1.7;
 const LINE_OF: Partial<Record<PointKey, keyof typeof LINES>> = { caught: 'fakeSleepCaught', decoySeat: 'badSeatGrab', yield: 'yieldSuccess' };
-const BAD = new Set<PointKey>(['redSeat', 'noYield', 'caught', 'fakeYield', 'decoySeat', 'coldSeat', 'noTea', 'noCall']);
+const BAD = new Set<PointKey>(['fell', 'callNo', 'kidStay', 'redSeat', 'noYield', 'caught', 'fakeYield', 'decoySeat', 'coldSeat', 'noTea', 'noCall']);
 const signed = (n: number) => (n > 0 ? '+' : '−') + Math.abs(n);
 
-interface Hud { score: number; karma: number; time: number; station: number; seated: boolean; asleep: boolean; combo: number; bubble: string; real: boolean; offer: boolean; blocked: boolean; into: number; doors: boolean; prank: boolean; help: HelpKind | null; helpLeft: number; helping: boolean }
-const hudOf = (g: Game): Hud => ({ score: g.score, karma: g.karma, time: Math.floor(g.time / 5), station: g.station, seated: g.seat !== null, asleep: g.asleep, combo: g.combo, bubble: g.visit ? (g.visit.real ? PRIORITY : FAKES)[g.visit.who].say[g.visit.say] : '', real: !!g.visit?.real, offer: !!g.offer, blocked: !!g.offer?.blocked, into: Math.floor((g.time % STATION_TIME) * 10) / 10, doors: g.doorsOpen, prank: !!g.prank && !g.prank.done && g.prank.t > 0.6, help: g.help?.state === 'ask' && g.help.t > 0.6 ? g.help.kind : null, helpLeft: g.help ? Math.max(1, Math.ceil(HELP_TIME - g.help.t)) : 0, helping: g.help?.state === 'busy' });
+interface Hud { score: number; karma: number; time: number; station: number; seated: boolean; asleep: boolean; combo: number; bubble: string; real: boolean; offer: boolean; blocked: boolean; into: number; doors: boolean; prank: boolean; help: HelpKind | null; helpLeft: number; helping: boolean; event: EventKind | null; crowd: number }
+const hudOf = (g: Game): Hud => ({ score: g.score, karma: g.karma, time: Math.floor(g.time / 5), station: g.station, seated: g.seat !== null, asleep: g.asleep, combo: g.combo, bubble: g.visit ? (g.visit.real ? PRIORITY : FAKES)[g.visit.who].say[g.visit.say] : '', real: !!g.visit?.real, offer: !!g.offer, blocked: !!g.offer?.blocked, event: g.event && !g.event.done ? g.event.kind : null, crowd: g.station === g.dest ? g.crowd : 0, into: Math.floor((g.time % STATION_TIME) * 10) / 10, doors: g.doorsOpen, prank: !!g.prank && !g.prank.done && g.prank.t > 0.6, help: g.help?.state === 'ask' && g.help.t > 0.6 ? g.help.kind : null, helpLeft: g.help ? Math.max(1, Math.ceil(HELP_TIME - g.help.t)) : 0, helping: g.help?.state === 'busy' });
 /** นาฬิกาในเรื่องเดิน 1 นาทีทุก 5 วิ */
 const clockAt = (start: string, add: number) => { const [h, m] = start.split(':').map(Number), t = h * 60 + m + add; return `${String(Math.floor(t / 60)).padStart(2, '0')}:${String(t % 60).padStart(2, '0')}`; };
 const place = (el: RefObject<HTMLElement | null>, p: { x: number; y: number } | null, half = 0) => { if (el.current && p) el.current.style.transform = `translate(${Math.max(half + 8, Math.min(innerWidth - half - 8, p.x))}px, ${p.y}px)`; };
 
 export function GameBoard({ scene, high, level, story, onEnd, onRestart, onQuit, lesson = false, onLessonDone }: Props) {
-  const [game] = useState(() => lesson ? createLesson(destFor(level)) : createGame(Math.random, destFor(level), hurryFor(level)));
+  const [game] = useState(() => lesson ? createLesson(destFor(level)) : createGame(Math.random, destFor(level), hurryFor(level), true));
   const [step, setStep] = useState<Lesson['step']>('sit'), learned = useRef(onLessonDone);
   useEffect(() => { learned.current = onLessonDone; });
   const [dealt] = useState(() => deal()), [told] = useState(() => ({ ...story, clock: clockAt(story.clock, dealt.late) }));
@@ -84,6 +84,7 @@ export function GameBoard({ scene, high, level, story, onEnd, onRestart, onQuit,
       else if (e.type === 'offer') { sfx.alert(); const call = RIDERS[e.rival].call; if (call && !game.prank) line(call, 'r' + e.rival); }
       else if (e.type === 'help') { sfx.alert(); replied = false; line(e.kind === 'tea' ? `ว้าย! ${drink.name}หก ${drink.emoji}` : HELPS[e.kind].who[0][1], 'h0'); }
       else if (e.type === 'visit') sfx.alert();
+      else if (e.type === 'event') sfx.alert();
       else if (e.type === 'note') { if (e.key === 'missedSeat' || e.key === 'noSeat') sfx.tick(); else if (e.key !== 'rushLate') sfx.pok(); if (e.key === 'standUp') scene.lostShoe = false; say(e.key); }
       else if (e.type === 'points') {
         const bad = BAD.has(e.key); pop(`${signed(e.score)}${e.key === 'sitting' ? '' : ` ${REASONS[e.key]}`}${e.key === 'yield' && e.combo > 1 ? ` x${e.combo}` : ''}`, e.score < 0, e.karma);
@@ -180,8 +181,8 @@ export function GameBoard({ scene, high, level, story, onEnd, onRestart, onQuit,
   const resume = useCallback(() => { pausedRef.current = false; setPaused(false); }, []);
 
   useEffect(() => {
-    const down = (e: KeyboardEvent) => { if (e.repeat || e.ctrlKey || e.metaKey || e.altKey) return; const k = e.code; if (pausedRef.current || game.help?.state === 'busy') return; if (k === 'Escape') { e.preventDefault(); pause(); return; } if (!begun.current) { if (k === 'KeyA' || k === 'ArrowLeft' || k === 'Digit1') block.current(-1); else if (k === 'KeyD' || k === 'ArrowRight' || k === 'Digit3') block.current(1); return; } if (k === 'KeyA' || k === 'Digit1') game.dash(); else if (k === 'KeyS' || k === 'Digit2') game.yieldSeat(); else if (k === 'KeyD' || k === 'Digit3') sleepDown(); else if (k === 'KeyF' || k === 'Digit4') { if (game.prank) game.warn(); else if (game.help) game.goHelp(); else game.getOff(); } };
-    const up = (e: KeyboardEvent) => { if (e.code === 'KeyD' || e.code === 'Digit3') sleepUp(); };
+    const down = (e: KeyboardEvent) => { if (e.repeat || e.ctrlKey || e.metaKey || e.altKey) return; const k = e.code; if (pausedRef.current || game.help?.state === 'busy') return; if (k === 'Escape') { e.preventDefault(); pause(); return; } if (!begun.current) { if (k === 'KeyA' || k === 'ArrowLeft' || k === 'Digit1') block.current(-1); else if (k === 'KeyD' || k === 'ArrowRight' || k === 'Digit3') block.current(1); return; } if (k === 'KeyA' || k === 'Digit1') game.dash(); else if (k === 'KeyS' || k === 'Digit2') game.yieldSeat(); else if (k === 'KeyD' || k === 'Digit3') sleepDown(); else if (k === 'KeyF' || k === 'Digit4') { if (game.event && !game.event.done) { if (game.event.kind === 'brake') game.hold(true); else game.choose(true); } else if (game.prank) game.warn(); else if (game.help) game.goHelp(); else game.getOff(); } else if (k === 'KeyG') game.choose(false); };
+    const up = (e: KeyboardEvent) => { if (e.code === 'KeyD' || e.code === 'Digit3') sleepUp(); else if (e.code === 'KeyF' || e.code === 'Digit4') game.hold(false); };
     addEventListener('keydown', down); addEventListener('keyup', up); addEventListener('blur', sleepUp);
     return () => { removeEventListener('keydown', down); removeEventListener('keyup', up); removeEventListener('blur', sleepUp); };
   }, [game, pause, sleepDown, sleepUp]);
@@ -235,7 +236,7 @@ export function GameBoard({ scene, high, level, story, onEnd, onRestart, onQuit,
 
       <footer hidden={!started} data-inset="bottom" className="absolute inset-x-0 bottom-0 z-20 text-center">
         <button type="button" aria-label="พักเกม หรือออกจากเกม" onClick={pause} className="absolute bottom-[max(8px,env(safe-area-inset-bottom))] left-2 z-10 flex h-11 items-center gap-1 rounded-xl border-3 border-ink bg-paper px-2.5 font-extrabold"><svg viewBox="0 0 24 24" className="size-4 fill-current" aria-hidden="true"><path d="M6 4h4.500v16H6zM13.500 4H18v16h-4.500z" /></svg>พัก</button>
-        <Controls seated={hud.seated} asleep={hud.asleep} offer={hud.offer} blocked={hud.blocked} visitor={!!hud.bubble} doors={hud.doors} prank={hud.prank} help={hud.help} helpLeft={hud.helpLeft} goHelp={() => game.goHelp()} warn={() => game.warn()} dash={() => game.dash()} yieldSeat={() => game.yieldSeat()} getOff={() => game.getOff()} sleepDown={sleepDown} sleepUp={sleepUp} sleepToggle={sleepToggle} />
+        <Controls seated={hud.seated} asleep={hud.asleep} offer={hud.offer} blocked={hud.blocked} event={hud.event} crowd={hud.crowd} choose={y => game.choose(y)} hold={on => game.hold(on)} visitor={!!hud.bubble} doors={hud.doors} prank={hud.prank} help={hud.help} helpLeft={hud.helpLeft} goHelp={() => game.goHelp()} warn={() => game.warn()} dash={() => game.dash()} yieldSeat={() => game.yieldSeat()} getOff={() => game.getOff()} sleepDown={sleepDown} sleepUp={sleepUp} sleepToggle={sleepToggle} />
       </footer>
       {hud.helping && game.help && <HelpGame drink={drink} kind={game.help.kind} limit={game.help.limit} onDone={ok => game.helped(ok)} />}
       {peek === 'open' && <PeekTicket level={level} story={told} car={dealt.car} from={STATIONS[0].name} dest={STATIONS[game.dest].name} arrive={clockAt(told.clock, game.dest * STATION_TIME / 5)} target={target} onClose={closeTicket} />}

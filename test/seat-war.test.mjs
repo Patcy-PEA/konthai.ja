@@ -75,7 +75,7 @@ test('ลงถูกสถานี +500, ลงผิดจบแบบหล�
 });
 test('ด่าน: ผ่านแล้วไกลขึ้นทีละสถานี ไม่เกิน 8 และไวขึ้น', () => {
   assert.deepEqual(Array.from({ length: MAX_LEVEL }, (_, i) => destFor(i + 1) + 1), [6, 7, 8, 8, 8]); assert.equal(destFor(MAX_LEVEL), STATIONS.length - 1); assert.ok(hurryFor(MAX_LEVEL) < hurryFor(1) && hurryFor(MAX_LEVEL) > 0.75);
-  assert.equal(cleared('king', 2100, targetFor(3)), true); assert.equal(cleared('king', 2099, targetFor(3)), false); assert.equal(cleared('missed', 9999, 100), false);
+  assert.equal(cleared('king', 3300, targetFor(3)), true); assert.equal(cleared('king', 3299, targetFor(3)), false); assert.equal(cleared('missed', 9999, 100), false);
   const g = createGame(seeded(4), 7); run(g, 210); assert.equal(g.missed || g.kicked, true); const h = createGame(seeded(4), 7); until(h, () => { h.karma = 100; return h.station === 7; }, 210); h.getOff(); assert.equal(h.wrong, false);
 });
 test('เหตุช่วงหลัง: สถานีที่ 4 เป็นต้นไปสลับกับตัวป่วน ชานมมาก่อน ช่วยทัน +100 ไม่ช่วยหรือทำไม่ทัน -100', () => {
@@ -135,3 +135,34 @@ test('เวลามินิเกมช่วยเหลือ เริ่�
 });
 
 test('เวลาพุ่งนั่งไม่เกิน 3 วิทุกสถานี', () => { assert.ok(STATIONS.every(s => s.seatTime <= 3)); });
+
+// อีเว้นระหว่างทาง: เปิดด้วยตัวเลือกที่สี่ของ createGame
+const ride = (kind, seated) => { const g = createGame(seeded(4), 7, 1, true); g.time = 25 + 8; g.tick(0); if (seated) { g.rush(1); g.seat = 1; g.seats[1] = { by: 'me' }; } g.event = { kind, t: 0, done: false }; g.drain(); return g; };
+const keys = ev => ev.filter(e => e.type === 'points').map(e => e.key);
+
+test('รถเบรก: จับราวค้างไว้ถึงจะไม่เซ', () => {
+  const a = ride('brake'); a.hold(true); assert.ok(keys(run(a, 2)).includes('gripped'));
+  const b = ride('brake'); b.hold(true); run(b, 1); b.hold(false); assert.ok(keys(run(b, 1.2)).includes('fell'));
+});
+test('ฝากถือของ: รับได้แต้ม แต่พุ่งนั่งมีเวลาน้อยลง', () => {
+  const g = ride('bag'); run(g, 0.6); g.choose(true); assert.ok(keys(g.drain()).includes('carry')); g.offer = null; until(g, () => g.offer); assert.ok(g.offer.ttl < STATIONS[1].seatTime);
+  const n = ride('bag'), s = n.score; run(n, 0.6); n.choose(false); assert.equal(n.event.done, true); assert.equal(keys(n.drain()).includes('carry'), false);
+});
+test('แม่โทรมา: รับได้ Karma แต่พุ่งนั่งไม่ได้ชั่วครู่', () => {
+  const g = ride('call'); run(g, 0.6); g.choose(true); g.offer = { seat: 0, decoy: null, rival: 7, t: 0, ttl: 3, blocked: false }; g.dash(); assert.equal(g.seat, null);
+  const n = ride('call'); assert.ok(keys(run(n, 4)).includes('callNo'));
+});
+test('เด็กเตะเบาะ: ลุกหรือทน', () => {
+  const up = ride('kid', true); run(up, 0.6); up.choose(true); assert.equal(up.seat, null); assert.ok(keys(up.drain()).includes('kidUp'));
+  const stay = ride('kid', true); run(stay, 0.6); stay.choose(false); assert.equal(stay.seat, 1); assert.ok(keys(stay.drain()).includes('kidStay'));
+});
+test('ถึงปลายทางคนแน่น ต้องขอทางสองทีก่อนลง', () => {
+  const g = createGame(seeded(4), 3, 1, true); until(g, () => { g.karma = 100; return g.doorsOpen && g.station === 3; });
+  g.getOff(); g.getOff(); assert.equal(g.over, false); g.getOff(); assert.equal(g.over, true); assert.equal(g.missed, false); assert.equal(g.wrong, false);
+});
+test('ตลอดเที่ยวได้เจออีเว้นหลายแบบ ไม่ชนกับตัวป่วนและเหตุ', () => {
+  const g = createGame(seeded(9), 7, 1, true), seen = new Set(); while (!g.over) { g.karma = 100; g.tick(1 / 30); if (g.event && !g.event.done) { seen.add(g.event.kind); assert.ok(!g.prank && !g.help); } } assert.ok(seen.size >= 3, [...seen].join());
+});
+test('จับราวครั้งก่อนไม่ค้างไปถึงเบรกครั้งหน้า แม้ไม่ได้ส่งสัญญาณปล่อยนิ้ว', () => {
+  const g = ride('brake'); g.hold(true); run(g, 2); g.event = { kind: 'brake', t: 0, done: false }; assert.ok(keys(run(g, 2)).includes('fell'));
+});

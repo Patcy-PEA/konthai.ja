@@ -1,6 +1,6 @@
 // กติกาล้วนๆ ไม่แตะหน้าจอ ทดสอบได้ด้วย npm test ที่ root
 import { gotSeat } from './queue.ts';
-import { BLOCK_CHANCE, BLOCK_BONUS, SEAT_MAX, MINI_TIME, MINI_STEP, RED_GROUP, RED_SEATS, PRANK_AT, PRANK_TIME, PRANKS, RUSH_SEATS, HELP_FROM, HELP_TIME, type HelpKind, EXIT_WINDOW, TIRED_AFTER, WARM_SEAT, CALM_EVERY, COMBO_MAX, COMBO_STEP, DECOYS, FAKES, FAST_DASH, POINTS, PRIORITY, RIDERS, STAR_CHANCE, STAR_RIVALS, STATIONS, STATION_TIME, type DecoyId, type TitleId } from '../data/gameData.ts';
+import { EVENT_AT, EVENT_TIME, BRAKE_AT, CARRY_TIME, CARRY_RATE, CALL_BUSY, EXIT_CROWD, type EventKind, BLOCK_CHANCE, BLOCK_BONUS, SEAT_MAX, MINI_TIME, MINI_STEP, RED_GROUP, RED_SEATS, PRANK_AT, PRANK_TIME, PRANKS, RUSH_SEATS, HELP_FROM, HELP_TIME, type HelpKind, EXIT_WINDOW, TIRED_AFTER, WARM_SEAT, CALM_EVERY, COMBO_MAX, COMBO_STEP, DECOYS, FAKES, FAST_DASH, POINTS, PRIORITY, RIDERS, STAR_CHANCE, STAR_RIVALS, STATIONS, STATION_TIME, type DecoyId, type TitleId } from '../data/gameData.ts';
 
 export const SEATS = 6;
 export const TOTAL_TIME = STATIONS.length * STATION_TIME;
@@ -14,6 +14,9 @@ export interface PrankState { who: number; t: number; done: '' | 'warned' | 'ign
 export interface HelpState { kind: HelpKind; t: number; state: 'ask' | 'busy' | 'ok' | 'fail'; after: number; /** เวลามินิเกม */ limit: number }
 export interface Stats { yields: number; noYield: number; caught: number; badSeat: number; fakeYield: number; seats: number; sitTime: number; standTime: number; sleepTime: number; bestCombo: number; warns: number }
 
+/** อีเว้นระหว่างทาง done = ตัดสินใจ/หมดเวลาแล้ว */
+export interface RideEvent { kind: EventKind; t: number; done: boolean }
+
 export type PointKey = keyof typeof POINTS;
 export type GameEvent =
   | { type: 'station'; index: number; slid: boolean; asleep: boolean }
@@ -21,6 +24,7 @@ export type GameEvent =
   | { type: 'visit'; real: boolean }
   | { type: 'prank'; who: number }
   | { type: 'help'; kind: HelpKind }
+  | { type: 'event'; kind: EventKind }
   | { type: 'points'; key: PointKey; score: number; karma: number; combo: number }
   | { type: 'note'; key: 'missedSeat' | 'noSeat' | 'excused' | 'standUp' | 'needSeat' | 'rushLate' | 'sleptThrough' }
   | { type: 'end'; kicked: boolean };
@@ -31,6 +35,13 @@ export interface Game {
   seat: number | null; asleep: boolean; offer: Offer | null; visit: Visit | null;
   prank: PrankState | null; help: HelpState | null;
   over: boolean; kicked: boolean;
+  event: RideEvent | null;
+  /** คนขวางประตูตอนถึงปลายทาง ต้องขอทางอีกกี่ที */
+  crowd: number;
+  /** ตอบอีเว้น: true = ปุ่มรับ / false = ปุ่มปฏิเสธ */
+  choose(yes: boolean): void;
+  /** กดค้าง/ปล่อย ปุ่มจับราว */
+  hold(on: boolean): void;
   /** ลำดับสถานีที่ต้องลง */
   readonly dest: number;
   /** รถจอดอยู่ ลงได้ */
@@ -44,10 +55,10 @@ export interface Game {
   dash(): void; getOff(): void; yieldSeat(): void; sleep(on: boolean): void; tick(dt: number): void; drain(): GameEvent[];
 }
 
-export function createGame(rng: () => number = Math.random, dest = 5, hurry = 1): Game {
+export function createGame(rng: () => number = Math.random, dest = 5, hurry = 1, extras = false): Game {
   const pick = (n: number) => Math.floor(rng() * n);
   let events: GameEvent[] = [];
-  let gap = 1.2, visitIn = 0, lock = 0, sleepLock = 0, sitAcc = 0, calmAcc = 0, glanceAcc = 0, lastFake = false, standFor = 0, satFor = 0, firstPrank = -1, redVisit = false, helps: HelpKind[] = [], helped = 0;
+  let gap = 1.2, visitIn = 0, lock = 0, sleepLock = 0, sitAcc = 0, calmAcc = 0, glanceAcc = 0, lastFake = false, standFor = 0, satFor = 0, firstPrank = -1, redVisit = false, helps: HelpKind[] = [], helped = 0, deck: EventKind[] = [], holding = false, carry = 0;
   const emit = (e: GameEvent) => { events.push(e); };
   const onRed = () => g.seat !== null && RED_SEATS.includes(g.seat);
   const cfg = () => STATIONS[g.station];
@@ -76,7 +87,14 @@ export function createGame(rng: () => number = Math.random, dest = 5, hurry = 1)
 
   const g: Game = {
     seats: [], stats: { yields: 0, noYield: 0, caught: 0, badSeat: 0, fakeYield: 0, seats: 0, sitTime: 0, standTime: 0, sleepTime: 0, bestCombo: 0, warns: 0 },
-    time: 0, station: 0, score: 0, karma: 100, combo: 0, seat: null, asleep: false, offer: null, visit: null, prank: null, help: null, over: false, kicked: false, dest, doorsOpen: false, missed: false, wrong: false,
+    time: 0, station: 0, score: 0, karma: 100, combo: 0, seat: null, asleep: false, offer: null, visit: null, prank: null, help: null, over: false, kicked: false, dest, doorsOpen: false, missed: false, wrong: false, event: null, crowd: 0,
+
+    choose(yes) {
+      const v = g.event;
+      if (g.over || !v || v.done || v.kind === 'brake' || v.t < 0.4) return; // กันนิ้วที่กดปุ่มอื่นอยู่พอดี
+      settle(v, yes);
+    },
+    hold(on) { holding = on; },
 
     rush(rank) {
       if (g.seat !== null || g.time > 0) return;
@@ -108,6 +126,7 @@ export function createGame(rng: () => number = Math.random, dest = 5, hurry = 1)
     },
     getOff() {
       if (g.over || !g.doorsOpen) return;
+      if (g.station === g.dest && g.crowd > 0) { g.crowd--; emit({ type: 'note', key: 'excused' }); return; }
       g.seat = null; if (g.station === g.dest) give('exit'); else g.wrong = true;
       finish(false);
     },
@@ -138,6 +157,10 @@ export function createGame(rng: () => number = Math.random, dest = 5, hurry = 1)
          if (firstPrank < 0) firstPrank = pick(PRANKS.length); g.prank = { who: (firstPrank + g.station) % PRANKS.length, t: 0, done: '', after: 0 }; emit({ type: 'prank', who: g.prank.who }); } }
       else if (p.done) { p.after += dt; if (p.after > 2.4) g.prank = null; }
       else if ((p.t += dt) >= PRANK_TIME) { p.done = 'ignored'; give('noWarn'); if (g.over) return; }
+      carry -= dt;
+      const v = g.event;
+      if (v && !v.done) { v.t += dt; if (v.kind === 'brake') { if (v.t >= BRAKE_AT) { const ok = holding || g.seat !== null; v.done = true; holding = false; give(ok ? 'gripped' : 'fell'); } } else if (v.kind === 'kid' && g.seat === null) v.done = true; else if (v.t >= EVENT_TIME) settle(v, false, true); if (g.over) return; }
+      else if (extras && clock >= EVENT_AT && clock - dt < EVENT_AT) spawn();
       const index = Math.floor(g.time / STATION_TIME);
       if (index !== g.station) {
         // เข้าสถานีใหม่: เบรกแรง คนนั่งไหลตกเบาะ ต้องแย่งกันใหม่
@@ -145,6 +168,7 @@ export function createGame(rng: () => number = Math.random, dest = 5, hurry = 1)
         if (slid) stand(newRider());
         if (g.offer) closeOffer();
         g.seats.forEach((s, i) => { if (s.by === 'visitor') g.seats[i] = newRider(); });
+        g.event = null; holding = false; if (extras && index === g.dest) g.crowd = EXIT_CROWD;
         gap = 1.4; emit({ type: 'station', index, slid, asleep });
       }
       const into = g.time - index * STATION_TIME; g.doorsOpen = index > 0 && into < EXIT_WINDOW;
@@ -153,6 +177,21 @@ export function createGame(rng: () => number = Math.random, dest = 5, hurry = 1)
     },
     drain() { const e = events; events = []; return e; },
   };
+
+  // สับไพ่อีเว้นแล้วแจกทีละใบ ใบที่ใช้กับท่าตอนนี้ไม่ได้ (เบรกตอนนั่ง เด็กเตะตอนยืน) เก็บไว้ก่อน
+  function spawn() {
+    if (g.station === 0 || g.station === g.dest) return;
+    const fits = (k: EventKind) => (k === 'brake' ? g.seat === null : k === 'kid' ? g.seat !== null : true);
+    if (!deck.some(fits)) { const all: EventKind[] = ['brake', 'bag', 'call', 'kid']; while (all.length) deck.push(all.splice(pick(all.length), 1)[0]); }
+    const [kind] = deck.splice(deck.findIndex(fits), 1); g.event = { kind, t: 0, done: false }; emit({ type: 'event', kind });
+  }
+  /** ตัดสินอีเว้น timeout = ปล่อยจนหมดเวลา */
+  function settle(v: RideEvent, yes: boolean, timeout = false) {
+    v.done = true;
+    if (v.kind === 'bag') { if (yes) { carry = CARRY_TIME; give('carry'); } }
+    else if (v.kind === 'call') { if (yes) { lock = CALL_BUSY; give('callYes'); } else give('callNo'); }
+    else if (v.kind === 'kid' && g.seat !== null) { if (yes && !timeout) { stand(newRider()); give('kidUp'); } else give('kidStay'); }
+  }
 
   function tickStanding(dt: number) {
     g.stats.standTime += dt; calmAcc += dt; standFor += dt;
@@ -166,7 +205,7 @@ export function createGame(rng: () => number = Math.random, dest = 5, hurry = 1)
       const stars = STAR_RIVALS.filter(i => !g.seats.some(s => s.by === 'rider' && s.who === i) && !(was.by === 'rider' && was.who === i));
       const rival = stars.length && rng() < STAR_CHANCE ? stars[pick(stars.length)] : newRider(was.by === 'rider' ? was.who : -1).who;
       const blocked = g.station > 0 && rng() < BLOCK_CHANCE;
-      g.offer = { seat, decoy, rival, t: 0, ttl: Math.min(SEAT_MAX, cfg().seatTime + (blocked ? BLOCK_BONUS : 0)) * hurry, blocked }; emit({ type: 'offer', decoy: !!decoy, rival });
+      g.offer = { seat, decoy, rival, t: 0, ttl: Math.min(SEAT_MAX, cfg().seatTime + (blocked ? BLOCK_BONUS : 0)) * hurry * (carry > 0 ? CARRY_RATE : 1), blocked }; emit({ type: 'offer', decoy: !!decoy, rival });
     }
   }
 

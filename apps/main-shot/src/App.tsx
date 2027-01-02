@@ -9,7 +9,7 @@ import { ResultScreen } from './components/ResultScreen.tsx';
 import { EndlessResult } from './components/EndlessResult.tsx';
 import { StartScreen } from './components/StartScreen.tsx';
 import { StageScene } from './scene/stage.ts';
-import { CARD_POINTS, LEVELS, OUTFITS, castIds, isAlive } from './data/gameData.ts';
+import { CARD_POINTS, ENDLESS_OPEN, LEVELS, OUTFITS, castIds, isAlive } from './data/gameData.ts';
 import { load, pickOutfit, store, type Save } from './utils/save.ts';
 
 const HIGH_KEY = 'mainshot:high';
@@ -24,7 +24,7 @@ export function App() {
   useEffect(() => { try { const s = new StageScene(host.current!); setScene(s); return () => s.dispose(); } catch { setFailed(true); } }, []);
 
   // ∞ เล่นได้เมื่อผ่านครบทุกงาน
-  const endless = !!save.endless && save.cleared >= LEVELS.length;
+  const endless = ENDLESS_OPEN && !!save.endless && save.cleared >= LEVELS.length;
   const oshi = Math.min(save.oshi?.[save.level] ?? 0, castIds(save.level).length - 1);
   const pickOshi = (i: number) => { const all = LEVELS.map((_, l) => save.oshi?.[l] ?? 0); all[save.level] = i; keep({ ...save, oshi: all }); };
   // key={round} สร้างหน้าจอเล่นใหม่ทั้งก้อนทุกตา ไม่มีสถานะตาเก่าค้าง

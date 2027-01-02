@@ -2,7 +2,7 @@ import { EXIT_WINDOW, STATIONS } from '../data/gameData.ts';
 
 /** ป้ายเส้นทางในโบกี้: จอดอยู่บอกชื่อสถานีนี้ รถวิ่งแล้วบอกสถานีต่อไป */
 /** dest = ใส่เฉพาะด่านแรก ให้ป้ายช่วยจำว่าตั๋วลงที่ไหน */
-export function RouteSign({ station, into, asleep, dest, doors, brake, stops }: { stops?: number; brake?: number; station: number; into: number; asleep: boolean; dest?: number; doors: boolean }) {
+export function RouteSign({ station, into, asleep, dest, doors, brake, ride }: { /** โหมด ∞: ตั๋วใบปัจจุบัน ลงสถานีไหน อีกกี่ป้าย */ ride?: { to: number; left: number }; brake?: number; station: number; into: number; asleep: boolean; dest?: number; doors: boolean }) {
   const here = into < EXIT_WINDOW, name = STATIONS[here ? station : (station + 1) % STATIONS.length].name;
   const arrived = !asleep && doors && station === dest;
   return (
@@ -22,7 +22,11 @@ export function RouteSign({ station, into, asleep, dest, doors, brake, stops }: 
       {brake ? <p className="brake-sign" role="alert"><b>🚨 รถจะเบรก! จับเสาเร็ว</b><i style={{ transform: `scaleX(${brake})` }} /></p> : <p className={`mt-1 grid h-11 place-items-center px-2 whitespace-nowrap ${asleep ? 'bg-[#2a2338] text-white/70' : here ? 'bg-[#ff9a1f] text-ink' : 'bg-violet text-white'}`} role="status">
         {asleep ? <span className="text-lg leading-none">หลับอยู่ มองไม่เห็นป้าย</span> : <span key={name + here} className="flex animate-quip items-baseline gap-2 leading-none"><small className="text-base">{!here ? 'สถานีต่อไป' : station ? 'ถึงแล้ว' : 'สถานี'}</small><b className="text-[1.55rem] font-extrabold">{name}</b></span>}
       </p>}
-      {stops !== undefined && <p className="border-t-3 border-ink bg-gold px-2 py-0.5 text-center text-sm leading-tight font-extrabold">∞ ผ่านมา {stops} ป้าย</p>}
+      {ride && (
+        <p className={`border-t-3 border-ink px-2 py-0.5 text-center text-sm leading-tight font-extrabold ${ride.left === 0 && doors && !asleep ? 'bg-[#2f8a1d] text-white' : 'bg-gold'}`}>
+          {ride.left === 0 && doors && !asleep ? 'ถึงแล้ว! กดปุ่มเขียวลงเลย' : <>🎫 ลง {STATIONS[ride.to].name}{ride.left > 0 && ` · อีก ${ride.left} สถานี`}</>}
+        </p>
+      )}
       {dest !== undefined && (
         <p className={`border-t-3 border-ink px-2 py-0.5 text-center text-sm leading-tight font-extrabold ${arrived ? 'bg-[#2f8a1d] text-white' : 'bg-gold'}`}>
           {arrived ? 'ถึงแล้ว! กดปุ่มเขียวลงรถเลย' : <>ตั๋วเรา ลง {STATIONS[dest].name}{dest > station && ` · อีก ${dest - station} สถานี`}</>}

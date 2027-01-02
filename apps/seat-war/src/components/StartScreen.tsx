@@ -24,7 +24,7 @@ export function StartScreen({ scene, level, endless, open, best, onMode, onReset
       <section data-inset="bottom" className="how absolute" aria-label="วิธีเล่น">
         <div className="modes" role="group" aria-label="เลือกโหมด">
           <button type="button" aria-pressed={!endless} onClick={() => onMode(false)}><b>ด่าน</b><small>ด่าน {level} / {MAX_LEVEL}</small></button>
-          <button type="button" aria-pressed={endless} disabled={!open} onClick={() => onMode(true)}><b>{open ? '∞ ไม่จบ' : '🔒 ∞ ไม่จบ'}</b><small>{!open ? `ผ่านครบ ${MAX_LEVEL} ด่านก่อน` : best ? `สูงสุด ${best.toLocaleString()}` : 'นั่งยาวๆ'}</small></button>
+          <button type="button" aria-pressed={endless} disabled={!open} onClick={() => onMode(true)}><b>{open ? '∞ ไม่จบ' : '🔒 ∞ ไม่จบ'}</b><small>{!open ? `ผ่านครบ ${MAX_LEVEL} ด่านก่อน` : best ? `สูงสุด ${best.toLocaleString()}` : 'รับตั๋วเรื่อยๆ'}</small></button>
         </div>
         <ol>
           {HOW_TO.map(({ icon, what, why }) => <li key={what}><i className={`how-${icon}`}>{ICONS[icon]}</i><b>{what}</b><small>{why}</small></li>)}

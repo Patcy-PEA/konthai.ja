@@ -22,7 +22,7 @@ import { MuteButton } from './Corner.tsx';
 import { Ticket } from './Ticket.tsx';
 import { canTalk, isElder, announce, hush, sfx, stopTrain, talkAs, trainSound } from '../utils/sound.ts';
 
-export interface Result { title: TitleId; score: number; dest: string; at: string; target: number; mission: string; color: string; ending: string; yields: number; scolded: number; warns: number; level: number; /** มีค่า = เล่นโหมด ∞ ผ่านมากี่ป้าย */ stops?: number }
+export interface Result { tickets?: number; title: TitleId; score: number; dest: string; at: string; target: number; mission: string; color: string; ending: string; yields: number; scolded: number; warns: number; level: number; /** มีค่า = เล่นโหมด ∞ ผ่านมากี่ป้าย */ stops?: number }
 interface Props { scene: TrainScene; high: number; level: number; story: Story; onEnd: (r: Result) => void; onRestart: () => void; onQuit: () => void; endless?: boolean; lesson?: boolean; onLessonDone: () => void }
 
 /** ดูคลิปเปิดเต็มครั้งเดียว ตาต่อไปเริ่มที่แนะนำตัวแชมป์ */
@@ -32,8 +32,8 @@ const LINE_OF: Partial<Record<PointKey, keyof typeof LINES>> = { caught: 'fakeSl
 const BAD = new Set<PointKey>(['fell', 'callNo', 'kidStay', 'redSeat', 'noYield', 'caught', 'fakeYield', 'decoySeat', 'coldSeat', 'noTea', 'noCall']);
 const signed = (n: number) => (n > 0 ? '+' : '−') + Math.abs(n);
 
-interface Hud { score: number; karma: number; time: number; station: number; stops: number; seated: boolean; asleep: boolean; combo: number; bubble: string; real: boolean; offer: boolean; blocked: boolean; into: number; doors: boolean; prank: boolean; help: HelpKind | null; helpLeft: number; helping: boolean; event: EventKind | null; crowd: number; busy: boolean; teach: boolean; eventLeft: number; held: number }
-const hudOf = (g: Game): Hud => ({ score: g.score, karma: g.karma, time: Math.floor(g.time / 5), station: g.station, stops: g.stops, seated: g.seat !== null, asleep: g.asleep, combo: g.combo, bubble: g.visit ? (g.visit.real ? PRIORITY : FAKES)[g.visit.who].say[g.visit.say] : '', real: !!g.visit?.real, offer: !!g.offer, blocked: !!g.offer?.blocked, event: g.event && !g.event.done ? g.event.kind : null, crowd: g.station === g.dest ? g.crowd : 0, busy: g.busy > 0, teach: !!g.event?.teach, held: Math.round((g.event?.held ?? 0) * 20) / 20, eventLeft: g.event && !g.event.done ? Math.ceil(((g.event.kind === 'brake' ? BRAKE_AT : EVENT_TIME) - g.event.t) * 10) / 10 : 0, into: Math.floor((g.time % STATION_TIME) * 10) / 10, doors: g.doorsOpen, prank: !!g.prank && !g.prank.done && g.prank.t > 0.6, help: g.help?.state === 'ask' && g.help.t > 0.6 ? g.help.kind : null, helpLeft: g.help ? Math.max(1, Math.ceil(HELP_TIME - g.help.t)) : 0, helping: g.help?.state === 'busy' });
+interface Hud { dest: number; tickets: number; score: number; karma: number; time: number; station: number; stops: number; seated: boolean; asleep: boolean; combo: number; bubble: string; real: boolean; offer: boolean; blocked: boolean; into: number; doors: boolean; prank: boolean; help: HelpKind | null; helpLeft: number; helping: boolean; event: EventKind | null; crowd: number; busy: boolean; teach: boolean; eventLeft: number; held: number }
+const hudOf = (g: Game): Hud => ({ score: g.score, karma: g.karma, time: Math.floor(g.time / 5), station: g.station, stops: g.stops, seated: g.seat !== null, asleep: g.asleep, combo: g.combo, bubble: g.visit ? (g.visit.real ? PRIORITY : FAKES)[g.visit.who].say[g.visit.say] : '', real: !!g.visit?.real, offer: !!g.offer, blocked: !!g.offer?.blocked, event: g.event && !g.event.done ? g.event.kind : null, crowd: (g.endless ? g.stops : g.station) === g.dest ? g.crowd : 0, dest: g.dest, tickets: g.tickets, busy: g.busy > 0, teach: !!g.event?.teach, held: Math.round((g.event?.held ?? 0) * 20) / 20, eventLeft: g.event && !g.event.done ? Math.ceil(((g.event.kind === 'brake' ? BRAKE_AT : EVENT_TIME) - g.event.t) * 10) / 10 : 0, into: Math.floor((g.time % STATION_TIME) * 10) / 10, doors: g.doorsOpen && (!g.endless || g.stops === g.dest), prank: !!g.prank && !g.prank.done && g.prank.t > 0.6, help: g.help?.state === 'ask' && g.help.t > 0.6 ? g.help.kind : null, helpLeft: g.help ? Math.max(1, Math.ceil(HELP_TIME - g.help.t)) : 0, helping: g.help?.state === 'busy' });
 /** นาฬิกาในเรื่องเดิน 1 นาทีทุก 5 วิ */
 const clockAt = (start: string, add: number) => { const [h, m] = start.split(':').map(Number), t = h * 60 + m + add; return `${String(Math.floor(t / 60)).padStart(2, '0')}:${String(t % 60).padStart(2, '0')}`; };
 const place = (el: RefObject<HTMLElement | null>, p: { x: number; y: number } | null, half = 0) => { if (el.current && p) el.current.style.transform = `translate(${Math.max(half + 8, Math.min(innerWidth - half - 8, p.x))}px, ${p.y}px)`; };
@@ -45,6 +45,9 @@ export function GameBoard({ scene, high, level, story, onEnd, onRestart, onQuit,
   const [step, setStep] = useState<Lesson['step']>('sit'), learned = useRef(onLessonDone);
   useEffect(() => { learned.current = onLessonDone; });
   const [dealt] = useState(() => deal()), [told] = useState(() => ({ ...story, clock: clockAt(story.clock, dealt.late) }));
+  const firstStop = STATIONS[((game.dest % STATIONS.length) + STATIONS.length) % STATIONS.length];
+  const [fresh, setFresh] = useState('');
+  useEffect(() => { if (!fresh) return; const t = setTimeout(() => setFresh(''), 2800); return () => clearTimeout(t); }, [fresh]);
   const goal = endless ? high : targetFor(game.dest) + dealt.bonus, drink = drinkFor(level);
   const [hud, setHud] = useState(() => hudOf(game));
   const [quip, setQuip] = useState({ id: 0, text: '', bad: false });
@@ -101,7 +104,8 @@ export function GameBoard({ scene, high, level, story, onEnd, onRestart, onQuit,
         if (e.key === 'redSeat') { scene.cursed = 2.4; curse(); }
         if (bad) { sfx.bong(); shake(); face('awkward', 1.3); } else if (e.key === 'exit') sfx.ting(4); else if (e.key === 'yield') { sfx.ting(e.combo); face('touched', 1.3); } else sfx.pok();
         if (e.key === 'fastSeat') scene.lostShoe = true; else if (e.key === 'yield' || e.key === 'fakeYield') scene.lostShoe = false;
-      } else if (e.type === 'end' && e.kicked) sfx.bong();
+      } else if (e.type === 'ticket') { setFresh(STATIONS[game.dest % STATIONS.length].name); sfx.chime(); }
+      else if (e.type === 'end' && e.kicked) sfx.bong();
     };
 
     scene.setMode({ name: 'platform', champ: dealt.champ }); scene.spill(drink); let boarding = false, opened = false, came = false, clipNo = 0, lineKey = '';
@@ -143,8 +147,8 @@ export function GameBoard({ scene, high, level, story, onEnd, onRestart, onQuit,
       if (game.over) {
         over += dt; if (over < HITSTOP) return;
         const bad = game.kicked || game.missed || game.wrong;
-        if (!showed) { showed = true; setEnding(lesson ? 'สอนจบแล้ว!' : game.kicked ? 'โดนเชิญลงสถานีหน้า!' : game.missed ? 'เลยป้ายแล้ว!' : game.wrong ? 'ลงผิดสถานี!' : endless ? 'ลงแล้ว เก็บแต้ม!' : 'ลงถูกแล้ว!'); if (bad) { sfx.lose(); shake(); } else sfx.win(); if (!game.missed) scene.setMode({ name: game.kicked ? 'kicked' : 'exit', game }); else scene.face = 'panic'; }
-        if (over > HITSTOP + END_SCENE) { scene.onFrame = undefined; if (lesson) learned.current(); else done.current({ title: titleFor(game), score: game.score, dest: endless ? 'ป้ายไหนก็ได้' : STATIONS[game.dest].name, at: STATIONS[game.station + (game.missed ? 1 : 0)]?.name ?? DEPOT, stops: endless ? game.stops : undefined, target: endless ? 0 : goal, mission: endless ? 'นั่งยาว ∞' : story.title, color: TICKET_COLOR[story.kind], ending: game.kicked ? story.kicked : game.missed ? story.missed : game.wrong ? story.wrong : endless ? `รอดมาได้ ${game.stops} ป้าย แล้วเดินลงแบบเท่ๆ` : story.win, yields: game.stats.yields, scolded: scolded(game.stats), warns: game.stats.warns, level }); }
+        if (!showed) { showed = true; setEnding(lesson ? 'สอนจบแล้ว!' : game.kicked ? 'โดนเชิญลงสถานีหน้า!' : game.missed ? 'เลยป้ายแล้ว!' : game.wrong ? 'ลงผิดสถานี!' : endless ? 'จบรอบ เก็บแต้ม!' : 'ลงถูกแล้ว!'); if (bad) { sfx.lose(); shake(); } else sfx.win(); if (!game.missed) scene.setMode({ name: game.kicked ? 'kicked' : 'exit', game }); else scene.face = 'panic'; }
+        if (over > HITSTOP + END_SCENE) { scene.onFrame = undefined; if (lesson) learned.current(); else done.current({ title: titleFor(game), score: game.score, dest: endless ? 'ทุกป้ายตามตั๋ว' : STATIONS[game.dest].name, at: STATIONS[game.station + (game.missed ? 1 : 0)]?.name ?? DEPOT, stops: endless ? game.stops : undefined, tickets: endless ? game.tickets : undefined, target: endless ? 0 : goal, mission: endless ? 'นั่งยาว ∞' : story.title, color: TICKET_COLOR[story.kind], ending: game.kicked ? story.kicked : game.missed ? story.missed : game.wrong ? story.wrong : endless ? `รอดมาได้ ${game.stops} ป้าย แล้วเดินลงแบบเท่ๆ` : story.win, yields: game.stats.yields, scolded: scolded(game.stats), warns: game.stats.warns, level }); }
         return;
       }
       trainSound(scene.speed, dt);
@@ -227,7 +231,7 @@ export function GameBoard({ scene, high, level, story, onEnd, onRestart, onQuit,
       </div>
 
       <header hidden={!started} data-inset="top" className="absolute inset-x-0 top-0 z-20 mx-auto max-w-[760px] px-2.5 pt-[max(10px,env(safe-area-inset-top))] [@media(max-height:520px)]:flex [@media(max-height:520px)]:gap-2">
-        <RouteSign stops={endless ? hud.stops : undefined} brake={hud.event === 'brake' ? hud.eventLeft / BRAKE_AT : 0} station={hud.station} into={hud.into} asleep={hud.asleep} dest={!endless && level === 1 ? game.dest : undefined} doors={hud.doors} />
+        <RouteSign ride={endless ? { to: hud.dest % STATIONS.length, left: hud.dest - hud.stops } : undefined} brake={hud.event === 'brake' ? hud.eventLeft / BRAKE_AT : 0} station={hud.station} into={hud.into} asleep={hud.asleep} dest={!endless && level === 1 ? game.dest : undefined} doors={hud.doors} />
         {lesson && started && !ending && <Coach at={step} onSkip={onLessonDone} />}
         <div hidden={lesson} className="mt-2 flex items-stretch gap-2 [@media(max-height:520px)]:mt-0 [@media(max-height:520px)]:flex-1">
           <div className="flex min-w-0 flex-1 flex-col justify-center rounded-xl border-4 border-ink bg-paper px-2.5 py-1 leading-tight">
@@ -239,7 +243,7 @@ export function GameBoard({ scene, high, level, story, onEnd, onRestart, onQuit,
           <div className={`grid w-[78px] place-content-center rounded-xl border-4 border-ink text-center leading-none bg-gold`}><b className="text-2xl font-extrabold tabular-nums">{clockAt(told.clock, hud.time)}</b><small className="text-[13px]">เวลา</small></div>
           <MuteButton className="say say-sound grid w-12 place-content-center justify-items-center rounded-xl border-4 border-ink bg-paper" />
         </div>
-        <div hidden={lesson} className={`relative mt-2 flex min-h-11 justify-end [@media(max-height:520px)]:absolute ${level === 1 ? '[@media(max-height:520px)]:top-[130px]' : '[@media(max-height:520px)]:top-[106px]'} [@media(max-height:520px)]:left-2 [@media(max-height:520px)]:mt-0`}>
+        <div hidden={lesson || endless} className={`relative mt-2 flex min-h-11 justify-end [@media(max-height:520px)]:absolute ${level === 1 ? '[@media(max-height:520px)]:top-[130px]' : '[@media(max-height:520px)]:top-[106px]'} [@media(max-height:520px)]:left-2 [@media(max-height:520px)]:mt-0`}>
           <button type="button" aria-label={peek === 'new' ? 'ดูตั๋ว ได้ครั้งเดียว' : 'ดูตั๋วไปแล้ว'} disabled={peek !== 'new'} onClick={lookTicket} className="flex h-11 items-center gap-1.5 rounded-xl border-4 border-ink bg-gold px-2 font-extrabold disabled:bg-[#cbc4d8] disabled:text-[#6b6480]">
             <TicketIcon />
             <span>{peek === 'new' ? 'ดูตั๋ว' : 'ดูแล้ว'}</span>
@@ -256,7 +260,8 @@ export function GameBoard({ scene, high, level, story, onEnd, onRestart, onQuit,
       {hud.event && hud.event !== 'brake' && hud.event !== 'drop' && !paused && !ending && <EventDialog key={hud.event} kind={hud.event} left={hud.eventLeft} total={EVENT_TIME} teach={hud.teach} choose={y => game.choose(y)} held={hud.held} hold={on => game.hold(on)} />}
       {hud.helping && game.help && <HelpGame drink={drink} kind={game.help.kind} limit={game.help.limit} onDone={ok => game.helped(ok)} />}
       {peek === 'open' && <PeekTicket endless={endless} level={level} story={told} car={dealt.car} from={STATIONS[0].name} dest={STATIONS[game.dest]?.name ?? ''} arrive={clockAt(told.clock, game.dest * STATION_TIME / 5)} target={target} onClose={closeTicket} />}
-      {paused && <PauseDialog facts={[`${clockAt(told.clock, hud.time)} น.`, `${hud.score.toLocaleString()} แต้ม`]} onResume={resume} onRestart={onRestart} onQuit={onQuit} />}
+      {fresh && !paused && !ending && <p className="new-ticket" role="status">🎫 ตั๋วใบใหม่<b>ลง {fresh}</b></p>}
+      {paused && <PauseDialog onFinish={endless ? () => { resume(); game.stop(); } : undefined} facts={[`${clockAt(told.clock, hud.time)} น.`, `${hud.score.toLocaleString()} แต้ม`]} onResume={resume} onRestart={onRestart} onQuit={onQuit} />}
       {guide && phase === 'ticket' && <RideGuide onClose={() => { localStorage.setItem('seatwar:guide', '1'); setGuide(false); }} />}
       {lesson && !started && <div className={`coach-top at-${phase}`}><Coach at={phase === 'ticket' ? 'ticket' : 'queue'} onSkip={onLessonDone} /></div>}
       {!lesson && !started && <MuteButton className={`float-mute say say-sound ${phase === 'board' ? 'under-goal' : 'on-ticket'}`} />}
@@ -268,7 +273,7 @@ export function GameBoard({ scene, high, level, story, onEnd, onRestart, onQuit,
         : row.left > 0 && <QueuePad {...row} tap={side => block.current(side)} />)}
       {phase === 'ticket' && (
         <div className="absolute inset-0 z-30">
-          <Ticket endless={endless} level={level} story={told} car={dealt.car} target={target} from={STATIONS[0].name} arrive={clockAt(told.clock, game.dest * STATION_TIME / 5)} dest={STATIONS[game.dest]?.name ?? ''} />
+          <Ticket endless={endless} level={level} story={told} car={dealt.car} target={target} from={STATIONS[0].name} arrive={clockAt(told.clock, game.dest * STATION_TIME / 5)} dest={endless ? firstStop.name : STATIONS[game.dest]?.name ?? ''} />
           <PlayButton onClick={() => { boardingRef.current = true; setPhase('board'); scene.setMode({ name: 'board', queue }); }}>ขึ้นรถ</PlayButton>
         </div>
       )}

@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { EXIT_WINDOW, POINTS, REASONS, ENDLESS_STEPS, TICKET_COLOR, TICKET_STEPS, type Story } from '../data/gameData.ts';
 
 /** ตั๋วก่อนขึ้นรถ: เรื่องของตานี้ + สถานีปลายทาง */
-const KEYS = Object.keys(POINTS) as (keyof typeof POINTS)[], GAIN = KEYS.filter(k => POINTS[k].score > 0), LOSE = KEYS.filter(k => POINTS[k].score < 0);
+const KEYS = Object.keys(POINTS) as (keyof typeof POINTS)[], GAIN = KEYS.filter(k => POINTS[k].score > 0), LOSE = KEYS.filter(k => POINTS[k].score < 0 && k !== 'overshoot');
 
 export function Ticket({ story, from, dest, arrive, target, car, level, endless }: { endless?: boolean; level: number; car: number; story: Story; from: string; dest: string; arrive: string; target: number }) {
   const [back, setBack] = useState(false);
@@ -17,7 +17,7 @@ export function Ticket({ story, from, dest, arrive, target, car, level, endless 
           <p className="flex justify-between leading-snug"><b className="font-extrabold">{endless ? 'โหมด ∞' : `ด่าน ${level}`}</b><span>ตู้ {car}</span><span>ที่นั่ง <b className="font-extrabold">แย่งเอาเอง</b></span></p>
           <dl className="mt-2 grid grid-cols-[auto_1fr] items-baseline gap-x-3 leading-tight">
             <dt>จาก</dt><dd className="m-0 text-lg font-extrabold">{from}</dd>
-            <dt>ลงที่</dt><dd data-circle={!endless && level === 1} className="dest m-0 my-0.5 justify-self-start rounded-lg bg-gold px-2.5 pt-1 text-[clamp(1.6rem,7.500vw,1.95rem)] leading-snug font-extrabold whitespace-nowrap text-ink">{endless ? 'ป้ายไหนก็ได้' : dest}</dd>
+            <dt>ลงที่</dt><dd data-circle={!endless && level === 1} className="dest m-0 my-0.5 justify-self-start rounded-lg bg-gold px-2.5 pt-1 text-[clamp(1.6rem,7.500vw,1.95rem)] leading-snug font-extrabold whitespace-nowrap text-ink">{dest}</dd>
           </dl>
           {endless ? null : level === 1 ? (
             // ด่านแรก: คนอ่านตั๋วแล้วลืมว่าลงไหน เลยวงชื่อสถานีแล้วโยงลูกศรมาบอกตรงนั้นเลย

@@ -17,7 +17,9 @@ export const RIDE_STATIONS = 6, LONG_LEVEL = 4;
 export const hurryFor = (level: number) => 1 - (level - 1) * 0.04;
 export const MAX_LEVEL = 5;
 /** โหมด ∞: ไวขึ้นป้ายละ 2% จนเหลือ 60% */
-export const ENDLESS_RAMP = 0.02, ENDLESS_FLOOR = 0.6;
+export const ENDLESS_RAMP = 0.01, ENDLESS_FLOOR = 0.75;
+/** ∞: ตั๋วใบใหม่ให้ลงอีกกี่สถานีข้างหน้า (ต่ำสุด, สูงสุด) */
+export const TICKET_HOPS = [2, 4] as const;
 /** เลยสุดสายไปโผล่ที่ไหน */
 export const DEPOT = 'โรงจอดรถ';
 
@@ -138,7 +140,7 @@ export const POINTS = {
   carry: { score: 200, karma: 8 },
   callYes: { score: 100, karma: 6 }, callNo: { score: -60, karma: -5 },
   kidStay: { score: -40, karma: -8 }, kidUp: { score: 150, karma: 5 },
-  leanOk: { score: 150, karma: 5 }, leanWoke: { score: -80, karma: -8 }, returned: { score: 200, karma: 8 }, doorHeld: { score: -50, karma: 10 },
+  leanOk: { score: 150, karma: 5 }, overshoot: { score: -100, karma: -10 }, leanWoke: { score: -80, karma: -8 }, returned: { score: 200, karma: 8 }, doorHeld: { score: -50, karma: 10 },
 } as const;
 
 /** อีเว้นระหว่างทาง โผล่สถานีละอย่างหลังประตูปิด: หัวข้อ + ปุ่มรับ/ปุ่มปฏิเสธ (เบรกใช้ปุ่มเดียว กดค้าง) */
@@ -163,7 +165,7 @@ export const EVENT_AT = 7.2, EVENT_TIME = 3.6, BRAKE_AT = 2.5, CARRY_TIME = 20, 
 export const REASONS: Record<keyof typeof POINTS, string> = {
   tea: 'เช็ดน้ำหก', noTea: 'น้ำเลอะตู้', call: 'แจ้งพนักงาน', noCall: 'ไม่แจ้งเหตุ',
   warn: 'เตือนตัวป่วน', noWarn: 'ปล่อยให้ป่วน', rush: 'รักษาคิวไว้ได้', seat: 'พุ่งนั่ง', fastSeat: 'พุ่งไวใน 0.8 วิ', sitting: 'นั่งต่อทุกวิ', yield: 'ลุกให้', exit: 'ลงถูกสถานี', dodge: 'หลับใส่ถูกคน', calm: 'ยืนชิล',
-  gripped: 'จับราวทัน', fell: 'หกล้ม!', leanOk: 'ดันหัวเนียนๆ', leanWoke: 'ปลุกเขาตื่น', returned: 'เก็บของคืน', doorHeld: 'กั้นประตู', carry: 'ช่วยถือของ', callYes: 'รับสายแม่', callNo: 'ไม่รับสายแม่', kidStay: 'ทนเด็กเตะ', kidUp: 'หลบเด็ก',
+  gripped: 'จับราวทัน', fell: 'หกล้ม!', leanOk: 'ดันหัวเนียนๆ', overshoot: 'เลยป้าย', leanWoke: 'ปลุกเขาตื่น', returned: 'เก็บของคืน', doorHeld: 'กั้นประตู', carry: 'ช่วยถือของ', callYes: 'รับสายแม่', callNo: 'ไม่รับสายแม่', kidStay: 'ทนเด็กเตะ', kidUp: 'หลบเด็ก',
   noYield: 'ไม่ลุกให้', redSeat: 'ไม่ลุกเบาะแดง', caught: 'หลับโป๊ะ', fakeYield: 'ลุกผิดคน', decoySeat: 'เบาะมีของจอง', tired: 'ยืนจนเมื่อย', coldSeat: 'ลุกเร็วไป',
 };
 
@@ -171,7 +173,7 @@ export const REASONS: Record<keyof typeof POINTS, string> = {
 export const LINES = {
   gripped: ['ขาแน่น! 💪', 'มือเหนียวจริง'],
   fell: ['ขอโทษครับๆ 🙇', 'เหยียบเท้าป้า!'],
-  leanOk: ['เนียนมาก 🤫', 'ไม่ตื่นด้วย'], leanWoke: ['ผลักทำไม! 😠', 'กำลังฝันดีเลย'], returned: ['ขอบคุณมากนะหนู 🥹', 'คนดีที่โลกลืม'], doorHeld: ['กรุณาอย่ากั้นประตูค่ะ 📢', 'ทันพอดี ขอบคุณครับ!'],
+  leanOk: ['เนียนมาก 🤫', 'ไม่ตื่นด้วย'], overshoot: ['อ้าว เลยป้ายแล้ว! 😅', 'ไม่เป็นไร ไปต่อ'], leanWoke: ['ผลักทำไม! 😠', 'กำลังฝันดีเลย'], returned: ['ขอบคุณมากนะหนู 🥹', 'คนดีที่โลกลืม'], doorHeld: ['กรุณาอย่ากั้นประตูค่ะ 📢', 'ทันพอดี ขอบคุณครับ!'],
   carry: ['ขอบใจนะหลาน 🙏', 'หนักหน่อยนะ'],
   callYes: ['ครับแม่ ใกล้ถึงแล้ว', 'กินแล้วแม่ 🍚'],
   callNo: ['แม่งอนแน่ 🥲', 'กลับบ้านโดนแน่'],
@@ -398,4 +400,4 @@ export const EXTRAS: (Character & { act: 'phone' | 'sleep' | 'gaze' })[] = [
 
 
 /** 3 ขั้นบนตั๋วโหมด ∞ */
-export const ENDLESS_STEPS = ['นั่งได้เรื่อยๆ ยิ่งนานยิ่งไว', 'Karma หมด = โดนเชิญลง', 'พอใจเมื่อไร กด “ลงสถานี” เก็บแต้ม'];
+export const ENDLESS_STEPS = ['ถึงป้ายบนตั๋ว กด “ลงสถานี” รับแต้ม', 'ได้ตั๋วใบใหม่ต่อเลย วนไปเรื่อยๆ', 'อยากเลิก กด “พัก” แล้ว “จบ เก็บแต้ม”'];

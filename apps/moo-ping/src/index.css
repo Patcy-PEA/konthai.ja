@@ -176,3 +176,8 @@
 /* น้ำหมูปิ้งนองก้นถาดนิดนึง: แอ่งน้ำสีคาราเมลมีเงา วางทับลายตะแกรง ไม่บังการกด */
 .rest::after { content: ""; position: absolute; inset: auto 4px 3px; height: 34%; border-radius: 40% 55% 10px 10px / 70% 90% 10px 10px; pointer-events: none; background: radial-gradient(ellipse 18px 3px at 18% 45%, #fff9 0 60%, #0000 100%), radial-gradient(ellipse 26px 3px at 72% 62%, #fff7 0 60%, #0000 100%), radial-gradient(ellipse at 30% 100%, #8a3d08d0, #0000 62%), radial-gradient(ellipse at 74% 100%, #a8500ec0, #0000 58%), linear-gradient(#b8621400, #b8621470); }
 .rest button { z-index: 1; }
+/* ฝนตก: ฟ้าครึ้มตอนเตือน แล้วเม็ดฝนเฉียงทับทั้งจอ ไม่บังการแตะ */
+.rain { position: fixed; inset: 0; z-index: 9; pointer-events: none; background: #2b3f5a38; }
+.rain[data-state="pour"] { background: repeating-linear-gradient(103deg, #0000 0 13px, #e8f6ffb3 13px 15px, #0000 15px 29px) 0 0 / 100% 100%, repeating-linear-gradient(103deg, #0000 0 23px, #bfe0ff80 23px 24px, #0000 24px 47px), #2b3f5a59; animation: rain-fall .35s linear infinite; }
+@keyframes rain-fall { to { background-position: -30px 130px, -47px 200px, 0 0; } }
+@media (prefers-reduced-motion: reduce) { .rain[data-state="pour"] { animation: none; } }

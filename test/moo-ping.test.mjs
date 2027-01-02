@@ -354,3 +354,26 @@ test('โบนัสมินิเกมเข้ายอดรวมคร�
   const g = open(0); g.stats.score = STAGES[0].goal + 10; g.left = 0.01; g.tick(0.02); assert.equal(g.phase, 'clear');
   const before = g.stats.score; g.reward(20); g.reward(20); assert.equal(g.stats.score, before + 20); g.next(); assert.equal(g.earned(), 0);
 });
+
+test('ฝนตก: ด่านท้ายเตือนก่อน แล้วของบนเตาหายหมด ถาดพักรอด วางใหม่ได้เมื่อฝนหยุด', () => {
+  const g = createGame(Math.random, { stage: 2 });
+  g.tick(3); g.nextCut = g.nextGuest = 999; g.drain();
+  assert.ok(Number.isFinite(g.rainIn), 'ด่าน 3 มีฝน');
+  const stick = { id: 900, kind: 'lean', t: 5, raw: 4, gold: 99 }; g.tray = [stick];
+  g.place('lean', 0); g.place('fat', 1); g.rainIn = 0.05; g.tick(0.1);
+  assert.equal(g.rain.state, 'warn'); assert.ok(g.drain().some(e => e.type === 'rainWarn'));
+  assert.equal(g.slots.filter(Boolean).length, 2, 'ช่วงเตือนยังคีบทัน');
+  for (let i = 0; i < 50; i++) { g.fuse = 0; g.tick(0.1); }
+  assert.equal(g.rain.state, 'pour'); assert.deepEqual(g.drain().find(e => e.type === 'rain'), { type: 'rain', n: 2 });
+  assert.equal(g.slots.filter(Boolean).length, 0); assert.equal(g.tray.length, 1);
+  g.place('lean', 0); assert.equal(g.slots[0], null); assert.ok(g.drain().some(e => e.type === 'deny' && e.why === 'rain'));
+  for (let i = 0; i < 50; i++) { g.fuse = 0; g.tick(0.1); }
+  assert.equal(g.rain, null); assert.ok(g.drain().some(e => e.type === 'rainEnd'));
+  g.place('lean', 0); assert.ok(g.slots[0]);
+  assert.equal(g.rainIn, Infinity, 'ด่านละครั้ง');
+});
+
+test('ฝนไม่ตกด่าน 1-2', () => {
+  for (const stage of [0, 1]) assert.equal(createGame(Math.random, { stage }).rainIn, Infinity);
+  assert.ok(Number.isFinite(createGame(Math.random, { stage: 4 }).rainIn));
+});

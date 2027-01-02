@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { MuteButton } from '@seat/components/Corner.tsx';
 import { PauseDialog } from '@seat/components/PauseDialog.tsx';
-import { treatLine, PRICE, DENY, GUEST_TEXT, GUESTS, HECKLES, LINES, NAMES, PAUSE_NOTE, STAGES, SCHOOL, TRAY, TRUCK, WARN, type GuestKind, type Kind, type LineKey, type Stats } from '../data/gameData.ts';
+import { treatLine, PRICE, DENY, GUEST_TEXT, GUESTS, HECKLES, LINES, NAMES, PAUSE_NOTE, STAGES, RAIN, SCHOOL, TRAY, TRUCK, WARN, type GuestKind, type Kind, type LineKey, type Stats } from '../data/gameData.ts';
 import { createGame, complete, heatOf, porked, type GameEvent, type Heat, type Topping } from '../game/engine.ts';
 import { bagUrl } from '../utils/porkArt.ts';
 import { spread } from '../utils/spread.ts';
@@ -20,7 +20,7 @@ const pick = <T,>(a: readonly T[]) => a[Math.floor(Math.random() * a.length)]!;
 const HITSTOP = 0.08, QUIP = 2.4, TIP: Record<Heat, string> = { raw: 'ดิบ', good: 'คีบ!', warn: 'รีบ!', burnt: 'ทิ้ง' };
 interface Cell { kind: Kind; heat: Heat; raw: number; gold: number }
 interface Hud {
-  earned: number; wave: number; lesson: boolean; stage: number; phase: string; left: number; score: number; fuse: number; kind: Kind; sel: number; cells: (Cell | null)[]; tray: { kind: Kind; heat: Heat }[]; cards: CardView[]; cut: 0 | 1 | 2; hits: number; warns: number; guest: GuestKind | null; coach: number }
+  earned: number; wave: number; lesson: boolean; stage: number; phase: string; left: number; score: number; fuse: number; kind: Kind; sel: number; cells: (Cell | null)[]; tray: { kind: Kind; heat: Heat }[]; cards: CardView[]; cut: 0 | 1 | 2; hits: number; warns: number; rain?: string; guest: GuestKind | null; coach: number }
 
 /** ป้ายร้านด้านบน วาดครั้งเดียวจากตัวเดียวกับป้ายในฉาก */
 function Banner() {
@@ -42,7 +42,7 @@ export function GameBoard({ scene, practice = false, mode = 0, taught = false, o
       earned: game.earned(), wave: game.stats.wave!, lesson: game.lesson, stage: game.stage, phase: game.phase, left: Math.max(0, Math.ceil(game.left)), score: game.stats.score, fuse: Math.round(game.fuse), kind: game.kind, sel: game.sel,
       cells: game.slots.map(s => s && { kind: s.kind, heat: heatOf(s), raw: s.raw, gold: s.gold }), tray: game.tray.map(s => ({ kind: s.kind, heat: heatOf(s) })),
       cards: game.cards.map(c => ({ id: c.id, doll: c.doll, name: c.name, rider: c.rider, need: c.need, got: c.got.map(s => ({ kind: s.kind, heat: heatOf(s) })), want: c.want, bag: { ...c.bag }, wait: Math.round(Math.max(0, c.wait / c.max) * 40) / 40, ready: c.need.lean + c.need.fat > 0 && complete(c) })),
-      cut: k && !k.disguised ? (k.state === 'front' ? 2 : 1) : 0, hits: k && !k.disguised ? k.hits : 0, /* ปลอมตัวอยู่ ปุ่มไล่ต้องไม่บอกใบ้ */ warns: game.warnCount(), guest: game.guest?.kind ?? null,
+      cut: k && !k.disguised ? (k.state === 'front' ? 2 : 1) : 0, hits: k && !k.disguised ? k.hits : 0, /* ปลอมตัวอยู่ ปุ่มไล่ต้องไม่บอกใบ้ */ warns: game.warnCount(), rain: game.rain?.state, guest: game.guest?.kind ?? null,
       coach: !practice ? 0 : game.stats.served ? 5 : complete(c0) ? 4 : porked(c0) ? 3 : game.slots.some(Boolean) || game.tray.length ? 2 : 1,
     };
   }, [game, practice]);
@@ -86,6 +86,9 @@ export function GameBoard({ scene, practice = false, mode = 0, taught = false, o
         case 'wave': sfx.ready(); banner('', `รอบ ${e.wave} · ${game.pace() > 1 ? 'เร็วขึ้นอีก!' : STAGES[e.stage]!.news}`, 'good'); break;
         case 'clear': sizzle(0); bgm(false); sfx.win(); break;
         case 'go': sfx.ready(); break;
+        case 'rainWarn': sfx.alert(); banner('', RAIN.soon, 'bad'); break;
+        case 'rain': sfx.burn(); shake(0.6); banner('', e.n ? `${RAIN.wet} หมูหายไป ${e.n} ไม้` : `${RAIN.wet} คีบทันหมด!`, e.n ? 'bad' : 'good'); break;
+        case 'rainEnd': sfx.ready(); banner('', RAIN.dry, 'good'); break;
         case 'place': sfx.place(); fly(launch.current, e.slot); launch.current = undefined; break;
         case 'back': sfx.place(); break;
         case 'fill': sfx.lift(); break;
@@ -166,7 +169,7 @@ export function GameBoard({ scene, practice = false, mode = 0, taught = false, o
       game.tick(dt); game.drain().forEach(handle);
       sizzle(game.phase === 'play' ? game.slots.filter(Boolean).length : 0);
       age += dt; if (age > QUIP && age - dt <= QUIP) setQuip({ id: ++id, who: '', text: '', tone: '' });
-      if (game.phase === 'play' && !practice && !game.lesson) {
+      if (game.phase === 'play' && !practice && !game.lesson && !game.rain) {
         const sec = Math.ceil(game.left); if (sec <= 4 && sec > 0 && sec !== beep) { beep = sec; sfx.tick(); }
         // เสียงรอบร้าน พูดเฉพาะตอนแบนเนอร์ว่าง ไม่แย่งคำแซวของลูกค้า
         if ((truck -= dt) <= 0 && age > QUIP && !game.guest) { truck = TRUCK.gap; chatter = 5; scene.truck(); sfx.truck(); announce('กับข้าวจ้า กับข้าว'); banner(TRUCK.who, TRUCK.line); }
@@ -213,6 +216,7 @@ export function GameBoard({ scene, practice = false, mode = 0, taught = false, o
   const COACH = [null, ['แตะถาดหมู', 'หรือแตะช่องว่างบนเตา หมูลงไปนอนเลย'], ['รอให้เรืองทอง…', 'สั่นควันดำยังคีบทัน ดำเกรียมแตะทิ้งลงถัง'], ['กดข้าวเหนียว แจ่ว น้ำราด ข้างล่าง', 'เข้าถุงคนที่สั่งเอง กดก่อนหมูสุกได้'], ['กด “เสิร์ฟ!” ที่ป้าย', 'ของครบแล้ว ส่งถุงให้ลูกค้า'], ['ป้ามาแล้ว! กด “ไล่ป้า”', 'ป้ามาทุกด่าน รอบสอนยังไม่คว้า']] as const;
   return (
     <>
+      {hud.rain && <div className="rain" data-state={hud.rain} aria-hidden="true" />}
       <div ref={board} className="pointer-events-none absolute inset-0 z-10 overflow-hidden">
         {hud.cells.map((c, i) => (
           <button key={i} ref={b => { cells.current[i] = b; }} type="button" className="cell" data-on={!!c} data-state={c?.heat} aria-label={c ? `ช่อง ${i + 1} ${plain ? 'หมู' : c.kind === 'fat' ? 'หมูมัน' : 'หมูไม่มัน'} ${TIP[c.heat]}` : `ช่อง ${i + 1} ว่าง แตะเพื่อวางหมู`} {...act(() => run(() => { launch.current = c ? undefined : document.querySelector<HTMLElement>('.meat[data-picked="true"]') ?? undefined; game.tap(i); }))}>

@@ -12,7 +12,8 @@ const LEVEL_KEY = 'seatwar:level', dev = new URLSearchParams(location.search);
 const readLevel = () => Math.max(1, Math.min(MAX_LEVEL, Number(dev.has('dev') && dev.get('level')) || Number(localStorage.getItem(LEVEL_KEY)) || 1));
 const MODE_KEY = 'seatwar:mode', BEST_KEY = 'seatwar:endless', ALL_KEY = 'seatwar:allclear';
 // ∞ เปิดเมื่อผ่านครบทุกด่าน (เลขด่านที่เกิน MAX_LEVEL มาจากรุ่นที่ด่านไม่จำกัด ถือว่าผ่านครบแล้ว)
-const readOpen = () => localStorage.getItem(ALL_KEY) === '1' || Number(localStorage.getItem(LEVEL_KEY)) > MAX_LEVEL;
+// ?inf = ลิงก์ทดสอบ เปิด ∞ เฉพาะตอนเข้าลิงก์นี้ ไม่บันทึกว่าปลดล็อก
+const readOpen = () => dev.has('inf') || localStorage.getItem(ALL_KEY) === '1' || Number(localStorage.getItem(LEVEL_KEY)) > MAX_LEVEL;
 const readHigh = () => Number(localStorage.getItem(HIGH_KEY)) || 0;
 
 type Screen = { name: 'start' } | { name: 'play'; round: number; lesson: boolean } | { name: 'result'; round: number; result: Result; record: boolean };
@@ -25,7 +26,7 @@ export function App() {
   const [first] = useState(() => Math.floor(Math.random() * STORIES.length));
   const [high, setHigh] = useState(readHigh);
 
-  const [open, setOpen] = useState(readOpen), [picked, setPicked] = useState(() => localStorage.getItem(MODE_KEY) === '1'), endless = open && picked, [best, setBest] = useState(() => Number(localStorage.getItem(BEST_KEY)) || 0);
+  const [open, setOpen] = useState(readOpen), [picked, setPicked] = useState(() => dev.has('inf') || localStorage.getItem(MODE_KEY) === '1'), endless = open && picked, [best, setBest] = useState(() => Number(localStorage.getItem(BEST_KEY)) || 0);
   const pickMode = (on: boolean) => { localStorage.setItem(MODE_KEY, on ? '1' : '0'); setPicked(on); };
   const [level, setLevel] = useState(readLevel), goLevel = (n: number) => { localStorage.setItem(LEVEL_KEY, String(n)); setLevel(n); };
 

@@ -9,8 +9,8 @@ export const parts = (kind: Kind): Part[] => [0, 1, 2, 3, 4].map(i => (kind === 
 
 /** [สว่าง, เนื้อ, เงา, รอยจีบ] */
 const TONE: Record<Part, Record<Heat, readonly [string, string, string, string]>> = {
-  meat: { raw: ['#e0987a', '#b0603f', '#733020', '#582214'], good: ['#dd8c3c', '#a24d16', '#5a2107', '#431703'], warn: ['#a05a20', '#6a2d0b', '#311204', '#210b02'], burnt: ['#5b463d', '#2e201b', '#120b09', '#070404'] },
-  fat: { raw: ['#fff6e4', '#f4dcba', '#d3a074', '#c4895f'], good: ['#ffe096', '#df9c3a', '#97500e', '#a35a15'], warn: ['#dfa24c', '#a0601f', '#4f2809', '#5d300b'], burnt: ['#6f594e', '#41302a', '#1a110e', '#0d0807'] },
+  meat: { raw: ['#e0987a', '#b0603f', '#733020', '#582214'], good: ['#b9552a', '#7d290d', '#3d0f04', '#2c0a02'], warn: ['#7f3216', '#501707', '#250802', '#180501'], burnt: ['#5b463d', '#2e201b', '#120b09', '#070404'] },
+  fat: { raw: ['#fff6e4', '#f4dcba', '#d3a074', '#c4895f'], good: ['#fffbe8', '#ffe9a8', '#e0ab45', '#d09535'], warn: ['#ffe6a8', '#e3b257', '#95601c', '#9a641f'], burnt: ['#6f594e', '#41302a', '#1a110e', '#0d0807'] },
 };
 /** ขนาดไม้หนึ่งอัน ก้อนหมูอยู่ช่วงบน ด้ามอยู่ล่าง */
 export const STICK = { w: 48, h: 108, mid: 43 } as const;

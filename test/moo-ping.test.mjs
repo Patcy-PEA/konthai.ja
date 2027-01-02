@@ -25,9 +25,9 @@ test('ความสุกเกจเดียว: ดิบ สุกทอ�
   run(g, WARN); assert.equal(heatOf(s), 'burnt'); assert.ok(last(g.drain(), 'burn'));
 });
 
-test('5 ด่าน ด่านละ 45-65 วิ ของใหม่ทีละอย่าง', () => {
+test('5 ด่าน ด่านละ 45-75 วิ ของใหม่ทีละอย่าง', () => {
   assert.equal(STAGES.length, 5);
-  assert.ok(STAGES.every(s => s.time >= 45 && s.time <= 65));
+  assert.ok(STAGES.every(s => s.time >= 45 && s.time <= 75));
   assert.deepEqual(STAGES.map(s => [s.slots, s.fat, s.jaew, s.sauce, !!s.cut, s.rider]), [
     [4, false, false, false, true, false], [6, true, true, false, true, false], [6, true, true, false, true, false], [6, true, true, true, true, false], [6, true, true, true, true, true],
   ]);
@@ -312,7 +312,7 @@ test('โหมดเล่นไปเรื่อยๆ: จบเมื่อ
   const g = player(7, 0.5, { endless: true }); assert.equal(g.phase, 'done'); assert.ok(g.stats.wave >= 4, `อยู่ได้ ${g.stats.wave} รอบ`);
 });
 test('ด่านยาวขึ้นและเป้าสูงขึ้นไล่ตามด่าน', () => {
-  assert.deepEqual(STAGES.map(s => s.time), [45, 48, 60, 65, 60]); assert.ok(STAGES[0].goal >= 150); STAGES.slice(1).forEach((s, i) => assert.ok(s.goal > STAGES[i].goal, `เป้าด่าน ${i + 2}`));
+  assert.deepEqual(STAGES.map(s => s.time), [45, 48, 60, 75, 60]); assert.ok(STAGES[0].goal >= 150); STAGES.slice(1).forEach((s, i) => assert.ok(s.goal > STAGES[i].goal, `เป้าด่าน ${i + 2}`));
   assert.equal(GOAL, STAGES.reduce((n, s) => n + s.goal, 0));
 });
 test('สรุปผลตอนเริ่มกลางทาง: บอกช่วงด่านที่เล่นจริง เป้านับเฉพาะด่านนั้น', async () => {

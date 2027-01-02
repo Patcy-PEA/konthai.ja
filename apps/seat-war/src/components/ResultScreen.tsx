@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { MASTER, SHARE, STATIONS, TITLES } from '../data/gameData.ts';
+import { MASTER, MAX_LEVEL, SHARE, STATIONS, TITLES } from '../data/gameData.ts';
 import { cleared } from '../game/engine.ts';
 import type { TrainScene } from '../scene/train.ts';
 import { drawCard, PHOTO, saveCard, shareCard } from '../utils/card.ts';
@@ -17,13 +17,13 @@ async function copy(text: string) {
 
 const STAMP: Partial<Record<Result['title'], string>> = { kicked: 'โดนไล่ลง', wrong: 'ลงผิด', missed: 'เลยป้าย' };
 
-export function ResultScreen({ scene, result, high, record, onPlay }: { scene: TrainScene; result: Result; high: number; record: boolean; onPlay: () => void }) {
+export function ResultScreen({ scene, result, high, record, onPlay, onHome }: { onHome: () => void; scene: TrainScene; result: Result; high: number; record: boolean; onPlay: () => void }) {
   const [card, setCard] = useState<{ blob: Blob; url: string } | null>(null), [note, setNote] = useState<{ at: number; text: string }>({ at: -1, text: '' }), title = TITLES[result.title];
-  const passed = cleared(result.title, result.score, result.target), stamp = STAMP[result.title] ?? (passed ? 'ผ่านด่าน' : 'แต้มไม่ถึง');
+  const inf = result.stops !== undefined, passed = inf ? result.title !== 'kicked' : cleared(result.title, result.score, result.target), stamp = STAMP[result.title] ?? (inf ? `∞ ${result.stops} ป้าย` : passed ? 'ผ่านด่าน' : 'แต้มไม่ถึง');
   useEffect(() => {
     let url = '', gone = false; scene.setMode({ name: 'result', title: result.title });
     void drawCard({ name: title.name, line: title.line, stamp, passed, score: result.score, target: result.target, record, high, route: 'ศึกชิงเบาะรถไฟฟ้า', color: result.color, mission: result.mission, status: passed ? 'สำเร็จ!' : STAMP[result.title] ? 'พัง!' : 'เกือบรอด', ending: result.ending, comment: MASTER[result.title][Math.floor(Math.random() * MASTER[result.title].length)], photo: scene.shoot(PHOTO.w, PHOTO.h),
-      rows: [['ด่าน', `${result.level} จาก ${STATIONS[0].name}`], ['ต้องลงที่', result.dest], ['จบจริงที่', result.at], ['ลุกให้', `${result.yields} ครั้ง`], ['เตือนตัวป่วน', `${result.warns} ครั้ง`], ['โดนด่า', `${result.scolded} ครั้ง`]] })
+      rows: [inf ? ['โหมด', `∞ ${result.stops} ป้าย`] : ['ด่าน', `${result.level} จาก ${STATIONS[0].name}`], ['ต้องลงที่', result.dest], ['จบจริงที่', result.at], ['ลุกให้', `${result.yields} ครั้ง`], ['เตือนตัวป่วน', `${result.warns} ครั้ง`], ['โดนด่า', `${result.scolded} ครั้ง`]] })
       .then(blob => { if (gone) return; url = URL.createObjectURL(blob); setCard({ blob, url }); void keepCard(blob).catch(() => {}); });
     return () => { gone = true; if (url) URL.revokeObjectURL(url); };
   // วาดครั้งเดียวตอนจบตา
@@ -35,7 +35,8 @@ export function ResultScreen({ scene, result, high, record, onPlay }: { scene: T
     <div className="end">
       {card ? <img src={card.url} width={1080} height={1800} className="result-card" alt={`ใบเตือนผู้โดยสาร ฉายา ${title.name} คะแนน ${result.score} ${stamp}`} /> : <div className="flex-1" />}
       <div className="acts">
-        <button type="button" autoFocus className="tag" onClick={onPlay}>{!passed ? 'แก้มืออีกที' : `ไปด่าน ${result.level + 1}`}</button>
+        <button type="button" autoFocus className="tag" onClick={onPlay}>{inf ? 'เล่น ∞ อีกรอบ' : !passed ? 'แก้มืออีกที' : result.level < MAX_LEVEL ? `ไปด่าน ${result.level + 1}` : 'เล่นด่านสุดท้ายอีกรอบ'}</button>
+        <button type="button" className="plain" onClick={onHome}>เปลี่ยนโหมด</button>
         <hr />
         {acts.map(([name, fn], i) => <button key={name} type="button" className="plain" disabled={!card} onClick={async () => { const t = await fn(); setNote({ at: i, text: t }); setTimeout(() => setNote(n => (n.at === i ? { at: -1, text: '' } : n)), 2200); }}>{note.at === i ? note.text : name}</button>)}
       </div>

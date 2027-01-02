@@ -1,6 +1,6 @@
 // กติกาล้วนๆ ไม่แตะหน้าจอ ทดสอบได้ด้วย npm test ที่ root
 import { gotSeat } from './queue.ts';
-import { EVENT_AT, EVENT_TIME, BRAKE_AT, CARRY_TIME, CARRY_RATE, CALL_BUSY, EXIT_CROWD, type EventKind, BLOCK_CHANCE, BLOCK_BONUS, SEAT_MAX, MINI_TIME, MINI_STEP, RED_GROUP, RED_SEATS, PRANK_AT, PRANK_TIME, PRANKS, RUSH_SEATS, HELP_FROM, HELP_TIME, type HelpKind, EXIT_WINDOW, TIRED_AFTER, WARM_SEAT, CALM_EVERY, COMBO_MAX, COMBO_STEP, DECOYS, FAKES, FAST_DASH, POINTS, PRIORITY, RIDERS, STAR_CHANCE, STAR_RIVALS, STATIONS, STATION_TIME, type DecoyId, type TitleId } from '../data/gameData.ts';
+import { ENDLESS_RAMP, ENDLESS_FLOOR, EVENT_AT, EVENT_TIME, BRAKE_AT, CARRY_TIME, CARRY_RATE, CALL_BUSY, EXIT_CROWD, type EventKind, BLOCK_CHANCE, BLOCK_BONUS, SEAT_MAX, MINI_TIME, MINI_STEP, RED_GROUP, RED_SEATS, PRANK_AT, PRANK_TIME, PRANKS, RUSH_SEATS, HELP_FROM, HELP_TIME, type HelpKind, EXIT_WINDOW, TIRED_AFTER, WARM_SEAT, CALM_EVERY, COMBO_MAX, COMBO_STEP, DECOYS, FAKES, FAST_DASH, POINTS, PRIORITY, RIDERS, STAR_CHANCE, STAR_RIVALS, STATIONS, STATION_TIME, type DecoyId, type TitleId } from '../data/gameData.ts';
 
 export const SEATS = 6;
 export const TOTAL_TIME = STATIONS.length * STATION_TIME;
@@ -31,7 +31,7 @@ export type GameEvent =
 
 export interface Game {
   readonly seats: Seat[]; readonly stats: Stats;
-  time: number; station: number; score: number; karma: number; combo: number;
+  time: number; station: number; /** ผ่านมากี่ป้ายแล้ว (∞ ใช้นับต่อหลังรถวน) */ stops: number; score: number; karma: number; combo: number;
   seat: number | null; asleep: boolean; offer: Offer | null; visit: Visit | null;
   prank: PrankState | null; help: HelpState | null;
   over: boolean; kicked: boolean;
@@ -59,13 +59,15 @@ export interface Game {
   dash(): void; getOff(): void; yieldSeat(): void; sleep(on: boolean): void; tick(dt: number): void; drain(): GameEvent[];
 }
 
-export function createGame(rng: () => number = Math.random, dest = 5, hurry = 1, extras = false): Game {
+export function createGame(rng: () => number = Math.random, dest = 5, base = 1, extras = false, endless = false): Game {
+  if (endless) dest = -1; // ∞ ไม่มีปลายทาง ลงป้ายไหนก็ได้
+  let hurry = base;
   const pick = (n: number) => Math.floor(rng() * n);
   let events: GameEvent[] = [];
   let gap = 1.2, visitIn = 0, lock = 0, sleepLock = 0, sitAcc = 0, calmAcc = 0, glanceAcc = 0, lastFake = false, standFor = 0, satFor = 0, firstPrank = -1, redVisit = false, helps: HelpKind[] = [], helped = 0, deck: EventKind[] = [], holding = false, carry = 0;
   const emit = (e: GameEvent) => { events.push(e); };
   const onRed = () => g.seat !== null && RED_SEATS.includes(g.seat);
-  const cfg = () => STATIONS[g.station];
+  const cfg = () => STATIONS[Math.min(g.stops, STATIONS.length - 1)]; // ∞ วนรถแต่ความยากค้างที่ป้ายท้าย
   const newRider = (not = -1): { by: 'rider'; who: number } => {
     const used = g.seats.map(s => (s.by === 'rider' ? s.who : -1)), free = RIDERS.map((_, i) => i).filter(i => !used.includes(i) && i !== not);
     return { by: 'rider', who: free[pick(free.length)] };
@@ -91,7 +93,7 @@ export function createGame(rng: () => number = Math.random, dest = 5, hurry = 1,
 
   const g: Game = {
     seats: [], stats: { yields: 0, noYield: 0, caught: 0, badSeat: 0, fakeYield: 0, seats: 0, sitTime: 0, standTime: 0, sleepTime: 0, bestCombo: 0, warns: 0 },
-    time: 0, station: 0, score: 0, karma: 100, combo: 0, seat: null, asleep: false, offer: null, visit: null, prank: null, help: null, over: false, kicked: false, dest, doorsOpen: false, missed: false, wrong: false, event: null, crowd: 0, busy: 0,
+    time: 0, station: 0, stops: 0, score: 0, karma: 100, combo: 0, seat: null, asleep: false, offer: null, visit: null, prank: null, help: null, over: false, kicked: false, dest, doorsOpen: false, missed: false, wrong: false, event: null, crowd: 0, busy: 0,
 
     choose(yes) {
       const v = g.event;
@@ -132,7 +134,7 @@ export function createGame(rng: () => number = Math.random, dest = 5, hurry = 1,
     getOff() {
       if (g.over || !g.doorsOpen) return;
       if (g.station === g.dest && g.crowd > 0) { g.crowd--; emit({ type: 'note', key: 'excused' }); return; }
-      g.seat = null; if (g.station === g.dest) give('exit'); else g.wrong = true;
+      g.seat = null; if (g.station === g.dest) give('exit'); else if (!endless) g.wrong = true;
       finish(false);
     },
     yieldSeat() {
@@ -164,27 +166,28 @@ export function createGame(rng: () => number = Math.random, dest = 5, hurry = 1,
         else if (v.t >= EVENT_TIME) settle(v, false, true);
         return;
       }
-      g.time = Math.min(TOTAL_TIME, g.time + dt); lock -= dt; sleepLock -= dt;
-      if (g.time >= TOTAL_TIME - 1e-6) { g.missed = true; finish(false); return; }
+      g.time = endless ? g.time + dt : Math.min(TOTAL_TIME, g.time + dt); lock -= dt; sleepLock -= dt;
+      if (!endless && g.time >= TOTAL_TIME - 1e-6) { g.missed = true; finish(false); return; }
       const clock = g.time % STATION_TIME, p = g.prank, h = g.help;
       if (h) { if (h.state !== 'ask') { h.after += dt; if (h.after > 2.4) g.help = null; } else if ((h.t += dt) >= HELP_TIME) { h.state = 'fail'; give(HELP_KEY[h.kind][1]); if (g.over) return; } }
       if (!p) { if (clock >= PRANK_AT && clock - dt < PRANK_AT) {
         // สถานีท้ายๆ สลับเหตุกับตัวป่วนทีละสถานี เหตุ: ชานมหกก่อน แล้วสลับของพังกับป้าทะเลาะ
-        if (g.station >= HELP_FROM && (g.station - HELP_FROM) % 2 === 0) { if (!helps.length) helps = pick(2) ? ['tea', 'broken', 'fight'] : ['tea', 'fight', 'broken']; const kind = helps.shift()!; g.help = { kind, t: 0, state: 'ask', after: 0, limit: Math.max(2, MINI_TIME - MINI_STEP * helped++) * hurry }; emit({ type: 'help', kind }); return; }
-         if (firstPrank < 0) firstPrank = pick(PRANKS.length); g.prank = { who: (firstPrank + g.station) % PRANKS.length, t: 0, done: '', after: 0 }; emit({ type: 'prank', who: g.prank.who }); } }
+        if (g.stops >= HELP_FROM && (g.stops - HELP_FROM) % 2 === 0) { if (!helps.length) helps = pick(2) ? ['tea', 'broken', 'fight'] : ['tea', 'fight', 'broken']; const kind = helps.shift()!; g.help = { kind, t: 0, state: 'ask', after: 0, limit: Math.max(2, MINI_TIME - MINI_STEP * helped++) * hurry }; emit({ type: 'help', kind }); return; }
+         if (firstPrank < 0) firstPrank = pick(PRANKS.length); g.prank = { who: (firstPrank + g.stops) % PRANKS.length, t: 0, done: '', after: 0 }; emit({ type: 'prank', who: g.prank.who }); } }
       else if (p.done) { p.after += dt; if (p.after > 2.4) g.prank = null; }
       else if ((p.t += dt) >= PRANK_TIME) { p.done = 'ignored'; give('noWarn'); if (g.over) return; }
       carry -= dt; g.busy -= dt;
       if (extras && !g.event && clock >= EVENT_AT && clock - dt < EVENT_AT) spawn();
       const index = Math.floor(g.time / STATION_TIME);
-      if (index !== g.station) {
+      if (index !== g.stops) {
         // เข้าสถานีใหม่: เบรกแรง คนนั่งไหลตกเบาะ ต้องแย่งกันใหม่
-        const slid = g.seat !== null, asleep = g.asleep; g.station = index;
+        const slid = g.seat !== null, asleep = g.asleep; g.stops = index; g.station = index % STATIONS.length;
+        if (endless) hurry = base * Math.max(ENDLESS_FLOOR, 1 - index * ENDLESS_RAMP);
         if (slid) stand(newRider());
         if (g.offer) closeOffer();
         g.seats.forEach((s, i) => { if (s.by === 'visitor') g.seats[i] = newRider(); });
         g.event = null; holding = false; if (extras && index === g.dest) g.crowd = EXIT_CROWD;
-        gap = 1.4; emit({ type: 'station', index, slid, asleep });
+        gap = 1.4; emit({ type: 'station', index: g.station, slid, asleep });
       }
       const into = g.time - index * STATION_TIME; g.doorsOpen = index > 0 && into < EXIT_WINDOW;
       if (index === g.dest && !g.doorsOpen) { g.missed = true; finish(false); return; }
@@ -195,7 +198,7 @@ export function createGame(rng: () => number = Math.random, dest = 5, hurry = 1,
 
   // สับไพ่อีเว้นแล้วแจกทีละใบ ใบที่ใช้กับท่าตอนนี้ไม่ได้ (เบรกตอนนั่ง เด็กเตะตอนยืน) เก็บไว้ก่อน
   function spawn() {
-    if (g.station % 2 === 0 || g.station === g.dest) return; // สถานีเว้นสถานี ไม่ให้ถี่เกิน
+    if (g.stops % 2 === 0 || g.station === g.dest) return; // สถานีเว้นสถานี ไม่ให้ถี่เกิน
     const fits = (k: EventKind) => (k === 'brake' ? g.seat === null : k === 'kid' ? g.seat !== null : true);
     if (!deck.some(fits)) { const all: EventKind[] = ['brake', 'bag', 'call', 'kid']; while (all.length) deck.push(all.splice(pick(all.length), 1)[0]); }
     const [kind] = deck.splice(deck.findIndex(fits), 1); g.event = { kind, t: 0, done: false }; emit({ type: 'event', kind });
@@ -219,7 +222,7 @@ export function createGame(rng: () => number = Math.random, dest = 5, hurry = 1,
       g.seats[seat] = decoy ? { by: 'decoy', what: decoy } : { by: 'empty' };
       const stars = STAR_RIVALS.filter(i => !g.seats.some(s => s.by === 'rider' && s.who === i) && !(was.by === 'rider' && was.who === i));
       const rival = stars.length && rng() < STAR_CHANCE ? stars[pick(stars.length)] : newRider(was.by === 'rider' ? was.who : -1).who;
-      const blocked = g.station > 0 && rng() < BLOCK_CHANCE;
+      const blocked = g.stops > 0 && rng() < BLOCK_CHANCE;
       g.offer = { seat, decoy, rival, t: 0, ttl: Math.min(SEAT_MAX, cfg().seatTime + (blocked ? BLOCK_BONUS : 0)) * hurry * (carry > 0 ? CARRY_RATE : 1), blocked }; emit({ type: 'offer', decoy: !!decoy, rival });
     }
   }

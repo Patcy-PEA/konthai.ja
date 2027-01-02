@@ -1,25 +1,25 @@
 import { useState } from 'react';
-import { EXIT_WINDOW, POINTS, REASONS, TICKET_COLOR, TICKET_STEPS, type Story } from '../data/gameData.ts';
+import { EXIT_WINDOW, POINTS, REASONS, ENDLESS_STEPS, TICKET_COLOR, TICKET_STEPS, type Story } from '../data/gameData.ts';
 
 /** ตั๋วก่อนขึ้นรถ: เรื่องของตานี้ + สถานีปลายทาง */
 const KEYS = Object.keys(POINTS) as (keyof typeof POINTS)[], GAIN = KEYS.filter(k => POINTS[k].score > 0), LOSE = KEYS.filter(k => POINTS[k].score < 0);
 
-export function Ticket({ story, from, dest, arrive, target, car, level }: { level: number; car: number; story: Story; from: string; dest: string; arrive: string; target: number }) {
+export function Ticket({ story, from, dest, arrive, target, car, level, endless }: { endless?: boolean; level: number; car: number; story: Story; from: string; dest: string; arrive: string; target: number }) {
   const [back, setBack] = useState(false);
   return (
     <section data-inset="bottom" className="ticket absolute bottom-[calc(max(26px,env(safe-area-inset-bottom))+88px)] left-1/2 w-[min(90vw,430px)] -translate-x-1/2 animate-quip">
       <div className="ticket-top bg-paper">
         <header className="flex items-center justify-between gap-3 px-5 py-2 text-white" style={{ background: TICKET_COLOR[story.kind] }}>
-          <div><p className="text-sm leading-tight">ตั๋วเที่ยวเดียว ห้ามหลับเลย</p><h2 className="text-2xl leading-tight font-extrabold">{story.title}</h2></div>
+          <div><p className="text-sm leading-tight">ตั๋วเที่ยวเดียว ห้ามหลับเลย</p><h2 className="text-2xl leading-tight font-extrabold">{endless ? 'นั่งยาว ∞' : story.title}</h2></div>
           <span className="barcode h-11 w-20 flex-none rounded-sm" aria-hidden="true" />
         </header>
         <div className="px-5 pt-2.5 pb-4">
-          <p className="flex justify-between leading-snug"><b className="font-extrabold">ด่าน {level}</b><span>ตู้ {car}</span><span>ที่นั่ง <b className="font-extrabold">แย่งเอาเอง</b></span></p>
+          <p className="flex justify-between leading-snug"><b className="font-extrabold">{endless ? 'โหมด ∞' : `ด่าน ${level}`}</b><span>ตู้ {car}</span><span>ที่นั่ง <b className="font-extrabold">แย่งเอาเอง</b></span></p>
           <dl className="mt-2 grid grid-cols-[auto_1fr] items-baseline gap-x-3 leading-tight">
             <dt>จาก</dt><dd className="m-0 text-lg font-extrabold">{from}</dd>
-            <dt>ลงที่</dt><dd data-circle={level === 1} className="dest m-0 my-0.5 justify-self-start rounded-lg bg-gold px-2.5 pt-1 text-[clamp(1.6rem,7.500vw,1.95rem)] leading-snug font-extrabold whitespace-nowrap text-ink">{dest}</dd>
+            <dt>ลงที่</dt><dd data-circle={!endless && level === 1} className="dest m-0 my-0.5 justify-self-start rounded-lg bg-gold px-2.5 pt-1 text-[clamp(1.6rem,7.500vw,1.95rem)] leading-snug font-extrabold whitespace-nowrap text-ink">{endless ? 'ป้ายไหนก็ได้' : dest}</dd>
           </dl>
-          {level === 1 ? (
+          {endless ? null : level === 1 ? (
             // ด่านแรก: คนอ่านตั๋วแล้วลืมว่าลงไหน เลยวงชื่อสถานีแล้วโยงลูกศรมาบอกตรงนั้นเลย
             <div className="remember">
               <svg viewBox="0 0 48 40" aria-hidden="true"><path d="M44 36C24 36 12 26 12 6M4 14l8-10 9 9" /></svg>
@@ -44,9 +44,9 @@ export function Ticket({ story, from, dest, arrive, target, car, level }: { leve
         </div>
       ) : (
         <>
-          <p className="px-5 pt-3 text-center text-lg leading-snug">ต้องได้ <b className="text-2xl font-extrabold" style={{ color: TICKET_COLOR[story.kind] }}>{target.toLocaleString()}</b> แต้ม</p>
+          <p className="px-5 pt-3 text-center text-lg leading-snug">{endless ? 'สถิติ ∞' : 'ต้องได้'} <b className="text-2xl font-extrabold" style={{ color: TICKET_COLOR[story.kind] }}>{target.toLocaleString()}</b> แต้ม</p>
           <ol className="m-0 mx-auto w-max max-w-full list-none px-4 pt-1 pb-2 text-[0.95rem] leading-snug">
-            {TICKET_STEPS(dest, level).map((s, i) => <li key={s} className="flex items-baseline gap-2"><b className="grid size-5 flex-none place-content-center rounded-full bg-ink text-xs font-extrabold text-white">{i + 1}</b>{s}</li>)}
+            {(endless ? ENDLESS_STEPS : TICKET_STEPS(dest, level)).map((s, i) => <li key={s} className="flex items-baseline gap-2"><b className="grid size-5 flex-none place-content-center rounded-full bg-ink text-xs font-extrabold text-white">{i + 1}</b>{s}</li>)}
           </ol>
         </>
       )}

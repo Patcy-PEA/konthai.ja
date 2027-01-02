@@ -354,3 +354,11 @@ footer:has(.deck) > button[aria-label^="พักเกม"] { font-size: max(1e
 @media (max-height: 520px) { .pole { top: 50%; height: 26dvh; } }
 /* จอแคบและเตี้ย: ชื่อภารกิจอยู่บรรทัดเดียว เว้นที่ให้ปุ่มเสียงมุมซ้าย (ซ่อนบาร์โค้ดซึ่งเป็นแค่ของตกแต่ง) */
 @media (max-height: 600px) and (orientation: portrait) { .ticket-top > header { padding-left: 60px; padding-right: 8px; } .ticket-top > header > :not(div) { display: none; } .ticket-top > header h2 { font-size: 1.2rem; white-space: nowrap; } .ticket-top > header p { font-size: 0.75rem; } }
+/* ปุ่มเลือกโหมด ด่าน / ∞ */
+.modes { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; padding: 6px 6px 0; }
+.modes button { min-height: 44px; border: 3px solid var(--color-ink); border-radius: 12px; background: #fff; line-height: 1.15; cursor: pointer; }
+.modes button b { display: block; font-size: 1.05rem; font-weight: 800; } .modes button small { font-size: 0.75rem; }
+.modes button[aria-pressed="true"] { background: var(--color-gold); box-shadow: 0 3px 0 var(--color-ink); }
+/* จอเตี้ย: แผงหน้าแรกต้องไม่ทับชื่อเกมกับปุ่มกลับด่าน 1 */
+@media (max-height: 640px) and (orientation: portrait) { .how > p { display: none; } .how .how-more { min-height: 44px; } .modes { padding-top: 4px; } }
+@media (max-height: 520px) { .how > ol, .how > p { display: none; } }

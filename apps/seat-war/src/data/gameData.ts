@@ -10,11 +10,14 @@ export const HOW_TO: { icon: 'door' | 'seat' | 'heart' | 'exit'; what: string; w
 ];
 export const KARMA_NOTE = 'ไม่ลุก Karma ลด หมดเมื่อไรโดนไล่ลง';
 
-/** ด่านไม่จำกัด: ทุกอย่างไวขึ้นด่านละ 4% จนถึงด่าน 8 แล้วคงที่ */
-export const destFor = (_level: number) => RIDE_STATIONS;
-/** ทุกด่านนั่งกี่สถานี ด่านสูงขึ้นต่างกันที่ความไว (hurryFor) */
-export const RIDE_STATIONS = 6;
-export const hurryFor = (level: number) => Math.max(0.72, 1 - (level - 1) * 0.04);
+/** ด่าน: ทุกอย่างไวขึ้นด่านละ 4% */
+export const destFor = (level: number) => (level >= LONG_LEVEL ? RIDE_STATIONS + 2 : RIDE_STATIONS);
+/** ด่านละกี่สถานี ตั้งแต่ด่าน LONG_LEVEL ยาวขึ้นอีกสองสถานี */
+export const RIDE_STATIONS = 6, LONG_LEVEL = 4;
+export const hurryFor = (level: number) => 1 - (level - 1) * 0.04;
+export const MAX_LEVEL = 5;
+/** โหมด ∞: ไวขึ้นป้ายละ 2% จนเหลือ 60% */
+export const ENDLESS_RAMP = 0.02, ENDLESS_FLOOR = 0.6;
 /** เลยสุดสายไปโผล่ที่ไหน */
 export const DEPOT = 'โรงจอดรถ';
 
@@ -93,7 +96,8 @@ export const STATIONS: Station[] = [
   { name: 'ท่าพระเจ้าช่วย', code: 'H5', crowd: ['farang', 'genz', 'engineer'], joke: 'คิ้วกระตุกนะเรา 👀', seatTime: 2.6, seatGap: 1.1, decoySeat: 0.3, visitGap: 1.8, fakeVisit: 0.35, react: 2.8, caught: 0.95, glance: 0.3 },
   { name: 'หลักสองใจ', code: 'H6', crowd: ['nurse', 'engineer', 'farang'], joke: 'อย่าพังตอนท้าย!', seatTime: 2.5, seatGap: 0.9, decoySeat: 0.4, visitGap: 1.4, fakeVisit: 0.4, react: 2.5, caught: 0.8, glance: 0.2 },
   { name: 'บางซื่อบื้อ', code: 'H7', crowd: ['nurse', 'engineer', 'farang'], joke: 'ใกล้แล้ว สู้ๆ ✊', seatTime: 2.4, seatGap: 0.9, decoySeat: 0.4, visitGap: 1.4, fakeVisit: 0.4, react: 2.5, caught: 0.8, glance: 0.2 },
-  { name: 'สุดสายปลายฝัน', code: 'H8', crowd: ['chef', 'genz', 'nurse'], joke: 'สุดสายแล้ว! 🎉', seatTime: 2.3, seatGap: 0.9, decoySeat: 0.4, visitGap: 1.4, fakeVisit: 0.4, react: 2.4, caught: 0.8, glance: 0.2 },
+  { name: 'ลาดพร้าวจนใจ', code: 'H8', crowd: ['engineer', 'genz', 'farang'], joke: 'อีกนิดเดียว อย่าเพิ่งหลับ', seatTime: 2.35, seatGap: 0.9, decoySeat: 0.4, visitGap: 1.4, fakeVisit: 0.4, react: 2.45, caught: 0.8, glance: 0.2 },
+  { name: 'สุดสายปลายฝัน', code: 'H9', crowd: ['chef', 'genz', 'nurse'], joke: 'สุดสายแล้ว! 🎉', seatTime: 2.3, seatGap: 0.9, decoySeat: 0.4, visitGap: 1.4, fakeVisit: 0.4, react: 2.4, caught: 0.8, glance: 0.2 },
 ];
 
 export const FAST_DASH = 0.8;   // พุ่งไวกว่านี้ได้โบนัส
@@ -381,3 +385,6 @@ export const EXTRAS: (Character & { act: 'phone' | 'sleep' | 'gaze' })[] = [
   { doll: 'genz', act: 'phone' }, { doll: 'farang', act: 'gaze' }, { doll: 'chef', act: 'sleep' }, { doll: 'nurse', act: 'sleep' }, { doll: 'engineer', act: 'gaze' },
 ];
 
+
+/** 3 ขั้นบนตั๋วโหมด ∞ */
+export const ENDLESS_STEPS = ['นั่งได้เรื่อยๆ ยิ่งนานยิ่งไว', 'Karma หมด = โดนเชิญลง', 'พอใจเมื่อไร กด “ลงสถานี” เก็บแต้ม'];
